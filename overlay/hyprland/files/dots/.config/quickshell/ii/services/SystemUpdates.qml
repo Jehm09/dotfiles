@@ -64,6 +64,8 @@ Singleton {
     readonly property var rebootReasons: status?.rebootReasons ?? []
     readonly property bool rebootNeeded: rebootReasons.length > 0
     readonly property var pacnew: status?.pacnew ?? []
+    // Con Secure Boot activo: GRUB/kernel sin firmar = Linux no vuelve a arrancar (docs/secure-boot.md).
+    readonly property var unsignedBootFiles: status?.secureBoot?.unsigned ?? []
     readonly property var ignored: status?.ignored ?? []
     readonly property bool packageManagerRunning: status?.packageManagerRunning ?? false
 

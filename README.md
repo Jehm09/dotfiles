@@ -267,7 +267,7 @@ theme's `Themes/` directory.
 
 ```bash
 setup grub rescue    # add it
-setup grub status    # show what is installed
+setup grub status    # show what is installed (and whether the boot files are signed)
 setup grub remove    # delete it
 ```
 
@@ -286,6 +286,18 @@ scratch, which keeps the root UUID, the ESP search line, the kernel and initrd
 paths and any microcode images correct on any machine, with nothing hardcoded to
 drift.
 
+## Secure Boot
+
+This machine boots Arch with Secure Boot on, using its own `sbctl` keys plus
+Microsoft's (dual boot with Windows), GRUB built with `--disable-shim-lock`
+and no shim. The rules that keep it booting, the BIOS settings and the
+recovery steps are in [docs/secure-boot.md](docs/secure-boot.md). In short:
+
+- never run a bare `grub-install` — use `setup grub reinstall`;
+- `setup update system --then poweroff|reboot|windows` does not power off if
+  GRUB or the kernel are left unsigned, and Settings → Update shows them;
+- `setup grub status` and `setup update check` list what is signed.
+
 ## Command reference
 
 ```
@@ -300,6 +312,7 @@ drift.
 ./setup greeter sddm|greetd   Switch the login screen
 ./setup greeter apply    Re-apply the active greeter's config
 ./setup grub rescue      Add the console entry to the boot menu
+./setup grub reinstall   grub-install with the Secure Boot flags, signed and verified
 ./setup upstream status  Pinned upstream commit, drift, unexported edits
 ./setup upstream sync    Rebuild the upstream tree from overlay/hyprland/
 ./setup upstream update  Merge new upstream changes into our overlay
@@ -443,7 +456,10 @@ Clones the real `Arch Linux` entry from `grub.cfg` into `/boot/grub/custom.cfg`
 with `systemd.unit=multi-user.target` added and `quiet`/`loglevel` removed.
 Cloning rather than templating keeps every machine-specific value correct;
 `custom.cfg` rather than `40_custom` means no `grub-mkconfig` run is needed and
-future ones cannot wipe it.
+future ones cannot wipe it. `reinstall` is the only way this repo runs
+`grub-install`: fixed Secure Boot flags, the fallback `EFI/BOOT/BOOTX64.EFI`
+refreshed, everything signed with `sbctl` and checked before it says "safe to
+reboot".
 
 ### `cmd/lib/upstream.sh` — `setup upstream <sub>`
 Manages end-4's code as an overlay. Detailed in the section below; in short:

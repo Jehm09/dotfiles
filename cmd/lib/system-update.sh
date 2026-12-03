@@ -25,7 +25,9 @@
 # power off/reboot included) and then the AUR, where a package that does not
 # build only warns — the old version stays installed and the run goes on.
 # After the upgrade the pinned quickshell is rebuilt if the new Qt broke it,
-# otherwise the bar would not come back after the reboot.
+# otherwise the bar would not come back after the reboot. With Secure Boot on,
+# a boot file left unsigned (GRUB, a new kernel) cancels the power off/reboot:
+# Linux would not boot again (docs/secure-boot.md).
 #
 # Progress goes to $STATE_FILE (read by the settings page) and the full output
 # to a log under $STATE_DIR/logs.
@@ -36,6 +38,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$DOTFILES_DIR/cmd/lib/utils.sh"
 source "$DOTFILES_DIR/cmd/lib/run-common.sh"
+source "$DOTFILES_DIR/cmd/lib/secureboot.sh"
 
 SETUP="$DOTFILES_DIR/setup"
 STATE_FILE="$STATE_DIR/system-update.json"
@@ -56,6 +59,7 @@ _power_at=0
 _then=""
 _pass_file=""
 _aur_failed=()
+_unsigned=()
 _started=""
 _log=""
 _step=""
@@ -138,9 +142,10 @@ _state() {   # _state <state> <message>
         --argjson powerAt "$_power_at" \
         --argjson reboot "$reboot" --argjson pacnew "$pacnew" \
         --argjson aurFailed "$(printf '%s\n' "${_aur_failed[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
+        --argjson unsigned "$(printf '%s\n' "${_unsigned[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
         '{state: $state, step: $step, message: $message, started: $started, finished: $finished,
           log: $log, then: $then, unattended: $unattended, changed: $changed, powerAt: $powerAt,
-          rebootReasons: $reboot, pacnew: $pacnew, aurFailed: $aurFailed}' >"$STATE_FILE.tmp"
+          rebootReasons: $reboot, pacnew: $pacnew, aurFailed: $aurFailed, unsignedBootFiles: $unsigned}' >"$STATE_FILE.tmp"
     mv "$STATE_FILE.tmp" "$STATE_FILE"
 }
 
@@ -237,6 +242,26 @@ _unlock_sudo_askpass() {
     export PATH="$_askpass_dir:$PATH"
     sudo -v || _fail_msg "sudo did not accept the password from the box."
     success "sudo unlocked with the password from the box"
+}
+
+# Secure Boot on: the sbctl hooks sign GRUB and the kernel during the upgrade.
+# Whatever they missed gets one `sign-all` (only re-signs files already in its
+# database); what is still unsigned ends up in $_unsigned and stops the power off.
+_check_secureboot() {
+    secureboot_enabled || { info "Secure Boot is off — nothing to check"; return 0; }
+    mapfile -t _unsigned < <(secureboot_unsigned)
+    if ((${#_unsigned[@]})); then
+        warn "Unsigned boot files: ${_unsigned[*]} — running sbctl sign-all"
+        sudo sbctl sign-all || true
+        mapfile -t _unsigned < <(secureboot_unsigned)
+    fi
+    if ((${#_unsigned[@]})); then
+        warn "Still unsigned (Linux would not boot with Secure Boot on): ${_unsigned[*]}"
+        warn "Fix: sudo sbctl sign -s <file>, then sudo sbctl verify — see docs/secure-boot.md"
+    else
+        success "GRUB, its fallback copy and the kernel are signed"
+    fi
+    return 0
 }
 
 # Number of the "Windows Boot Manager" UEFI entry (e.g. 0002); empty without dual boot.
@@ -357,6 +382,9 @@ cmd_run() {
         [[ -z "$_then" ]] && run_restart_bar
     fi
 
+    _phase "Check Secure Boot"
+    _check_secureboot
+
     _step="Done"
     local changed reasons pacnew msg
     changed="$(_changed_since "$_started")"
@@ -365,9 +393,13 @@ cmd_run() {
     msg="$changed package(s) upgraded or installed."
     ((${#_aur_failed[@]})) && msg+=" AUR did not build: ${_aur_failed[*]} (kept the installed version)."
     ((pacnew)) && msg+=" $pacnew .pacnew/.pacsave file(s) to merge."
+    ((${#_unsigned[@]})) && msg+=" Secure Boot: unsigned ${_unsigned[*]} — sign before rebooting (sudo sbctl sign -s <file>).$(_not_powering_off)"
     [[ -n "$reasons" && -z "$_then" ]] && msg+=" Reboot needed."
     local final=ok title="System update finished"
-    if ((${#_aur_failed[@]})); then
+    if ((${#_unsigned[@]})); then
+        final=warning
+        title="System update finished — boot files unsigned"
+    elif ((${#_aur_failed[@]})); then
         final=warning
         title="System update finished with AUR failures"
     fi
@@ -377,8 +409,17 @@ cmd_run() {
     [[ -n "$reasons" ]] && sed 's/^/      /' <<<"$reasons"
     run_notify "$title" "$msg"
 
-    [[ -n "$_then" ]] && _power "$final" "$msg"
+    [[ -n "$_then" ]] && ((${#_unsigned[@]} == 0)) && _power "$final" "$msg"
     return 0
+}
+
+# {enabled, unsigned[]}: unsigned is only filled while Secure Boot is on.
+_secureboot_json() {
+    if secureboot_enabled; then
+        secureboot_unsigned | jq -R -s -c '{enabled: true, unsigned: split("\n") | map(select(length > 0))}'
+    else
+        echo '{"enabled": false, "unsigned": []}'
+    fi
 }
 
 cmd_status() {
@@ -433,11 +474,13 @@ cmd_status() {
         --argjson pacnew "$(_pacnew_files | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
         --argjson ignored "$(pacman-conf IgnorePkg 2>/dev/null | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
         --argjson pmRunning "$([[ -e "$PACMAN_DB_LOCK" ]] && echo true || echo false)" \
+        --argjson secureBoot "$(_secureboot_json)" \
         --arg checkedAt "$(date -Iseconds)" \
         '{ok: true, helper: $helper, running: $running, packageManagerRunning: $pmRunning,
           checkedAt: $checkedAt, repo: $repo, aur: $aur,
           count: (($repo.packages | length) + ($aur.packages | length)),
-          news: $news, rebootReasons: $reboot, pacnew: $pacnew, ignored: $ignored}'
+          news: $news, rebootReasons: $reboot, pacnew: $pacnew, ignored: $ignored,
+          secureBoot: $secureBoot}'
 }
 
 # Sourced (tests) = functions only.

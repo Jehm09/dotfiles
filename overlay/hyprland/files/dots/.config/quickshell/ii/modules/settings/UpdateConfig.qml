@@ -269,6 +269,13 @@ ContentPage {
 
         NoticeBox {
             Layout.fillWidth: true
+            visible: SystemUpdates.unsignedBootFiles.length > 0
+            materialIcon: "gpp_bad"
+            text: Translation.tr("Secure Boot: these boot files are not signed, Linux will not boot until they are. Run `sudo sbctl sign -s <file>` and then `sudo sbctl verify` before rebooting:") + "\n" + SystemUpdates.unsignedBootFiles.join("\n")
+        }
+
+        NoticeBox {
+            Layout.fillWidth: true
             visible: SystemUpdates.news.length > 0
             materialIcon: "newspaper"
             text: Translation.tr("Arch news newer than your packages — some ask for manual steps before updating:") + "\n" + SystemUpdates.news.join("\n")
@@ -443,6 +450,7 @@ ContentPage {
                 const run = SystemUpdates.lastRun;
                 const action = run?.then === "windows" ? Translation.tr("reboot into Windows")
                     : run?.then === "reboot" ? Translation.tr("reboot") : Translation.tr("shut down");
+                if ((run?.unsignedBootFiles ?? []).length > 0) return Translation.tr("Did not %1: boot files left unsigned (Secure Boot)").arg(action);
                 if (run?.state === "ok" || run?.state === "warning") return Translation.tr("Started from the session screen to %1 afterwards").arg(action);
                 if (run?.state === "running") return Translation.tr("Will %1 when it finishes").arg(action);
                 return Translation.tr("Did not %1 because the update failed").arg(action);

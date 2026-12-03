@@ -35,6 +35,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$DOTFILES_DIR/cmd/lib/utils.sh"
+source "$DOTFILES_DIR/cmd/lib/secureboot.sh"
 
 SETUP="$DOTFILES_DIR/setup"
 
@@ -62,6 +63,9 @@ cmd_check() {
 
     step "end-4 shell and runtime"
     "$SETUP" upstream status || true
+
+    step "Secure Boot"
+    secureboot_report || true
 
     step "This repo"
     if git -C "$DOTFILES_DIR" diff --quiet && git -C "$DOTFILES_DIR" diff --cached --quiet; then

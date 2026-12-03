@@ -45,8 +45,9 @@ Subcommands:
                   sync | update | export | deps | status  ('setup upstream --help')
 
     grub          Boot menu entry that starts a TTY instead of the graphical
-                  session, so a broken greeter cannot lock you out
-                  rescue | status | remove  ('setup grub --help')
+                  session, so a broken greeter cannot lock you out; and the
+                  Secure Boot-safe way to reinstall GRUB
+                  rescue | status | remove | reinstall  ('setup grub --help')
 
     greeter       Login screen — SDDM (themed, graphical) or greetd + sysc-greet
                   (console, Hyprland). Only one can be enabled.
