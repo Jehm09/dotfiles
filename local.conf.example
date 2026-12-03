@@ -17,19 +17,10 @@
 # Login screen
 # ------------------------------------------------------------------
 
-# Which compositor draws the SDDM greeter: kwin (default) or weston.
-#
-#   kwin     Draws a cursor — it implements wp_cursor_shape_manager_v1, which is
-#            what Qt 6 asks for. Pinning the greeter to one output is
-#            best-effort (its config format is versioned).
-#   weston   Never draws a cursor at all, on any GPU. Pinning the output is
-#            reliable. Only worth it if the monitor matters more than the mouse.
-#
-#GREETER_COMPOSITOR=kwin
-
-# Pin the login screen to a single output, e.g. DP-5. Empty means every screen,
-# which is SDDM's own behaviour: it instantiates the theme on every QScreen the
-# compositor exposes.
+# Pin the login screen to specific monitors, most wanted first, separated by
+# ';'. Empty means it follows the session's monitor order (display.order).
+# Connector names are saved as the monitor's EDID description, because the
+# names move when the GPU driver renumbers them.
 #
 # Use the connector name the kernel reports — the same one Hyprland uses in
 # monitors.lua. To list them:

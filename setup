@@ -49,9 +49,8 @@ Subcommands:
                   Secure Boot-safe way to reinstall GRUB
                   rescue | status | remove | reinstall  ('setup grub --help')
 
-    greeter       Login screen — SDDM (themed, graphical) or greetd + sysc-greet
-                  (console, Hyprland). Only one can be enabled.
-                  sddm | greetd | apply | test | status  ('setup greeter --help')
+    greeter       Login screen — greetd + sysc-greet (Hyprland)
+                  greetd | apply | check | status  ('setup greeter --help')
 
 Aliases:
     dots          Alias for 'dotfiles'
@@ -227,8 +226,7 @@ _show_tools_menu() {
             tool="$(menu_radiolist "Tools" \
 "Each of these is also a step of 'post'. Here they run on their own." \
                 greeter-status "Login screen — what is active, what would break" on \
-                greeter-sddm   "Login screen — switch to SDDM"                   off \
-                greeter-greetd "Login screen — switch to greetd + sysc-greet"    off \
+                greeter-greetd "Login screen — install/enable greetd + sysc-greet" off \
                 greeter-apply  "Login screen — re-apply config (after new monitors)" off \
                 grub           "Boot menu — add the console/TTY rescue entry"    off \
                 upstream       "end-4 shell — status, drift, unexported edits"   off \
@@ -236,15 +234,15 @@ _show_tools_menu() {
                 dotfiles       "Link ~/.config"                                  off)" \
                 || return 1
         else
-            echo "    1) greeter status   2) greeter sddm   3) greeter greetd"
-            echo "    4) greeter apply    5) grub           6) upstream status"
-            echo "    7) upstream export  8) dotfiles"
+            echo "    1) greeter status   2) greeter greetd   3) greeter apply"
+            echo "    4) grub             5) upstream status  6) upstream export"
+            echo "    7) dotfiles"
             echo "    0) volver"
             read -rp "  Opción: " _o
             case "$_o" in
-                1) tool=greeter-status ;; 2) tool=greeter-sddm ;; 3) tool=greeter-greetd ;;
-                4) tool=greeter-apply  ;; 5) tool=grub ;; 6) tool=upstream ;;
-                7) tool=upstream-export ;; 8) tool=dotfiles ;;
+                1) tool=greeter-status ;; 2) tool=greeter-greetd ;; 3) tool=greeter-apply ;;
+                4) tool=grub ;; 5) tool=upstream ;; 6) tool=upstream-export ;;
+                7) tool=dotfiles ;;
                 *) return 1 ;;
             esac
         fi
@@ -252,7 +250,6 @@ _show_tools_menu() {
 
         case "$tool" in
             greeter-status)  exec "$REPO_ROOT/setup" greeter status ;;
-            greeter-sddm)    exec "$REPO_ROOT/setup" greeter sddm   ;;
             greeter-greetd)  exec "$REPO_ROOT/setup" greeter greetd ;;
             greeter-apply)   exec "$REPO_ROOT/setup" greeter apply  ;;
             grub)            exec "$REPO_ROOT/setup" grub rescue    ;;
