@@ -52,11 +52,11 @@ Step names for `--only` / `--skip`: `multilib`, `aur`, `desktop`, `apps`,
 `greeter`, `hooks`, `dotfiles`, `shell`, `hwfix`. An unknown name is an error
 listing the valid ones, not a silent no-op.
 
-Without `--all`, `--only` or `--skip` it asks: AUR helper, then login screen,
-then a checklist of the steps.
+Without `--all`, `--only` or `--skip` it asks: AUR helper, then a checklist of
+the steps.
 
 ```
-┌──────── Post-install — hyprland, sddm ─────────────────────┐
+┌──────── Post-install — hyprland ───────────────────────────┐
 │  Space toggles · Tab to the buttons · Enter confirms       │
 │  Listed in the order they run; each assumes the ones above.│
 │                                                            │
@@ -64,7 +64,7 @@ then a checklist of the steps.
 │   [ ] aur       2. base     paru/yay — steps below use it  │
 │   [*] desktop   3. desktop  graphical stack — Hyprland     │
 │   [*] apps      4. apps     browsers, editors, games       │
-│   [*] greeter   5. login    SDDM, or greetd + sysc-greet   │
+│   [*] greeter   5. login    greetd + sysc-greet            │
 │   [*] hooks     6. system   pacman hooks from hooks/enabled│
 │   [*] dotfiles  7. config   ~/.config — kitty, fish, …     │
 │   [*] shell     8. config   fish as the login shell        │
@@ -98,7 +98,7 @@ nothing: Hyprland is the only desktop.
 | `aur` | Installs yay, paru or both — steps 3+ install through it |
 | `desktop` | `deps-hyprland.conf` + `deps-quickshell.conf`, the pinned quickshell build and the Python venv |
 | `apps` | `packages/apps.conf` (official + AUR) |
-| `greeter` | SDDM + `sddm-astronaut-theme`, or greetd + sysc-greet |
+| `greeter` | greetd + sysc-greet (Hyprland) |
 | `hooks` | Hooks from `packages/hooks/enabled/` |
 | `dotfiles` | Symlinks into `~/.config` |
 | `shell` | Sets fish as the login shell |
@@ -138,130 +138,58 @@ contents symlinked file by file, rather than being symlinked whole:
 
 ## Login screen
 
-Two options, mutually exclusive — `/etc/systemd/system/display-manager.service`
-is a single symlink, so only one can be enabled:
-
-| | `setup greeter sddm` | `setup greeter greetd` |
-|---|---|---|
-| What | Graphical Qt login | Console greeter |
-| Theme | [sddm-astronaut-theme](https://github.com/Keyitdev/sddm-astronaut-theme), `hyprland_kath` | none |
-| Runs under | weston (kiosk shell) | Hyprland |
-| Packages | `deps-greeter-sddm.conf` | `deps-greeter-greetd.conf` |
-| Needs seatd | no — uses logind | yes |
-| Good when | you want a themed login and switch sessions often | the GPU makes SDDM's weston greeter misbehave, or you want something lighter |
-
-`setup post` installs and configures whichever you pick — `--greeter=sddm`
-(default) or `--greeter=greetd`, or choose it in the menu. Switching later is one
-command; both leave the other installed.
+greetd + [sysc-greet](https://github.com/Nomadcxx/sysc-greet) (Hyprland
+variant): the greeter runs under its own Hyprland, the same compositor as the
+session. Packages in `deps-greeter-greetd.conf`; `setup post` step 5 installs and
+enables it.
 
 ```bash
-setup greeter status    # which is active, and what would break
-setup greeter sddm      # switch to SDDM
-setup greeter greetd    # switch to greetd + sysc-greet
-setup greeter apply     # re-apply the active one's config
-setup greeter test      # preview the SDDM theme in a window; Super+Q to close
+setup greeter status    # is it active, and what would break
+setup greeter check     # validate everything without changing a thing
+setup greeter greetd    # install, configure and enable it
+setup greeter apply     # re-apply its config (after a monitor layout change)
 ```
 
-Both switches add the GRUB console entry first (`setup grub rescue`), so a
-greeter that fails to start cannot lock you out. If it does: pick
+`setup greeter greetd` adds the GRUB console entry first (`setup grub rescue`),
+so a greeter that fails to start cannot lock you out. If it does: pick
 **Arch Linux (console / TTY)** at the boot menu, log in on the TTY, and run
-`setup greeter greetd` (or `sddm`).
+`setup greeter check`.
 
-### SDDM: three ways it looks broken when it is not
-
-All three were hit in practice, and all three are handled by
-`setup greeter sddm`. They are worth knowing because the journal reports
-`Greeter session started successfully` in every one of them.
-
-**It draws on every screen.** SDDM instantiates the theme on every QScreen the
-compositor exposes — core behaviour, not the theme — so the login form can land
-on a monitor that is off. **Displays are left untouched by default**, which is
-what makes this repo installable anywhere. To pin it on a given machine:
+**Which monitor.** By default the greeter follows the session's monitor order
+(`display.order` in quickshell's config; the Hyprland display scripts keep
+`/etc/greetd/greeter-output` in sync). To pin it on a given machine:
 
 ```bash
 GREETER_OUTPUT=DP-5 setup greeter apply
 ```
 
-Connector names are the ones the kernel reports (`DP-5`, `HDMI-A-2`, `eDP-1`) —
-the same ones Hyprland uses in `monitors.lua`. With weston this writes
-`/etc/sddm/weston.ini` and is reliable; with kwin it writes
-`kwinoutputconfig.json` under the greeter's home, whose format is versioned, so
-it is best-effort — if kwin rejects it every screen simply stays on.
+Connector names are saved as the monitor's EDID description, because the names
+move when a driver update renumbers them. Several monitors, most wanted first,
+go separated by `;`. The setting is written to `local.conf` at the repo root
+(gitignored — it describes one machine; see
+[local.conf.example](local.conf.example)), so a later plain
+`setup greeter apply` keeps it; `GREETER_OUTPUT= setup greeter apply` removes it.
 
-**The setting sticks.** `setup greeter apply` writes whatever it was given to
-`local.conf` at the repo root, which `cmd/lib/utils.sh` sources before anything
-reads it — so a later plain `setup greeter apply` keeps the pin instead of
-quietly undoing it. Passing the variable again overrides and re-saves; passing
-it empty (`GREETER_OUTPUT= setup greeter apply`) removes the pin and the
-compositor's output config with it.
-
-`local.conf` is **gitignored**: it describes one machine, and committing it is
-exactly what would stop the repo installing cleanly on the next one. See
-[local.conf.example](local.conf.example) for every setting it takes.
-
-The theme's `ScreenWidth`/`ScreenHeight` are deliberately left empty:
-`Main.qml` does `height: config.ScreenHeight || Screen.height`, so setting them
-pins one resolution on *every* screen, rendering the primary's size onto a
-secondary of a different size.
-
-**seatd fights logind over the input devices.** greetd needs seatd; SDDM uses
-logind. Both enabled gives `Backend 'seatd' failed to open seat` and
-`Could not take device: Device already taken`, and the greeter never accepts
-typing. Each `setup greeter` target enables or disables seatd to match.
-
-**The pointer is invisible under weston.** Nothing draws it. weston does not
-implement `wp_cursor_shape_manager_v1` (0 references in its binaries; Qt 6 has
-72), neither of its shells sets a default pointer image, and SDDM never exports
-`XCURSOR_THEME` — it only has its own `CursorTheme` key, which the compositor
-never sees. `WESTON_DISABLE_ATOMIC=1` does not help: that only fixes the NVIDIA
-cursor plane, and the problem is upstream of it.
-
-Fixed by running the greeter under **kwin_wayland**, which does implement
-cursor-shape-v1. That is the default; `GREETER_COMPOSITOR=weston` switches back.
-
-| | kwin (default) | weston |
-|---|---|---|
-| Cursor | yes | **none, ever** |
-| Output pinning | best-effort | reliable |
-
-And one that makes it genuinely crash, worth stating as a rule: **never set**
-`GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell`. weston's
-kiosk-shell does not implement wlr-layer-shell, Qt then fails to load its platform
-plugin, and the greeter aborts on every boot. That advice only applies when the
-SDDM compositor is `kwin_wayland` or a wlroots one.
-
-`setup greeter status` checks for all four.
+**seatd must stay disabled.** libseat prefers seatd when its socket exists and
+does not fall back to logind when it cannot read it; the greeter runs as
+`greeter`, which is not in the `seat` group, so it dies on EGL with
+`Permission denied`. `setup greeter check` flags it.
 
 ### What `setup post` cannot get right on a fresh machine
 
-The weston output config comes from `~/.config/hypr/monitors.lua`, which does not
-exist yet: it is written once you set the display layout in the session, and it
-is in `local.ignore` so it never ships with the repo. Step 5 therefore leaves
-every output enabled — correct on a single monitor, wrong on a multi-head box.
-Set up the displays, then re-run `setup greeter apply`. Both the script and
-`setup post` say so when the file is missing.
+`~/.config/hypr/monitors.lua` does not exist yet: it is written once you set the
+display layout in the session, and it is in `local.ignore` so it never ships with
+the repo. Until then the greeter lands on the first enabled output. Set up the
+displays, then re-run `setup greeter apply`; `setup post` says so when the file
+is missing.
 
 ### Configuration files
 
 | File | What it sets |
 |---|---|
-| `/etc/sddm.conf.d/10-theme.conf` | theme, cursor theme and size |
-| `/etc/sddm.conf.d/20-virtualkbd.conf` | the Qt virtual keyboard the theme expects |
-| `/etc/sddm.conf.d/30-wayland.conf` | Wayland greeter, and the weston command |
-| `/etc/sddm/weston.ini` | which outputs that compositor enables |
 | `/etc/greetd/config.toml` | the greetd session command |
-
-Drop-ins rather than `/etc/sddm.conf`, so pacman never leaves a `.pacnew` to
-merge by hand.
-
-**The theme variant is fragile, by design of the theme.** Which variant is active
-lives in `metadata.desktop` and the screen size in `Themes/hyprland_kath.conf` —
-both under `/usr/share`, owned by the package, so every upgrade reverts them to
-the `astronaut` variant at 1920x1080.
-`packages/hooks/enabled/sddm-astronaut-theme.hook` re-applies both edits after
-each upgrade. Change the variant or the resolution in **both** the hook and
-`cmd/lib/greeter.sh`, or they will disagree. The other variants are listed in the
-theme's `Themes/` directory.
+| `/etc/greetd/hyprland-greeter-config.lua` | the greeter's Hyprland config (from `cmd/greeter/`) |
+| `/etc/greetd/greeter-output` | the monitors it prefers |
 
 ## Boot menu rescue entry
 
@@ -308,9 +236,9 @@ recovery steps are in [docs/secure-boot.md](docs/secure-boot.md). In short:
 ./setup post --only greeter      Just one step
 ./setup post --skip apps,hwfix   All but those
 ./setup dotfiles         Link ~/.config
-./setup greeter status   Which login screen is active, and what would break
-./setup greeter sddm|greetd   Switch the login screen
-./setup greeter apply    Re-apply the active greeter's config
+./setup greeter status   Whether the login screen is active, and what would break
+./setup greeter greetd   Install and enable the login screen
+./setup greeter apply    Re-apply its config
 ./setup grub rescue      Add the console entry to the boot menu
 ./setup grub reinstall   grub-install with the Secure Boot flags, signed and verified
 ./setup upstream status  Pinned upstream commit, drift, unexported edits
@@ -335,7 +263,7 @@ dotfiles/
 │   │   ├── utils.sh         Shared functions (colors, sudo keepalive, etc.)
 │   │   ├── symlink.sh       Dotfiles symlink manager
 │   │   ├── upstream.sh      end-4/dots-hyprland overlay manager
-│   │   ├── greeter.sh       Login screen — SDDM or greetd
+│   │   ├── greeter.sh       Login screen — greetd + sysc-greet
 │   │   └── grub.sh          Boot menu console entry
 │   └── arch/
 │       ├── install.sh       Arch installer via archinstall
@@ -356,7 +284,6 @@ dotfiles/
     ├── apps.conf            User apps — official repos + an AUR-only section
     ├── deps-hyprland.conf   Hyprland WM + Wayland session tools
     ├── deps-quickshell.conf Quickshell runtime + widget backends
-    ├── deps-greeter-sddm.conf    SDDM + the astronaut login theme
     ├── deps-greeter-greetd.conf  greetd + sysc-greet (Hyprland)
     ├── requirements.txt     Python venv for the shell's helper scripts
     ├── modprobe/            Kernel module config installed to /etc/modprobe.d/
@@ -444,12 +371,11 @@ Anything real it replaces is moved to `~/.config/backup/<name>.<timestamp>`.
 recent backup of each.
 
 ### `cmd/lib/greeter.sh` — `setup greeter <sub>`
-The login screen, both variants. `sddm` and `greetd` each install their package
-list, write their config, ensure the GRUB console entry exists and flip
-`display-manager.service`; `apply` re-runs the config of whichever is active,
-`status` reports what would break. Everything SDDM needs beyond the packages —
-theme variant, `weston.ini` generated from `monitors.lua`, cursor, seatd — lives
-here rather than in `post-install.sh`, so the same code serves a later re-run.
+The login screen. `greetd` installs the package list, writes the config, ensures
+the GRUB console entry exists and points `display-manager.service` at greetd;
+`apply` re-runs the config, `check` and `status` report what would break. It all
+lives here rather than in `post-install.sh`, so the same code serves a later
+re-run.
 
 ### `cmd/lib/grub.sh` — `setup grub <sub>`
 Clones the real `Arch Linux` entry from `grub.cfg` into `/boot/grub/custom.cfg`
@@ -634,7 +560,7 @@ Desktop deps are declared as plain packages so they update normally with
 first — `paru -S -` reads stdin verbatim and would try to install them:
 
 ```bash
-for f in deps-hyprland deps-quickshell deps-greeter; do
+for f in deps-hyprland deps-quickshell deps-greeter-greetd; do
     paru -S --needed $(awk '!/^[[:space:]]*#/ && NF {print $1}' "packages/$f.conf")
 done
 ```

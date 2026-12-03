@@ -13,7 +13,7 @@
 #   2   aur        install yay / paru / both — steps 3+ install through it
 #   3   desktop    deps-hyprland + deps-quickshell, pinned quickshell build + Python venv
 #   4   apps       everything in apps.conf (official + AUR)
-#   5   greeter    SDDM + astronaut theme, or greetd + sysc-greet
+#   5   greeter    greetd + sysc-greet (Hyprland)
 #   6   hooks      install packages/hooks/enabled/ to /etc/pacman.d/hooks
 #   7   dotfiles   symlink ~/.config — dots/common + dots/hyprland
 #   8   shell      set fish as the login shell
@@ -54,7 +54,7 @@ declare -A STEP_DESC=(
     [aur]="2. base     paru/yay — every step below installs through it"
     [desktop]="3. desktop  graphical stack — Hyprland/Quickshell"
     [apps]="4. apps     browsers, editors, games — apps.conf"
-    [greeter]="5. login    SDDM, or greetd + sysc-greet"
+    [greeter]="5. login    greetd + sysc-greet"
     [hooks]="6. system   pacman hooks from hooks/enabled/"
     [dotfiles]="7. config   ~/.config — kitty, fish, fastfetch, hypr, quickshell"
     [shell]="8. config   fish as the login shell"
@@ -77,10 +77,6 @@ for _s in "${STEPS[@]}"; do declare "_do_${_s}=true"; done
 # yay by default: it builds faster and needs less setup than paru on a bare
 # system, which is the situation where this actually gets installed.
 _aur_helper="yay"         # yay | paru | both
-
-# Which login screen. SDDM is the default; greetd + sysc-greet (Hyprland) is
-# the lighter alternative. See cmd/lib/greeter.sh.
-_greeter="sddm"
 
 _flag_noninteractive=false
 
@@ -110,9 +106,9 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --all)       _flag_noninteractive=true ;;
         --hyprland)  ;;  # Hyprland es el único escritorio; se acepta por compatibilidad
-        --greeter=*) _greeter="${1#*=}"
-                     [[ "$_greeter" =~ ^(sddm|greetd)$ ]] || {
-                         error "--greeter must be sddm or greetd"; exit 1; } ;;
+        # greetd es el único greeter (SDDM se eliminó); se acepta por compatibilidad
+        --greeter=greetd) ;;
+        --greeter=*) error "Only greetd is supported (SDDM was removed)"; exit 1 ;;
         --aur-helper=*) _aur_helper="${1#*=}"
                      [[ "$_aur_helper" =~ ^(yay|paru|both)$ ]] || {
                          error "--aur-helper must be yay, paru or both"; exit 1; } ;;
@@ -140,8 +136,6 @@ Options:
     --all               Run every step without prompting
     --only a,b,c        Run only these steps
     --skip a,b          Run everything except these
-    --greeter=sddm      Graphical Qt login with the astronaut theme (default)
-    --greeter=greetd    Console login: greetd + sysc-greet (Hyprland)
     --aur-helper=yay    Which helper to install and use (default; or paru, both)
     -h, --help          Show this help
 
@@ -195,12 +189,6 @@ skipped. Which do you want?" \
         info "AUR helper found: $(echo "$_have_helpers" | tr '\n' ' ')— using $_aur_helper"
     fi
 
-    _greeter="$(menu_radiolist "Login screen" \
-"What you see when you boot. Only one can be enabled at a time." \
-        sddm   "SDDM — graphical, themed (astronaut)"      on \
-        greetd "greetd + sysc-greet — console, Hyprland"  off)" \
-        || { info "Cancelled."; exit 0; }
-
     # Steps are listed in the order they must run. Each assumes the ones above
     # are done; unchecking one means "already handled some other way".
     _items=()
@@ -208,7 +196,7 @@ skipped. Which do you want?" \
         _v="_do_${_s}"
         _items+=("$_s" "${STEP_DESC[$_s]}" "$([[ ${!_v} == true ]] && echo on || echo off)")
     done
-    _chosen="$(menu_checklist "Post-install — hyprland, $_greeter" \
+    _chosen="$(menu_checklist "Post-install — hyprland" \
 "Space toggles · Tab to the buttons · Enter confirms\n\
 Listed in the order they run; each assumes the ones above it." \
         "${_items[@]}")" || { info "Cancelled."; exit 0; }
@@ -241,7 +229,6 @@ elif [[ "$_flag_noninteractive" == false && -t 0 ]]; then
 fi
 
 echo
-info "Login screen: $_greeter"
 info "Steps: $(for s in "${STEPS[@]}"; do v="_do_$s"; [[ ${!v} == true ]] && printf '%s ' "$s"; done)"
 echo
 
@@ -382,19 +369,18 @@ fi
 # 5. Login screen
 # ------------------------------------------------------------------
 if [[ $_do_greeter == true ]]; then
-    step "Login screen ($_greeter)"
+    step "Login screen (greetd)"
 
     # All of it lives in cmd/lib/greeter.sh, so the same code serves
     # 'setup greeter apply' later — after a monitor layout change, say. It
     # installs the packages, writes the config, adds the GRUB console entry as
     # a way back in, and switches display-manager.service.
-    bash "$REPO_ROOT/cmd/lib/greeter.sh" "$_greeter"
+    bash "$REPO_ROOT/cmd/lib/greeter.sh" greetd
 
     # gnome-keyring PAM integration (auto-unlock on login).
     # Each of these is a separate PAM stack: /etc/pam.d/login covers TTY logins,
-    # and the display manager has its own. Both greeters are listed so switching
-    # between them does not silently lose the auto-unlock.
-    for _pam in /etc/pam.d/login /etc/pam.d/sddm /etc/pam.d/greetd; do
+    # and greetd has its own.
+    for _pam in /etc/pam.d/login /etc/pam.d/greetd; do
         if [[ -f "$_pam" ]] && ! grep -q 'pam_gnome_keyring' "$_pam"; then
             info "Configuring gnome-keyring PAM integration in $_pam..."
             sudo sed -i '/^auth.*pam_unix\.so/a auth       optional     pam_gnome_keyring.so' "$_pam"
@@ -508,8 +494,8 @@ echo "  Log out and back in (or reboot) to start the session."
 # The login screen's output config is generated from ~/.config/hypr/monitors.lua,
 # which does not exist yet on a fresh machine: it is written once the display
 # layout is set in the session, and it is in local.ignore so it never ships with
-# the repo. Until then weston enables every output and the greeter can appear on
-# a screen that is switched off.
+# the repo. Until then the greeter lands on the first enabled output, which can
+# be a screen that is switched off.
 if [[ $_do_greeter == true && ! -f "$HOME/.config/hypr/monitors.lua" ]]; then
     echo ""
     warn "Multi-monitor machines: set up your displays in the session first,"
