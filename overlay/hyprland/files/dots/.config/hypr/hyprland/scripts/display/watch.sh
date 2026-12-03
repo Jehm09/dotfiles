@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Vigila el config.json de quickshell y aplica automáticamente
-# los cambios en display.monitors, display.order y display.workspaces.
+# los cambios en display.monitors, display.order, display.vrr y display.workspaces.
 
 DIR="$(dirname "$(readlink -f "$0")")"
 source "$DIR/../env.sh"
@@ -24,7 +24,7 @@ command -v inotifywait >/dev/null 2>&1 || {
 }
 
 # Snapshots de las distintas piezas que nos importan, por separado.
-snapshot_mon_full() { jq -c '{m: .display.monitors, o: .display.order}' "$CFG" 2>/dev/null; }
+snapshot_mon_full() { jq -c '{m: .display.monitors, o: .display.order, v: .display.vrr}' "$CFG" 2>/dev/null; }
 snapshot_order()    { jq -c '.display.order' "$CFG" 2>/dev/null; }
 snapshot_enabled()  { jq -c '[.display.monitors[] | select(.enabled != false) | .name] | sort' "$CFG" 2>/dev/null; }
 snapshot_perMon()   { jq -r '.display.workspaces.perMonitor // 5' "$CFG" 2>/dev/null; }

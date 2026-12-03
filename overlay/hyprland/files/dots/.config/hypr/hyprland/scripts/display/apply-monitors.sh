@@ -20,6 +20,12 @@
 # válido aunque el kernel renombre los conectores (actualización de driver) o
 # muevas el cable a otro puerto, sin tener que regenerarlo.
 #
+# FreeSync (VRR) es global: `display.vrr` en el JSON (0 apagado, 1 siempre,
+# 2 solo pantalla completa, 3 pantalla completa con juego/video) va a misc.vrr.
+# Hyprland 0.57 ignora el `vrr` por monitor de hl.monitor (probado: lo acepta y
+# no lo aplica). Los monitores sin FreeSync simplemente no lo activan.
+# monitors.lua se carga después de custom/general.lua, así que este valor gana.
+#
 # Sólo se invoca desde watch.sh cuando el JSON cambia. monitors.lua NO debe
 # llamarlo: ese archivo guarda la última config y se evalúa solo.
 
@@ -60,6 +66,8 @@ records() {
 # Una sola pasada de jq: el mismo set de registros alimenta el .lua y el dispatch.
 mapfile -t RECORDS < <(records)
 
+VRR=$(jq -r '.display.vrr // 0 | if (. >= 0 and . <= 3) then . else 0 end' "$CONFIG_JSON")
+
 # Nombres de conector que Hyprland tiene encendidos ahora mismo.
 LIVE_ON=$(echo "$CURRENT" | jq -r '.[] | select((.disabled // false) == false) | .name')
 live_enabled() { grep -qxF "$1" <<<"$LIVE_ON"; }
@@ -79,6 +87,8 @@ live_enabled() { grep -qxF "$1" <<<"$LIVE_ON"; }
             echo "hl.monitor({ output = \"${sel}\", mode = \"${w}x${h}@${hz}\", position = \"${x}x${y}\", scale = ${scale} })"
         fi
     done
+    echo ""
+    echo "hl.config({ misc = { vrr = ${VRR} } })"
 } > "${MONITORS_LUA}.tmp" && mv "${MONITORS_LUA}.tmp" "$MONITORS_LUA"
 
 # El greeter sigue el mismo orden: el primero es su monitor.
@@ -156,3 +166,6 @@ apply_phase() {
 apply_phase disable
 apply_phase move
 apply_phase enable
+
+# FreeSync: cambiar misc.vrr no hace modeset, así que se aplica siempre.
+hyprctl eval "hl.config({ misc = { vrr = ${VRR} } })" >/dev/null 2>&1

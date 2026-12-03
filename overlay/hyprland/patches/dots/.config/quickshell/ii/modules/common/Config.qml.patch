@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/common/Config.qml b/dots/.config/quickshell/ii/modules/common/Config.qml
-index 5fcd1bbd..723221bf 100644
+index 5fcd1bbd..2fc4ebe3 100644
 --- a/dots/.config/quickshell/ii/modules/common/Config.qml
 +++ b/dots/.config/quickshell/ii/modules/common/Config.qml
 @@ -78,34 +78,11 @@ Singleton {
@@ -110,15 +110,17 @@ index 5fcd1bbd..723221bf 100644
                  property bool useMacSymbol: false
                  property bool splitButtons: false
                  property bool useMouseSymbol: false
-@@ -334,6 +327,17 @@ Singleton {
+@@ -334,6 +327,19 @@ Singleton {
                  property list<string> ignoredAppRegexes: []
              }
  
 +            // Per-monitor display config. Stored here, applied by external tooling.
-+            // Each monitors entry: { name, enabled, width, height, refreshRate, x, y, scale }
++            // Each monitors entry: { name, desc, enabled, width, height, refreshRate, x, y, scale }
 +            property JsonObject display: JsonObject {
 +                property list<string> order: []
 +                property list<var> monitors: []
++                // FreeSync: Hyprland's misc.vrr (0 off, 1 always, 2 fullscreen, 3 fullscreen game/video)
++                property int vrr: 0
 +                property JsonObject workspaces: JsonObject {
 +                    property int perMonitor: 10
 +                    property bool cycle: false
@@ -128,7 +130,7 @@ index 5fcd1bbd..723221bf 100644
              property JsonObject interactions: JsonObject {
                  property JsonObject scrolling: JsonObject {
                      property bool fasterTouchpadScroll: false // Enable faster scrolling with touchpad
-@@ -347,7 +351,7 @@ Singleton {
+@@ -347,7 +353,7 @@ Singleton {
              }
  
              property JsonObject language: JsonObject {
@@ -137,7 +139,7 @@ index 5fcd1bbd..723221bf 100644
                  property JsonObject translator: JsonObject {
                      property string engine: "auto" // Run `trans -list-engines` for available engines. auto should use google
                      property string targetLanguage: "auto" // Run `trans -list-all` for available languages
-@@ -459,6 +463,8 @@ Singleton {
+@@ -459,6 +465,8 @@ Singleton {
              property JsonObject resources: JsonObject {
                  property int updateInterval: 3000
                  property int historyLength: 60
@@ -146,7 +148,7 @@ index 5fcd1bbd..723221bf 100644
              }
  
              property JsonObject tray: JsonObject {
-@@ -478,7 +484,7 @@ Singleton {
+@@ -478,7 +486,7 @@ Singleton {
                  property int nonAppResultDelay: 30 // This prevents lagging when typing
                  property string engineBaseUrl: "https://www.google.com/search?q="
                  property list<string> excludedSites: ["quora.com", "facebook.com"]
@@ -155,7 +157,7 @@ index 5fcd1bbd..723221bf 100644
                  property JsonObject prefix: JsonObject {
                      property bool showDefaultActionsWithoutPrefix: true
                      property string action: "/"
-@@ -497,21 +503,6 @@ Singleton {
+@@ -497,21 +505,6 @@ Singleton {
  
              property JsonObject sidebar: JsonObject {
                  property bool keepRightSidebarLoaded: true
@@ -177,7 +179,7 @@ index 5fcd1bbd..723221bf 100644
                  property JsonObject cornerOpen: JsonObject {
                      property bool enable: true
                      property bool bottom: false
-@@ -607,27 +598,6 @@ Singleton {
+@@ -607,27 +600,6 @@ Singleton {
                      property list<string> linkKeywords: ["hentai", "porn", "sukebei", "hitomi.la", "rule34", "gelbooru", "fanbox", "dlsite"]
                  }
              }
