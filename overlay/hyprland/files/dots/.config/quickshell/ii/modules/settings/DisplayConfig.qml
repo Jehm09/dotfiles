@@ -162,6 +162,17 @@ ContentPage {
         return root.modeKeyFor(w, h, r);
     }
 
+    // Index = the value of Hyprland's vrr (0-3).
+    readonly property var vrrModes: [
+        { displayName: Translation.tr("Off") },
+        { displayName: Translation.tr("Always") },
+        { displayName: Translation.tr("Fullscreen only") },
+        { displayName: Translation.tr("Fullscreen games & video") }
+    ]
+
+    // Monitors where FreeSync is running right now (Hyprland reports it, not the setting).
+    readonly property var vrrActiveMonitors: (HyprlandData.allMonitors || []).filter(m => m.vrr).map(m => m.name)
+
     function monitorEnabled(monitor) {
         const cfg = root.monitorConfig(monitor.name);
         if (cfg && cfg.enabled !== undefined) return cfg.enabled;
@@ -506,6 +517,51 @@ ContentPage {
         }
     }
 
+    // Global (misc.vrr): Hyprland 0.57 ignores the per-monitor vrr of hl.monitor. Monitors
+    // without FreeSync just never turn it on. apply-monitors.sh applies it at once.
+    ContentSection {
+        icon: "animation"
+        title: Translation.tr("FreeSync (VRR)")
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            spacing: 10
+
+            StyledText {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: Translation.tr("When the refresh rate follows the game's frame rate. Only monitors with FreeSync on in their own menu use it.")
+                color: Appearance.colors.colOnSecondaryContainer
+            }
+            StyledComboBox {
+                implicitWidth: 260
+                Layout.fillWidth: false
+                textRole: "displayName"
+                model: root.vrrModes
+                currentIndex: Math.max(0, Math.min(3, Config.options.display.vrr))
+                onActivated: index => {
+                    if (index !== Config.options.display.vrr) Config.options.display.vrr = index;
+                }
+            }
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            wrapMode: Text.WordWrap
+            text: root.vrrActiveMonitors.length > 0
+                ? Translation.tr("Active now on %1.").arg(root.vrrActiveMonitors.join(", "))
+                : Config.options.display.vrr === 0
+                    ? Translation.tr("Off: every monitor stays at its fixed refresh rate.")
+                    : Translation.tr("Not active right now. Fullscreen modes kick in with a fullscreen window (Super+F counts, maximize does not).")
+            font.pixelSize: Appearance.font.pixelSize.smaller
+            color: root.vrrActiveMonitors.length > 0 ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+        }
+    }
+
     ContentSection {
         icon: "workspaces"
         title: Translation.tr("Workspaces")
@@ -560,7 +616,7 @@ ContentPage {
                 }
                 StyledText {
                     Layout.fillWidth: true
-                    text: `${infoRow.modelData.width}×${infoRow.modelData.height} @ ${root.formatHz(infoRow.modelData.refreshRate)}Hz · ${infoRow.modelData.x},${infoRow.modelData.y} · ${Translation.tr("scale")} ${infoRow.modelData.scale}`
+                    text: `${infoRow.modelData.width}×${infoRow.modelData.height} @ ${root.formatHz(infoRow.modelData.refreshRate)}Hz · ${infoRow.modelData.x},${infoRow.modelData.y} · ${Translation.tr("scale")} ${infoRow.modelData.scale}${infoRow.modelData.vrr ? " · " + Translation.tr("FreeSync active") : ""}`
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
                 }
