@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GRUB rescue entry.
+# GRUB: rescue entry and the only safe way to reinstall the bootloader.
 #
 # Adds a "console (TTY)" entry to the boot menu that starts multi-user.target
 # instead of graphical.target, so a broken display manager or compositor never
@@ -21,16 +21,24 @@
 # kernel/initrd paths and the microcode images correct on any machine, with no
 # hardcoded values to drift.
 #
+# `reinstall` exists because pacman never runs grub-install, and the day an
+# Arch news item asks for it, the plain command breaks Secure Boot: without
+# --disable-shim-lock GRUB demands shim, and an unsigned grubx64.efi is
+# refused by the firmware. See docs/secure-boot.md.
+#
 # Usage:
-#   setup grub rescue    Write (or refresh) the console entry
-#   setup grub status    Show what is currently installed
-#   setup grub remove    Delete the entry
+#   setup grub rescue      Write (or refresh) the console entry
+#   setup grub status      Show the entry and whether the boot files are signed
+#   setup grub remove      Delete the entry
+#   setup grub reinstall   grub-install with the Secure Boot flags, refresh the
+#                          fallback copy, grub-mkconfig, sign and verify
 
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$DOTFILES_DIR/cmd/lib/utils.sh"
+source "$DOTFILES_DIR/cmd/lib/secureboot.sh"
 
 GRUB_CFG="/boot/grub/grub.cfg"
 CUSTOM_CFG="/boot/grub/custom.cfg"
@@ -39,6 +47,14 @@ ENTRY_TITLE="Arch Linux (console / TTY)"
 # The unit to boot into. multi-user.target is the full system minus the
 # graphical session: networking, sshd and all the TTYs, no display manager.
 RESCUE_UNIT="multi-user.target"
+
+# The --modules/--disable-shim-lock pair is what lets GRUB boot under Secure Boot
+# with sbctl keys and no shim; never drop them.
+GRUB_INSTALL_CMD=(grub-install --target=x86_64-efi "--efi-directory=$ESP_DIR" --bootloader-id=GRUB
+    --modules=tpm --disable-shim-lock)
+GRUB_EFI="$ESP_DIR/EFI/GRUB/grubx64.efi"
+# What the firmware boots when it loses the GRUB entry (BIOS update, CMOS reset).
+FALLBACK_EFI="$ESP_DIR/EFI/BOOT/BOOTX64.EFI"
 
 _require_grub() {
     [[ -f "$GRUB_CFG" ]] || {
@@ -110,7 +126,53 @@ cmd_status() {
         warn "No $CUSTOM_CFG — there is no console entry in the boot menu."
         warn "Run 'setup grub rescue' to add one."
     fi
+    step "Secure Boot"
+    secureboot_report || true
     echo
+}
+
+cmd_reinstall() {
+    prevent_root
+    command -v grub-install &>/dev/null || { error "grub-install not found — is grub installed?"; exit 1; }
+    [[ -d "$ESP_DIR/EFI" ]] || { error "$ESP_DIR/EFI not found — is the ESP mounted on $ESP_DIR?"; exit 1; }
+    local sign=false
+    command -v sbctl &>/dev/null && sign=true
+
+    info "This will run, in order:"
+    echo "      sudo ${GRUB_INSTALL_CMD[*]}"
+    echo "      sudo install $GRUB_EFI $FALLBACK_EFI"
+    echo "      sudo grub-mkconfig -o $GRUB_CFG"
+    if $sign; then
+        echo "      sudo sbctl sign -s <GRUB, its fallback, each /boot/vmlinuz-*>"
+        echo "      sudo sbctl verify"
+    else
+        warn "sbctl is not installed: nothing gets signed — fine only with Secure Boot off."
+    fi
+    echo
+    local answer=""
+    read -r -p "Reinstall GRUB? [y/N] " answer
+    [[ "$answer" =~ ^[yY]$ ]] || { info "Cancelled — nothing changed."; return 0; }
+
+    step "grub-install"
+    sudo "${GRUB_INSTALL_CMD[@]}"
+    sudo install -Dm0755 "$GRUB_EFI" "$FALLBACK_EFI"
+    success "Fallback $FALLBACK_EFI is now the same GRUB"
+    sudo grub-mkconfig -o "$GRUB_CFG"
+
+    $sign || return 0
+    step "Sign"
+    local f
+    while IFS= read -r f; do
+        sudo sbctl sign -s "$f"
+    done < <(secureboot_files)
+    sudo sbctl verify || true
+    step "Check"
+    if secureboot_report; then
+        success "GRUB reinstalled and signed — safe to reboot."
+    else
+        error "Something is still unsigned — do NOT reboot with Secure Boot on until it is fixed."
+        exit 1
+    fi
 }
 
 cmd_remove() {
@@ -128,9 +190,14 @@ _usage() {
 
 Usage: setup grub <subcommand>
 
-    rescue    Add a "console (TTY)" entry that boots $RESCUE_UNIT
-    status    Show the currently installed entry
-    remove    Delete the entry
+    rescue     Add a "console (TTY)" entry that boots $RESCUE_UNIT
+    status     Show the currently installed entry and whether the boot files
+               are signed for Secure Boot
+    remove     Delete the entry
+    reinstall  grub-install with the Secure Boot flags (--modules=tpm
+               --disable-shim-lock), copy it to the fallback $FALLBACK_EFI,
+               grub-mkconfig, then sign and verify with sbctl. Use it instead
+               of a bare grub-install, even when the Arch news shows one.
 
 The entry exists so a broken greeter or compositor cannot lock you out: pick it
 at the GRUB menu, log in on a TTY, fix whatever is wrong.
@@ -142,6 +209,7 @@ case "${1:-}" in
     rescue) shift; cmd_rescue "$@" ;;
     status) shift; cmd_status "$@" ;;
     remove) shift; cmd_remove "$@" ;;
+    reinstall) shift; cmd_reinstall "$@" ;;
     -h|--help|help|"") _usage ;;
     *) error "Unknown subcommand: $1"; _usage; exit 1 ;;
 esac

@@ -1,0 +1,15 @@
+# pacman upgrades the grub package but never reinstalls the bootloader: the
+# grubx64.efi on the ESP stays the old one until grub-install runs. When an Arch
+# news item asks for that, a bare grub-install breaks Secure Boot (no
+# --disable-shim-lock, unsigned) — `setup grub reinstall` does it right.
+# See docs/secure-boot.md.
+
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = grub
+
+[Action]
+Description = Reminder: if you ever need grub-install, use 'setup grub reinstall'...
+When = PostTransaction
+Exec = /bin/sh -c 'echo "  grub was upgraded; the installed bootloader did not change (pacman never runs grub-install)."; echo "  If the Arch news asks for grub-install, run: setup grub reinstall  (keeps Secure Boot working)"'
