@@ -14,8 +14,15 @@
     },
     "palette": {
       "accentColor": "",
-      "type": "scheme-content"
+      "source": "theme",
+      "theme": {
+        "dark": "tokyonight-dark",
+        "light": "ayu-light"
+      },
+      "type": "scheme-vibrant"
     },
+    "themeTransition": "circle",
+    "themeTransitionDuration": 700,
     "transparency": {
       "automatic": true,
       "backgroundTransparency": 0.11,
@@ -103,8 +110,8 @@
         "showOnlyWhenLocked": false,
         "style": "cookie",
         "styleLocked": "cookie",
-        "x": 2298.203125,
-        "y": 74.71875
+        "x": 2311.8359375,
+        "y": 94.35546875
       },
       "weather": {
         "enable": false,

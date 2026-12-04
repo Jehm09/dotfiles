@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml b/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml
-index 6012566d..f951a75f 100644
+index 6012566d..6641db28 100644
 --- a/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml
 +++ b/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml
 @@ -16,6 +16,15 @@ Singleton {
@@ -18,7 +18,7 @@ index 6012566d..f951a75f 100644
          themeFileView.reload()
      }
  
-@@ -29,8 +38,31 @@ Singleton {
+@@ -29,8 +38,33 @@ Singleton {
                  Appearance.m3colors[m3Key] = json[key]
              }
          }
@@ -29,7 +29,9 @@ index 6012566d..f951a75f 100644
 +        // Darken all surface colors in dark mode.
 +        // Affects every quickshell component regardless of whether it reads m3colors.* directly
 +        // or via the derived Appearance.colors.col* properties.
-+        if (Appearance.m3colors.darkmode) {
++        // Con un tema fijo los colores son los del tema: sin oscurecer superficies.
++        const fromTheme = (Config?.options.appearance.palette.source ?? "wallpaper") === "theme"
++        if (Appearance.m3colors.darkmode && !fromTheme) {
 +            const factor = 1.0 + (Config?.options.appearance.darkModeSurfaces ?? 0) * 0.5
 +            if (factor > 1.001) {
 +                const surfaces = [

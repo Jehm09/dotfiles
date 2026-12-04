@@ -1,8 +1,8 @@
 diff --git a/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml b/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml
-index 61a901fa..52246cae 100644
+index 61a901fa..0b27842a 100644
 --- a/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml
 +++ b/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml
-@@ -15,9 +15,7 @@ import qs.modules.ii.overview
+@@ -15,10 +15,9 @@ import qs.modules.ii.overview
  import qs.modules.ii.polkit
  import qs.modules.ii.regionSelector
  import qs.modules.ii.screenCorners
@@ -10,9 +10,11 @@ index 61a901fa..52246cae 100644
  import qs.modules.ii.sessionScreen
 -import qs.modules.ii.sidebarLeft
  import qs.modules.ii.sidebarRight
++import qs.modules.ii.themeTransition
  import qs.modules.ii.overlay
  import qs.modules.ii.verticalBar
-@@ -38,9 +36,7 @@ Scope {
+ import qs.modules.ii.wallpaperSelector
+@@ -38,10 +37,9 @@ Scope {
      PanelLoader { component: Polkit {} }
      PanelLoader { component: RegionSelector {} }
      PanelLoader { component: ScreenCorners {} }
@@ -20,5 +22,7 @@ index 61a901fa..52246cae 100644
      PanelLoader { component: SessionScreen {} }
 -    PanelLoader { component: SidebarLeft {} }
      PanelLoader { component: SidebarRight {} }
++    PanelLoader { component: ThemeTransition {} }
      PanelLoader { extraCondition: Config.options.bar.vertical; component: VerticalBar {} }
      PanelLoader { component: WallpaperSelector {} }
+ }

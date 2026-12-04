@@ -1,8 +1,8 @@
 diff --git a/dots/.config/hypr/custom/rules.lua b/dots/.config/hypr/custom/rules.lua
-index 8b137891..7380002a 100644
+index 8b137891..49f01f96 100644
 --- a/dots/.config/hypr/custom/rules.lua
 +++ b/dots/.config/hypr/custom/rules.lua
-@@ -1 +1,8 @@
+@@ -1 +1,12 @@
  
 +-- Update del sistema (Settings → Update / pantalla de sesión): kitty maximizada, como SUPER+D
 +hl.window_rule({match = {class = "^(dotfiles-update)$" }, maximize = true})
@@ -11,3 +11,7 @@ index 8b137891..7380002a 100644
 +-- solo se activa si la ventana declara su tipo, y los juegos de Steam/Proton/Wine (XWayland) nunca
 +-- lo hacen. steam_app_* = Steam y Proton, gamescope = sesiones de gamescope, *.exe = Wine/Lutris/Heroic.
 +hl.window_rule({match = {class = "^(steam_app_.*|gamescope|.*[.]exe)$" }, content = "game"})
++
++-- Transición de colores (quickshell themeTransition): la captura congelada aparece y se va sin la
++-- animación de capas de Hyprland, si no se vería un parpadeo al entrar y al salir.
++hl.layer_rule({match = {namespace = "quickshell:themeTransition" }, no_anim = true})

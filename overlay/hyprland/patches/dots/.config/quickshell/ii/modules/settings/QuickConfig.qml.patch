@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml b/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
-index 75d956a8..fb7e3560 100644
+index 75d956a8..168123e9 100644
 --- a/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
 +++ b/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
 @@ -11,18 +11,6 @@ import qs.modules.common.functions
@@ -58,52 +58,60 @@ index 75d956a8..fb7e3560 100644
                  RippleButtonWithIcon {
                      Layout.fillWidth: true
                      materialIcon: "wallpaper"
-@@ -212,6 +170,10 @@ ContentPage {
-                 {
-                     "value": "scheme-tonal-spot",
-                     "displayName": Translation.tr("Tonal Spot")
-+                },
-+                {
-+                    "value": "scheme-vibrant",
-+                    "displayName": Translation.tr("Vibrant")
-                 }
-             ]
-         }
-@@ -224,6 +186,33 @@ ContentPage {
-                 Config.options.appearance.transparency.enable = checked;
+@@ -170,52 +128,6 @@ ContentPage {
              }
          }
-+
-+        ConfigSlider {
-+            id: darkSurfacesSlider
-+            buttonIcon: "brightness_empty"
-+            text: Translation.tr("Dark surfaces")
-+            visible: Appearance.m3colors.darkmode
-+            value: Config.options.appearance.darkModeSurfaces
-+            from: 0
-+            to: 5
-+            stepSize: 0.5
-+            usePercentTooltip: false
-+            stopIndicatorValues: [0, 2.5, 5]
-+            onValueChanged: {
-+                Config.options.appearance.darkModeSurfaces = value;
-+                MaterialThemeLoader.reapplyTheme();  // immediate UI update
-+                darkSurfacesRegen.restart();          // regenerate terminals + GTK (debounced)
-+            }
-+        }
-+        Timer {
-+            id: darkSurfacesRegen
-+            interval: 800
-+            repeat: false
-+            onTriggered: {
-+                Quickshell.execDetached(["bash", "-c",
-+                    `${Directories.wallpaperSwitchScriptPath} --noswitch`]);
-+            }
-+        }
-     }
  
-     ContentSection {
-@@ -340,7 +329,7 @@ ContentPage {
+-        ConfigSelectionArray {
+-            currentValue: Config.options.appearance.palette.type
+-            onSelected: newValue => {
+-                Config.options.appearance.palette.type = newValue;
+-                Quickshell.execDetached(["bash", "-c", `${Directories.wallpaperSwitchScriptPath} --noswitch`]);
+-            }
+-            options: [
+-                {
+-                    "value": "auto",
+-                    "displayName": Translation.tr("Auto")
+-                },
+-                {
+-                    "value": "scheme-content",
+-                    "displayName": Translation.tr("Content")
+-                },
+-                {
+-                    "value": "scheme-expressive",
+-                    "displayName": Translation.tr("Expressive")
+-                },
+-                {
+-                    "value": "scheme-fidelity",
+-                    "displayName": Translation.tr("Fidelity")
+-                },
+-                {
+-                    "value": "scheme-fruit-salad",
+-                    "displayName": Translation.tr("Fruit Salad")
+-                },
+-                {
+-                    "value": "scheme-monochrome",
+-                    "displayName": Translation.tr("Monochrome")
+-                },
+-                {
+-                    "value": "scheme-neutral",
+-                    "displayName": Translation.tr("Neutral")
+-                },
+-                {
+-                    "value": "scheme-rainbow",
+-                    "displayName": Translation.tr("Rainbow")
+-                },
+-                {
+-                    "value": "scheme-tonal-spot",
+-                    "displayName": Translation.tr("Tonal Spot")
+-                }
+-            ]
+-        }
+-
+         ConfigSwitch {
+             buttonIcon: "ev_shadow"
+             text: Translation.tr("Transparency")
+@@ -340,7 +252,7 @@ ContentPage {
              mainText: justCopied ? Translation.tr("Path copied") : Translation.tr("Copy path")
              onClicked: {
                  copyPathButton.justCopied = true
