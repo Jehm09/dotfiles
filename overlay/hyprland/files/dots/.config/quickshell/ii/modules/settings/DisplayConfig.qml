@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import Quickshell
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -542,7 +543,12 @@ ContentPage {
                 model: root.vrrModes
                 currentIndex: Math.max(0, Math.min(3, Config.options.display.vrr))
                 onActivated: index => {
-                    if (index !== Config.options.display.vrr) Config.options.display.vrr = index;
+                    if (index === Config.options.display.vrr) return;
+                    Config.options.display.vrr = index;
+                    // Aplicarlo también desde acá: si watch.sh es una versión vieja (no reiniciado
+                    // desde que vigila display.vrr) el cambio quedaba guardado pero sin aplicar.
+                    // Espera a que Config escriba el JSON; aplicarlo dos veces no hace nada.
+                    Quickshell.execDetached(["bash", "-c", "sleep 0.6; exec ~/.config/hypr/hyprland/scripts/display/apply-monitors.sh"]);
                 }
             }
         }

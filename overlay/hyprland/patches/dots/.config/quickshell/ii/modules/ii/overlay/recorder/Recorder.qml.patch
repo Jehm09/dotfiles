@@ -1,8 +1,78 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/overlay/recorder/Recorder.qml b/dots/.config/quickshell/ii/modules/ii/overlay/recorder/Recorder.qml
-index 81288412..7aed2ff8 100644
+index 81288412..28b20489 100644
 --- a/dots/.config/quickshell/ii/modules/ii/overlay/recorder/Recorder.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/overlay/recorder/Recorder.qml
-@@ -31,7 +31,7 @@ StyledOverlayWidget {
+@@ -10,8 +10,17 @@ import qs.modules.ii.overlay
+ 
+ StyledOverlayWidget {
+     id: root
+-    minimumWidth: 310
+-    minimumHeight: 130
++    // Del contenido: con la fila de audio el ancho fijo de antes quedaba corto.
++    minimumWidth: Math.max(310, contentColumn.implicitWidth + 32)
++    minimumHeight: Math.max(130, contentColumn.implicitHeight + 32)
++
++    // Audio por defecto de todas las grabaciones (record.sh lee screenRecord.audio).
++    readonly property var audioModes: [
++        { value: "none", icon: "volume_off", label: Translation.tr("No audio") },
++        { value: "system", icon: "volume_up", label: Translation.tr("PC") },
++        { value: "mic", icon: "mic", label: Translation.tr("Mic") },
++        { value: "both", icon: "graphic_eq", label: Translation.tr("PC + Mic") }
++    ]
+ 
+     contentItem: OverlayBackground {
+         id: contentItem
+@@ -22,7 +31,49 @@ StyledOverlayWidget {
+             anchors.centerIn: parent
+             spacing: 10
+ 
++            // Grabando: en vez de las opciones para grabar otra vez, el tiempo y un botón para detener.
++            RippleButton {
++                id: stopButton
++                visible: ScreenRecorder.recording
++                Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
++                implicitHeight: 66
++                implicitWidth: stopRow.implicitWidth + 40
++                buttonRadius: height / 2
++                colBackground: Appearance.colors.colErrorContainer
++                colBackgroundHover: Appearance.colors.colErrorContainerHover
++                colRipple: Appearance.colors.colErrorContainerActive
++                onClicked: ScreenRecorder.stop()
++
++                contentItem: Row {
++                    id: stopRow
++                    anchors.centerIn: parent
++                    spacing: 10
++                    MaterialSymbol {
++                        anchors.verticalCenter: parent.verticalCenter
++                        fill: 1
++                        text: "stop_circle"
++                        iconSize: 28
++                        color: Appearance.colors.colOnErrorContainer
++                    }
++                    StyledText {
++                        anchors.verticalCenter: parent.verticalCenter
++                        text: Translation.tr("Stop recording")
++                        font.pixelSize: Appearance.font.pixelSize.normal
++                        color: Appearance.colors.colOnErrorContainer
++                    }
++                    StyledText {
++                        anchors.verticalCenter: parent.verticalCenter
++                        text: ScreenRecorder.formatElapsed(ScreenRecorder.elapsedSeconds)
++                        font.pixelSize: Appearance.font.pixelSize.normal
++                        font.features: { "tnum": 1 }
++                        color: Appearance.colors.colOnErrorContainer
++                        opacity: 0.8
++                    }
++                }
++            }
++
+             Row {
++                visible: !ScreenRecorder.recording
+                 Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
+                 spacing: 10
+ 
+@@ -31,7 +82,7 @@ StyledOverlayWidget {
                      name: "Screenshot region"
                      onClicked: {
                          GlobalStates.overlayOpen = false;
@@ -11,7 +81,7 @@ index 81288412..7aed2ff8 100644
                      }
                  }
  
-@@ -49,7 +49,7 @@ StyledOverlayWidget {
+@@ -49,7 +100,7 @@ StyledOverlayWidget {
                      name: "Record region"
                      onClicked: {
                          GlobalStates.overlayOpen = false;
@@ -20,3 +90,60 @@ index 81288412..7aed2ff8 100644
                      }
                  }
                  
+@@ -63,6 +114,56 @@ StyledOverlayWidget {
+                 }
+             }
+ 
++            // Selector de audio: no se cambia en plena grabación (aplica a la próxima).
++            Row {
++                Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
++                spacing: 4
++                enabled: !ScreenRecorder.recording
++                opacity: enabled ? 1 : 0.5
++
++                Repeater {
++                    model: root.audioModes
++                    delegate: RippleButton {
++                        id: audioChip
++                        required property var modelData
++                        readonly property bool selected: Config.options.screenRecord.audio === modelData.value
++                        implicitHeight: 32
++                        implicitWidth: chipRow.implicitWidth + 24
++                        buttonRadius: height / 2
++                        toggled: selected
++                        colBackground: Appearance.colors.colLayer3
++                        colBackgroundHover: Appearance.colors.colLayer3Hover
++                        colRipple: Appearance.colors.colLayer3Active
++                        colBackgroundToggled: Appearance.colors.colSecondaryContainer
++                        colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
++                        onClicked: Config.options.screenRecord.audio = modelData.value
++
++                        contentItem: Row {
++                            id: chipRow
++                            anchors.centerIn: parent
++                            spacing: 4
++                            MaterialSymbol {
++                                anchors.verticalCenter: parent.verticalCenter
++                                text: audioChip.modelData.icon
++                                fill: audioChip.selected ? 1 : 0
++                                iconSize: 18
++                                color: audioChip.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer3
++                            }
++                            StyledText {
++                                anchors.verticalCenter: parent.verticalCenter
++                                text: audioChip.modelData.label
++                                font.pixelSize: Appearance.font.pixelSize.small
++                                color: audioChip.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer3
++                            }
++                        }
++
++                        StyledToolTip {
++                            text: Translation.tr("Audio for every recording (buttons and shortcuts)")
++                        }
++                    }
++                }
++            }
++
+             RippleButton {
+                 Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
+                 Layout.fillWidth: false
