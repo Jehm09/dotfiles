@@ -14,7 +14,7 @@
     },
     "palette": {
       "accentColor": "",
-      "type": "scheme-fruit-salad"
+      "type": "scheme-content"
     },
     "transparency": {
       "automatic": true,
@@ -25,9 +25,9 @@
     "wallpaperTheming": {
       "enableAppsAndShell": true,
       "enableQtApps": true,
-      "enableTerminal": false,
+      "enableTerminal": true,
       "terminalGenerationProps": {
-        "forceDarkMode": false,
+        "forceDarkMode": true,
         "harmonizeThreshold": 100,
         "harmony": 0.6,
         "opacity": 0.8,
@@ -64,7 +64,7 @@
       "workspaceZoom": 1
     },
     "thumbnailPath": "",
-    "wallpaperPath": "/home/joe/Pictures/Imagenes Kurzgesagt/20-208853_in-a-nutshell-kurzgesagt-death-from-space-kurzgesagt_upscayl_2x_upscayl-lite-4x.png",
+    "wallpaperPath": "/home/joe/Pictures/Wallpapers/lain_sad_coding_upscayl_2x_upscayl-standard-4x.png",
     "widgets": {
       "clock": {
         "cookie": {
@@ -103,8 +103,8 @@
         "showOnlyWhenLocked": false,
         "style": "cookie",
         "styleLocked": "cookie",
-        "x": 2314.00390625,
-        "y": 78.0390625
+        "x": 2298.203125,
+        "y": 74.71875
       },
       "weather": {
         "enable": false,
