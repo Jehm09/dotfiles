@@ -1,0 +1,77 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/regionSelector/RegionSelection.qml b/dots/.config/quickshell/ii/modules/ii/regionSelector/RegionSelection.qml
+index 19435a74..5b78f4c7 100644
+--- a/dots/.config/quickshell/ii/modules/ii/regionSelector/RegionSelection.qml
++++ b/dots/.config/quickshell/ii/modules/ii/regionSelector/RegionSelection.qml
+@@ -36,6 +36,8 @@ PanelWindow {
+     property var selectionMode: RegionSelection.SelectionMode.RectCorners
+     property var phase: RegionSelection.Phase.Select
+     signal dismiss()
++    // Se eligió la región a grabar en esta pantalla: RegionSelector cierra las demás.
++    signal recordStarted()
+ 
+     // Styles
+     property string screenshotDir: Directories.screenshotTemp
+@@ -263,6 +265,7 @@ PanelWindow {
+         if (root.regionWidth <= 0 || root.regionHeight <= 0) {
+             console.warn("[Region Selector] Invalid region size, skipping snip.");
+             root.dismiss();
++            return;
+         }
+ 
+         // Clamp region to screen bounds
+@@ -279,19 +282,32 @@ PanelWindow {
+         const screenshotDir = Config.options.screenSnip.savePath !== "" ? //
+             Config.options.screenSnip.savePath : "";
+         var screenshotAction = root.getScreenshotAction();
+-        const command = ScreenshotAction.getCommand(
+-            root.regionX * root.monitorScale, //
+-            root.regionY * root.monitorScale, //
+-            root.regionWidth * root.monitorScale,// 
+-            root.regionHeight * root.monitorScale, //
+-            root.screenshotPath, //
+-            screenshotAction, //
+-            screenshotDir
+-        )
++        // Captura: píxeles de la captura de ESTA pantalla. Grabación: wf-recorder --geometry quiere
++        // coordenadas lógicas del escritorio entero; sin sumar la posición del monitor, en uno que no
++        // está en 0,0 la región caía fuera de toda pantalla y no grababa.
++        const command = root.isRecording
++            ? ScreenshotAction.getCommand(
++                root.regionX + root.monitorOffsetX,
++                root.regionY + root.monitorOffsetY,
++                root.regionWidth,
++                root.regionHeight,
++                root.screenshotPath,
++                screenshotAction,
++                screenshotDir)
++            : ScreenshotAction.getCommand(
++                root.regionX * root.monitorScale, //
++                root.regionY * root.monitorScale, //
++                root.regionWidth * root.monitorScale,// 
++                root.regionHeight * root.monitorScale, //
++                root.screenshotPath, //
++                screenshotAction, //
++                screenshotDir
++            )
+         Quickshell.execDetached(command);
+-        if (root.action == RegionSelection.SnipAction.Record || root.action == RegionSelection.SnipAction.RecordWithSound) {
++        if (root.isRecording) {
+             root.phase = RegionSelection.Phase.Post
+             root.selectionMode = RegionSelection.SelectionMode.RectCorners
++            root.recordStarted()
+         } else {
+             root.dismiss();
+         }
+@@ -340,6 +356,12 @@ PanelWindow {
+             if (root.draggingX === root.dragStartX && root.draggingY === root.dragStartY) {
+                 if (root.targetedRegionValid()) {
+                     root.setRegionToTargeted();
++                } else {
++                    // Clic donde no hay ventana: el monitor entero (antes la región quedaba en 0 y no hacía nada).
++                    root.regionX = 0;
++                    root.regionY = 0;
++                    root.regionWidth = root.screen.width;
++                    root.regionHeight = root.screen.height;
+                 }
+             }
+             // Circle dragging?

@@ -116,12 +116,25 @@ cmd_rescue() {
     info "No grub-mkconfig needed — grub.cfg already sources this file."
 }
 
+# custom.cfg is a copy taken once: after moving / to another disk (new root UUID)
+# or another ESP it still boots the old one. Compare it with the live entry.
+_check_stale_entry() {
+    local want have
+    want="$(_build_entry | grep -oE 'root=UUID=[^ ]+|--set=root [^ ]+' | sort -u)"
+    have="$(grep -oE 'root=UUID=[^ ]+|--set=root [^ ]+' "$CUSTOM_CFG" | sort -u)"
+    if [[ "$want" != "$have" ]]; then
+        warn "The console entry points at another root/ESP than 'Arch Linux' — it would not boot."
+        warn "Refresh it with: setup grub rescue"
+    fi
+}
+
 cmd_status() {
     _require_grub
     echo
     if [[ -f "$CUSTOM_CFG" ]]; then
         success "$CUSTOM_CFG exists:"
         sed 's/^/      /' "$CUSTOM_CFG"
+        _check_stale_entry
     else
         warn "No $CUSTOM_CFG — there is no console entry in the boot menu."
         warn "Run 'setup grub rescue' to add one."

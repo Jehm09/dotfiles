@@ -1,0 +1,88 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/regionSelector/RegionSelector.qml b/dots/.config/quickshell/ii/modules/ii/regionSelector/RegionSelector.qml
+index 63ca4ad2..79920c0d 100644
+--- a/dots/.config/quickshell/ii/modules/ii/regionSelector/RegionSelector.qml
++++ b/dots/.config/quickshell/ii/modules/ii/regionSelector/RegionSelector.qml
+@@ -1,6 +1,7 @@
+ pragma ComponentBehavior: Bound
+ import qs
+ import qs.modules.common
++import qs.services
+ import QtQuick
+ import Quickshell
+ import Quickshell.Io
+@@ -11,6 +12,25 @@ Scope {
+ 
+     function dismiss() {
+         GlobalStates.regionSelectorOpen = false
++        root.recordingScreenName = ""
++    }
++
++    // Pantalla donde se eligió la región a grabar: solo esa queda (con el borde de la región);
++    // las demás se cierran en vez de quedar esperando otra selección.
++    property string recordingScreenName: ""
++
++    // El borde de la región se va cuando termina la grabación, se detenga por donde se detenga
++    // (barra, SUPER+G, atajo), o si wf-recorder no llegó a arrancar.
++    Connections {
++        target: ScreenRecorder
++        function onRecordingChanged() {
++            if (!ScreenRecorder.recording && root.recordingScreenName !== "") root.dismiss()
++        }
++    }
++    Timer {
++        id: recordStartTimeout
++        interval: 4000
++        onTriggered: if (!ScreenRecorder.recording && root.recordingScreenName !== "") root.dismiss()
+     }
+ 
+     property var action: RegionSelection.SnipAction.Copy
+@@ -22,10 +42,15 @@ Scope {
+             id: regionSelectorLoader
+             required property var modelData
+             active: GlobalStates.regionSelectorOpen
++                && (root.recordingScreenName === "" || root.recordingScreenName === modelData.name)
+ 
+             sourceComponent: RegionSelection {
+                 screen: regionSelectorLoader.modelData
+                 onDismiss: root.dismiss()
++                onRecordStarted: {
++                    root.recordingScreenName = regionSelectorLoader.modelData.name
++                    recordStartTimeout.restart()
++                }
+                 action: root.action
+                 selectionMode: root.selectionMode
+             }
+@@ -54,20 +79,24 @@ Scope {
+         GlobalStates.regionSelectorOpen = true
+     }
+ 
+-    function record() {
+-        root.action = RegionSelection.SnipAction.Record
++    // El mismo atajo detiene una grabación en curso en vez de abrir otra selección.
++    function startRecordSelection(action) {
++        if (ScreenRecorder.recording) {
++            ScreenRecorder.stop()
++            root.dismiss()
++            return
++        }
++        root.action = action
+         root.selectionMode = RegionSelection.SelectionMode.RectCorners
+-        // If already open then re-trigger to stop recording
+-        if (GlobalStates.regionSelectorOpen) GlobalStates.regionSelectorOpen = false
+         GlobalStates.regionSelectorOpen = true
+     }
+ 
++    function record() {
++        root.startRecordSelection(RegionSelection.SnipAction.Record)
++    }
++
+     function recordWithSound() {
+-        root.action = RegionSelection.SnipAction.RecordWithSound
+-        root.selectionMode = RegionSelection.SelectionMode.RectCorners
+-        // If already open then re-trigger to stop recording
+-        if (GlobalStates.regionSelectorOpen) GlobalStates.regionSelectorOpen = false
+-        GlobalStates.regionSelectorOpen = true
++        root.startRecordSelection(RegionSelection.SnipAction.RecordWithSound)
+     }
+ 
+     IpcHandler {
