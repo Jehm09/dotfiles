@@ -1,8 +1,8 @@
 diff --git a/dots/.config/quickshell/ii/settings.qml b/dots/.config/quickshell/ii/settings.qml
-index 65c64c16..7b5c1228 100644
+index 65c64c16..545fdd4c 100644
 --- a/dots/.config/quickshell/ii/settings.qml
 +++ b/dots/.config/quickshell/ii/settings.qml
-@@ -28,6 +28,11 @@ ApplicationWindow {
+@@ -28,6 +28,16 @@ ApplicationWindow {
              icon: "instant_mix",
              component: "modules/settings/QuickConfig.qml"
          },
@@ -11,10 +11,15 @@ index 65c64c16..7b5c1228 100644
 +            icon: "monitor",
 +            component: "modules/settings/DisplayConfig.qml"
 +        },
++        {
++            name: Translation.tr("Themes"),
++            icon: "palette",
++            component: "modules/settings/ThemesConfig.qml"
++        },
          {
              name: Translation.tr("General"),
              icon: "browse",
-@@ -54,11 +59,21 @@ ApplicationWindow {
+@@ -54,11 +64,21 @@ ApplicationWindow {
              icon: "settings",
              component: "modules/settings/ServicesConfig.qml"
          },
@@ -36,7 +41,7 @@ index 65c64c16..7b5c1228 100644
          {
              name: Translation.tr("About"),
              icon: "info",
-@@ -72,6 +87,10 @@ ApplicationWindow {
+@@ -72,6 +92,10 @@ ApplicationWindow {
      title: "illogical-impulse Settings"
  
      Component.onCompleted: {
@@ -47,7 +52,7 @@ index 65c64c16..7b5c1228 100644
          MaterialThemeLoader.reapplyTheme()
          Config.readWriteDelay = 0 // Settings app always only sets one var at a time so delay isn't needed
      }
-@@ -182,10 +201,10 @@ ApplicationWindow {
+@@ -182,10 +206,10 @@ ApplicationWindow {
                          buttonText: justCopied ? Translation.tr("Path copied") : Translation.tr("Config file")
                          expanded: navRail.expanded
                          downAction: () => {
@@ -60,7 +65,7 @@ index 65c64c16..7b5c1228 100644
                              fab.justCopied = true;
                              revertTextTimer.restart()
                          }
-@@ -203,27 +222,51 @@ ApplicationWindow {
+@@ -203,27 +227,51 @@ ApplicationWindow {
                          }
                      }
  

@@ -1,8 +1,13 @@
 diff --git a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
-index 7c52083a..d7805d41 100755
+index 7c52083a..95848184 100755
 --- a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
 +++ b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
-@@ -8,7 +8,7 @@ CONFIG_DIR="$XDG_CONFIG_HOME/quickshell/$QUICKSHELL_CONFIG_NAME"
+@@ -4,11 +4,12 @@ QUICKSHELL_CONFIG_NAME="ii"
+ XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+ XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+ XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
++XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+ CONFIG_DIR="$XDG_CONFIG_HOME/quickshell/$QUICKSHELL_CONFIG_NAME"
  CACHE_DIR="$XDG_CACHE_HOME/quickshell"
  STATE_DIR="$XDG_STATE_HOME/quickshell"
  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,7 +16,7 @@ index 7c52083a..d7805d41 100755
  MATUGEN_DIR="$XDG_CONFIG_HOME/matugen"
  terminalscheme="$SCRIPT_DIR/terminal/scheme-base.json"
  
-@@ -24,7 +24,7 @@ handle_kde_material_you_colors() {
+@@ -24,7 +25,7 @@ handle_kde_material_you_colors() {
      # Map $type_flag to allowed scheme variants for kde-material-you-colors-wrapper.sh
      local kde_scheme_variant=""
      case "$type_flag" in
@@ -20,7 +25,7 @@ index 7c52083a..d7805d41 100755
              kde_scheme_variant="$type_flag"
              ;;
          *)
-@@ -50,12 +50,72 @@ pre_process() {
+@@ -50,12 +51,76 @@ pre_process() {
      fi
  }
  
@@ -87,6 +92,10 @@ index 7c52083a..d7805d41 100755
      local wallpaper_path="$3"
  
 -    handle_kde_material_you_colors &
++    # Shell, GTK y terminal ya cambiaron: se revela ya. Qt (kde-material-you-colors, ~0,5 s de
++    # python) termina debajo; con la pantalla congelada todo ese tiempo se sentía trabado.
++    transition_reveal
++
 +    # Run KDE theming synchronously so we can darken its output afterwards
 +    handle_kde_material_you_colors
 +    darken_kde_colors "${dark_surfaces:-0}" "${mode_flag:-dark}"
@@ -94,7 +103,7 @@ index 7c52083a..d7805d41 100755
      "$SCRIPT_DIR/code/material-code-set-color.sh" &
  }
  
-@@ -155,12 +215,6 @@ set_thumbnail_path() {
+@@ -155,25 +220,72 @@ set_thumbnail_path() {
      fi
  }
  
@@ -102,12 +111,69 @@ index 7c52083a..d7805d41 100755
 -    img_cat=$("$SCRIPT_DIR/../ai/gemini-categorize-wallpaper.sh" "$1")
 -    # notify-send "Wallpaper category" "$img_cat"
 -    echo "$img_cat" > "$STATE_DIR/user/generated/wallpaper/category.txt"
--}
--
++# Transición (Settings → Wallpaper & Colors → Transition): el shell congela la pantalla antes de
++# tocar colores y la revela con una animación al terminar, en vez de ver cada parte cambiar por su
++# cuenta. El trap EXIT revela en cualquier salida; si el shell no corre, las llamadas fallan sin más.
++transition_freeze() {
++    timeout 2 qs -c ii ipc call themeTransition freeze >/dev/null 2>&1 || return 0
++    trap transition_reveal EXIT
++    sleep 0.04 # un par de cuadros: que la captura congelada esté en pantalla antes del primer cambio
++}
++transition_reveal() {
++    timeout 2 qs -c ii ipc call themeTransition reveal >/dev/null 2>&1
++}
++
++# Tema fijo (Catppuccin, Tokyo Night...) en vez de colores del fondo: themes/build_theme.py arma lo
++# mismo que matugen genera desde la imagen y se aplica por el mismo camino (plantillas, kitty, Qt).
++apply_theme() {
++    local mode="$1" dark light term_mode="$1" tmp
++    dark=$(jq -r '.appearance.palette.theme.dark // ""' "$SHELL_CONFIG_FILE")
++    light=$(jq -r '.appearance.palette.theme.light // ""' "$SHELL_CONFIG_FILE")
++    [[ $(jq -r '.appearance.wallpaperTheming.terminalGenerationProps.forceDarkMode' "$SHELL_CONFIG_FILE") == "true" ]] && term_mode="dark"
++    tmp="$STATE_DIR/user/generated/theme-matugen.json"
++    python3 "$SCRIPT_DIR/themes/build_theme.py" --dark "$dark" --light "$light" \
++        --mode "$mode" --term-mode "$term_mode" --matugen "$tmp" \
++        --scss "$STATE_DIR/user/generated/material_colors.scss" \
++        --image "$(jq -r '.background.wallpaperPath // ""' "$SHELL_CONFIG_FILE")" \
++        --kde-dir "$XDG_DATA_HOME/color-schemes" || return 1
++    # Shell/GTK/Hyprland (matugen), kitty y Qt no dependen entre sí: en paralelo, y se revela al terminar los tres.
++    # Solo estos tres: un `wait` pelado esperaría también el aviso de escalar el fondo (notify-send con acciones).
++    local -a jobs=()
++    matugen json "$tmp" -m "$mode" &
++    jobs+=($!)
++    "$SCRIPT_DIR"/applycolor.sh &
++    jobs+=($!)
++    if [[ $(jq -r '.appearance.wallpaperTheming.enableQtApps' "$SHELL_CONFIG_FILE") != "false" ]]; then
++        (
++            for key in AccentColor LastUsedCustomAccentColor accentColorFromWallpaper; do
++                kwriteconfig6 --file kdeglobals --group General --key "$key" --delete 2>/dev/null
++            done
++            plasma-apply-colorscheme ThemePresetAlt >/dev/null 2>&1
++            plasma-apply-colorscheme ThemePreset >/dev/null 2>&1
++        ) &
++        jobs+=($!)
++    fi
++    wait "${jobs[@]}"
++}
++
++# Copia de ≤512 px del fondo para sacar colores (cacheada por ruta + fecha): matugen tardaba ~300 ms
++# leyendo un PNG de 4K en cada cambio claro/oscuro; con la miniatura ~20 ms y el mismo resultado.
++colorgen_image() {
++    local img="$1" key thumb
++    key=$(printf '%s:%s' "$img" "$(stat -c %Y "$img" 2>/dev/null)" | sha1sum | cut -c1-16)
++    thumb="$CACHE_DIR/colorgen/$key.png"
++    if [[ ! -f "$thumb" ]]; then
++        mkdir -p "$CACHE_DIR/colorgen"
++        magick "$img" -resize '512x512>' "$thumb" 2>/dev/null || { echo "$img"; return; }
++    fi
++    echo "$thumb"
+ }
+ 
  switch() {
++    transition_freeze
      imgpath="$1"
      mode_flag="$2"
-@@ -168,12 +222,6 @@ switch() {
+     type_flag="$3"
      color_flag="$4"
      color="$5"
  
@@ -120,7 +186,27 @@ index 7c52083a..d7805d41 100755
      read scale screenx screeny screensizey < <(hyprctl monitors -j | jq '.[] | select(.focused) | .scale, .x, .y, .height' | xargs)
      cursorposx=$(hyprctl cursorpos -j | jq '.x' 2>/dev/null) || cursorposx=960
      cursorposx=$(bc <<< "scale=0; ($cursorposx - $screenx) * $scale / 1")
-@@ -301,13 +349,74 @@ switch() {
+@@ -251,7 +363,7 @@ switch() {
+                 exit 1
+             fi
+         else
+-            matugen_args+=(image "$imgpath")
++            matugen_args+=(image "$(colorgen_image "$imgpath")")
+             generate_colors_material_args=(--path "$imgpath")
+             # Update wallpaper path in config
+             set_wallpaper_path "$imgpath"
+@@ -291,6 +403,10 @@ switch() {
+             echo "App and shell theming disabled, skipping matugen and color generation"
+             return
+         fi
++        if [[ $(jq -r '.appearance.palette.source // "wallpaper"' "$SHELL_CONFIG_FILE") == "theme" ]]; then
++            apply_theme "$mode_flag"
++            return
++        fi
+     fi
+ 
+     # Set harmony and related properties
+@@ -301,13 +417,76 @@ switch() {
          [[ "$harmony" != "null" && -n "$harmony" ]] && generate_colors_material_args+=(--harmony "$harmony")
          [[ "$harmonize_threshold" != "null" && -n "$harmonize_threshold" ]] && generate_colors_material_args+=(--harmonize_threshold "$harmonize_threshold")
          [[ "$term_fg_boost" != "null" && -n "$term_fg_boost" ]] && generate_colors_material_args+=(--term_fg_boost "$term_fg_boost")
@@ -130,6 +216,8 @@ index 7c52083a..d7805d41 100755
      fi
  
      matugen "${matugen_args[@]}"
++    # matugen escribe ahí la imagen que recibió (la miniatura): se deja la ruta real del fondo.
++    [[ -n "$imgpath" ]] && printf '%s\n' "$imgpath" > "$STATE_DIR/user/generated/wallpaper/path.txt"
 +    # La paleta de terminal sale de la misma semilla que el shell (su primary), no de analizar la
 +    # imagen otra vez: ese análisis propio elegía otro color (casi negro con un tinte rojo sobre un
 +    # fondo verde) y la terminal quedaba con otra paleta. --path gana sobre --color, así que se saca.
@@ -195,7 +283,7 @@ index 7c52083a..d7805d41 100755
      "$SCRIPT_DIR"/applycolor.sh
  
      # Pass screen width, height, and wallpaper path to post_process
-@@ -395,7 +504,7 @@ main() {
+@@ -395,7 +574,7 @@ main() {
      fi
  
      # Validate type_flag (allow 'auto' as well)

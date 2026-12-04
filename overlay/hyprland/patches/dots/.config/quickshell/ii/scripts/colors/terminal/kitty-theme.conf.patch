@@ -1,0 +1,22 @@
+diff --git a/dots/.config/quickshell/ii/scripts/colors/terminal/kitty-theme.conf b/dots/.config/quickshell/ii/scripts/colors/terminal/kitty-theme.conf
+index 658d8818..adff0301 100644
+--- a/dots/.config/quickshell/ii/scripts/colors/terminal/kitty-theme.conf
++++ b/dots/.config/quickshell/ii/scripts/colors/terminal/kitty-theme.conf
+@@ -1,4 +1,4 @@
+-background            #$term0 #
++background            #$termBg #
+ 
+ color0                #$term0 #
+ color1                #$term1 #
+@@ -17,9 +17,9 @@ color13               #$term13 #
+ color14               #$term14 #
+ color15               #$term15 #
+ 
+-cursor                #$term7 #
++cursor                #$termFg #
+ 
+-foreground            #$term7 #
++foreground            #$termFg #
+ 
+ selection_background  #$onSecondaryContainer #
+ selection_foreground  #$secondaryContainer #
