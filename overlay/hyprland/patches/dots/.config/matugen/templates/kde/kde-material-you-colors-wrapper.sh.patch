@@ -1,0 +1,30 @@
+diff --git a/dots/.config/matugen/templates/kde/kde-material-you-colors-wrapper.sh b/dots/.config/matugen/templates/kde/kde-material-you-colors-wrapper.sh
+index 058ef151..86412b1b 100755
+--- a/dots/.config/matugen/templates/kde/kde-material-you-colors-wrapper.sh
++++ b/dots/.config/matugen/templates/kde/kde-material-you-colors-wrapper.sh
+@@ -2,7 +2,11 @@
+ 
+ XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+ 
+-color=$(tr -d '\n' < "$XDG_STATE_HOME/quickshell/user/generated/color.txt")
++# Semilla = el primary que usa el shell, no color.txt: color.txt es el color más "dominante" de la
++# imagen (puede ser casi negro con un tinte cualquiera) y daba a Dolphin y las apps Qt otra paleta
++# (fucsia con un fondo verde). Fallback a color.txt si todavía no hay colors.json.
++color=$(jq -r '.primary // empty' "$XDG_STATE_HOME/quickshell/user/generated/colors.json" 2>/dev/null)
++[[ -n "$color" ]] || color=$(tr -d '\n' < "$XDG_STATE_HOME/quickshell/user/generated/color.txt")
+ 
+ current_mode=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'")
+ if [[ "$current_mode" == "prefer-dark" ]]; then
+@@ -43,6 +47,12 @@ case "$scheme_variant_str" in
+         ;;
+ esac
+ 
++# Un AccentColor en kdeglobals (resto de Plasma, que lo saca del fondo con accentColorFromWallpaper)
++# se aplica encima de cualquier esquema: dejaba la selección de Dolphin y las apps Qt en otro color.
++for key in AccentColor LastUsedCustomAccentColor accentColorFromWallpaper; do
++    kwriteconfig6 --file kdeglobals --group General --key "$key" --delete 2>/dev/null
++done
++
+ source "$(eval echo $ILLOGICAL_IMPULSE_VIRTUAL_ENV)/bin/activate"
+ kde-material-you-colors "$mode_flag" --color "$color" -sv "$sv_num"
+ deactivate
