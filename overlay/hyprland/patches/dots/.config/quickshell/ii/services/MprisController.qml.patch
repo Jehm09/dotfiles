@@ -1,8 +1,8 @@
 diff --git a/dots/.config/quickshell/ii/services/MprisController.qml b/dots/.config/quickshell/ii/services/MprisController.qml
-index 7faed227..cffaeb65 100644
+index 7faed227..4677a25e 100644
 --- a/dots/.config/quickshell/ii/services/MprisController.qml
 +++ b/dots/.config/quickshell/ii/services/MprisController.qml
-@@ -18,7 +18,10 @@ Singleton {
+@@ -18,7 +18,14 @@ Singleton {
  	id: root;
  	property list<MprisPlayer> players: Mpris.players.values.filter(player => isRealPlayer(player));
  	property MprisPlayer trackedPlayer: null;
@@ -10,11 +10,15 @@ index 7faed227..cffaeb65 100644
 +	// Fall back to whatever is playing, then to the filtered list. Upstream fell
 +	// back to Mpris.players.values[0] — unfiltered and alphabetical, so "brave"
 +	// always won regardless of what was actually playing.
-+	property MprisPlayer activePlayer: trackedPlayer ?? players.find(p => p.isPlaying) ?? players[0] ?? null;
++	// El registrado solo cuenta si sigue siendo un reproductor real: Brave/Chromium dejan su bus abierto
++	// (Stopped, sin canción, sin play) y si quedaba registrado la barra decía "No media" y los atajos
++	// (Super+Shift+P) le mandaban play a ese fantasma en vez de a Tidal.
++	property MprisPlayer activePlayer: (trackedPlayer && players.includes(trackedPlayer) ? trackedPlayer : null)
++		?? players.find(p => p.isPlaying) ?? players[0] ?? null;
  	signal trackChanged(reverse: bool);
  
  	property bool __reverse: false;
-@@ -29,6 +32,12 @@ Singleton {
+@@ -29,6 +36,12 @@ Singleton {
  		p => p.dbusName?.startsWith('org.mpris.MediaPlayer2.plasma-browser-integration')
  	)
  	function isRealPlayer(player) {
@@ -27,7 +31,24 @@ index 7faed227..cffaeb65 100644
          if (!Config.options.media.filterDuplicatePlayers) {
              return true;
          }
-@@ -70,8 +79,13 @@ Singleton {
+@@ -50,7 +63,7 @@ Singleton {
+ 			target: modelData;
+ 
+ 			Component.onCompleted: {
+-				if (root.trackedPlayer == null || modelData.isPlaying) {
++				if ((root.trackedPlayer == null && root.isRealPlayer(modelData)) || modelData.isPlaying) {
+ 					root.trackedPlayer = modelData;
+ 				}
+ 			}
+@@ -64,14 +77,19 @@ Singleton {
+ 						}
+ 					}
+ 
+-					if (trackedPlayer == null && Mpris.players.values.length != 0) {
+-						trackedPlayer = Mpris.players.values[0];
++					if (trackedPlayer == null && root.players.length != 0) {
++						trackedPlayer = root.players[0];
+ 					}
  				}
  			}
  
