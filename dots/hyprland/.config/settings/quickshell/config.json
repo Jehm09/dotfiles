@@ -19,10 +19,10 @@
         "dark": "obsidian",
         "light": "flexoki-light"
       },
-      "type": "auto"
+      "type": "scheme-content"
     },
     "themeTransition": "circle",
-    "themeTransitionDuration": 700,
+    "themeTransitionDuration": 500,
     "transparency": {
       "automatic": true,
       "backgroundTransparency": 0.11,
@@ -71,7 +71,7 @@
       "workspaceZoom": 1
     },
     "thumbnailPath": "",
-    "wallpaperPath": "/home/joe/Pictures/Wallpapers/lain_sad_coding_upscayl_2x_upscayl-standard-4x.png",
+    "wallpaperPath": "/home/joe/Pictures/Imagenes Kurzgesagt/end_max.png",
     "widgets": {
       "clock": {
         "cookie": {
@@ -530,7 +530,7 @@
     "stronglyAdviseUpdateThreshold": 200
   },
   "wallpaperSelector": {
-    "useSystemFileDialog": true
+    "useSystemFileDialog": false
   },
   "windows": {
     "centerTitle": true,
