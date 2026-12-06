@@ -49,6 +49,10 @@ RUN_LOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/dotfiles-shell-update.lock"
 _started=""
 _log=""
 _step=""
+# Pasos de esta corrida, en orden: Settings → Update los muestra como lista de pasos (como el de paquetes).
+_steps=()
+# --sudo-pass-file: contraseña del cuadro de Settings (corrida en segundo plano, sin terminal).
+_pass_file=""
 # Rollback points, set right before the merge and cleared before the push.
 _rb_clone=""
 _rb_dotfiles=""
@@ -72,7 +76,8 @@ _state() {   # _state <state> <message> [file...]
     mkdir -p "$STATE_DIR"
     jq -n --arg state "$state" --arg step "$_step" --arg message "$message" \
         --arg started "$_started" --arg finished "$finished" --arg log "$_log" \
-        '{state: $state, step: $step, message: $message, files: $ARGS.positional,
+        --argjson steps "$(printf '%s\n' "${_steps[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
+        '{state: $state, step: $step, steps: $steps, message: $message, files: $ARGS.positional,
           started: $started, finished: $finished, log: $log}' \
         --args "$@" >"$STATE_FILE.tmp"
     mv "$STATE_FILE.tmp" "$STATE_FILE"
@@ -80,6 +85,10 @@ _state() {   # _state <state> <message> [file...]
 
 _phase() {
     _step="$1"
+    # Un paso que no estaba previsto (Restart bar, solo si cambió quickshell) entra antes del último.
+    if ((${#_steps[@]})) && [[ " ${_steps[*]} " != *" $1 "* ]]; then
+        _steps=("${_steps[@]:0:${#_steps[@]}-1}" "$1" "${_steps[-1]}")
+    fi
     step "$1"
     _state running "$1"
 }
@@ -266,6 +275,15 @@ _push() {
 cmd_run() {
     run_begin "$RUN_LOCK" shell-update
     trap _fail_unexpected ERR
+    trap '[[ -z "$_askpass_dir" ]] || rm -rf -- "$_askpass_dir"; rm -f -- "${_pass_file:-/nonexistent}"' EXIT
+    _steps=("Preflight" "Save local edits" "Merge end-4" "Check session" "Export overlay" "Runtime (quickshell)" "Push")
+
+    # Desde Settings (sin terminal): sudo solo hace falta si se recompila quickshell; con la contraseña
+    # del cuadro queda desbloqueado para toda la corrida.
+    if [[ -n "$_pass_file" ]]; then
+        run_unlock_sudo_askpass "$_pass_file" || _fail_msg "sudo did not accept the password from the box."
+        success "sudo unlocked with the password from the box"
+    fi
 
     _phase "Preflight"
     _preflight
@@ -373,8 +391,17 @@ cmd_status() {
 # Sourced (tests) = functions only.
 [[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
 
-case "${1:-}" in
-    --status) cmd_status ;;
-    "")       cmd_run ;;
-    *)        error "Unknown option: $1"; exit 1 ;;
+_cmd="run"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --status)         _cmd="status" ;;
+        --background)     ;;  # sin terminal: run_begin ya manda la salida solo al log
+        --sudo-pass-file) _pass_file="${2:-}"; shift ;;
+        *)                error "Unknown option: $1"; exit 1 ;;
+    esac
+    shift
+done
+case "$_cmd" in
+    status) cmd_status ;;
+    run)    cmd_run ;;
 esac

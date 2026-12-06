@@ -35,12 +35,89 @@ ContentPage {
         statusProc.running = true;
     }
 
+    // --- Actualización del shell en segundo plano (sin terminal), como la de paquetes ------------------------
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    // sudo solo hace falta si se va a recompilar quickshell (el pin cambia o el instalado no sirve).
+    readonly property bool shellNeedsSudo: (page.status?.runtime ?? "ok") !== "ok"
+        || (!!page.status?.upstreamPin && page.status.upstreamPin !== page.status.installedPin)
+    property bool shellAskingPassword: false
+    property string shellAuthState: "idle"   // idle | checking | wrong | failed
+    property string shellPassFile: ""
+    property string shellPassword: ""
+    property bool shellStarting: false
+    readonly property bool shellBusy: page.running || page.shellStarting
+    readonly property var shellSteps: page.lastRun?.state === "running" ? (page.lastRun?.steps ?? []) : []
+    readonly property int shellStepIndex: page.shellSteps.indexOf(page.lastRun?.step ?? "")
+    readonly property var shellStepLabels: ({
+        "Preflight": Translation.tr("Preparing"),
+        "Save local edits": Translation.tr("Saving your local changes"),
+        "Merge end-4": Translation.tr("Merging end-4's update"),
+        "Check session": Translation.tr("Checking Hyprland and the bar"),
+        "Export overlay": Translation.tr("Saving the overlay"),
+        "Runtime (quickshell)": Translation.tr("Updating quickshell"),
+        "Restart bar": Translation.tr("Restarting the bar"),
+        "Push": Translation.tr("Uploading to GitHub")
+    })
+
     function startUpdate() {
-        if (!page.setupPath || page.running) return;
-        Quickshell.execDetached(["kitty", "-1", "--hold=yes", "--title", "Update end-4",
-            page.setupPath, "update", "shell"]);
+        if (!page.setupPath || page.shellBusy) return;
+        if (page.shellNeedsSudo) {
+            page.shellAuthState = "idle";
+            page.shellAskingPassword = true;
+            return;
+        }
+        page.launchShellUpdate("");
+    }
+
+    // La contraseña se valida con sudo antes de lanzar (un error se corrige en el cuadro) y queda en un
+    // archivo 0600 de $XDG_RUNTIME_DIR que el script mueve y borra al arrancar.
+    function submitShellPassword(password) {
+        page.shellPassFile = `${page.runtimeDir}/dotfiles-sudo-${Date.now()}`;
+        page.shellPassword = password;
+        page.shellAuthState = "checking";
+        shellAuthProc.stdinEnabled = true;
+        shellAuthProc.running = true;
+    }
+
+    function launchShellUpdate(passFile) {
+        const args = [page.setupPath, "update", "shell", "--background", ...(passFile ? ["--sudo-pass-file", passFile] : [])];
+        Quickshell.execDetached(["setsid", "-f", "bash", "-c", 'exec "$@" >/dev/null 2>&1 </dev/null', "bash", ...args]);
+        // El merge recarga el shell (y con él esta ventana): al volver se reabre sola en esta página.
+        Quickshell.execDetached(["bash", "-c", 'printf UpdateConfig > "$1"', "bash", `${page.runtimeDir}/dotfiles-reopen-settings`]);
+        page.shellAskingPassword = false;
+        page.shellStarting = true;
+        shellStartingTimeout.restart();
         runningPoll.start();
     }
+
+    Process {
+        id: shellAuthProc
+        command: ["bash", "-c",
+            'IFS= read -r pw; printf "%s\\n" "$pw" | sudo -k -S -p "" -v 2>/dev/null || exit 3; umask 077; printf "%s" "$pw" > "$1"',
+            "bash", page.shellPassFile]
+        onRunningChanged: {
+            if (!running) return;
+            write(page.shellPassword + "\n");
+            page.shellPassword = "";
+            stdinEnabled = false;
+        }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 0) {
+                page.shellAuthState = "idle";
+                page.launchShellUpdate(page.shellPassFile);
+            } else {
+                page.shellAuthState = exitCode === 3 ? "wrong" : "failed";
+            }
+        }
+    }
+
+    // Entre lanzar el script y que tome el lock (~1 s); si no arrancó, no queda "iniciando" para siempre.
+    Timer {
+        id: shellStartingTimeout
+        interval: 15000
+        onTriggered: page.shellStarting = false
+    }
+    onRunningChanged: if (page.running) page.shellStarting = false
 
     property bool showPackages: false
     property bool askingSudoPassword: false
@@ -482,6 +559,48 @@ ContentPage {
             text: page.statusError
         }
 
+        // En curso: pasos con la barra ondulada (igual que la actualización de paquetes).
+        ColumnLayout {
+            visible: page.shellBusy
+            Layout.fillWidth: true
+            Layout.bottomMargin: 8
+            spacing: 8
+            RowLayout {
+                spacing: 14
+                MaterialLoadingIndicator {
+                    visible: page.shellSteps.length === 0
+                    implicitSize: 44
+                    loading: visible
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Translation.tr("Updating end-4…")
+                        font.pixelSize: Appearance.font.pixelSize.large
+                        color: Appearance.colors.colOnLayer1
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        color: Appearance.colors.colSubtext
+                        text: page.shellSteps.length > 0
+                            ? Translation.tr("Step %1 of %2 · the bar reloads during the update and this window comes back by itself")
+                                .arg(page.shellStepIndex + 1).arg(page.shellSteps.length)
+                            : Translation.tr("Starting…")
+                    }
+                }
+            }
+            UpdateSteps {
+                Layout.fillWidth: true
+                visible: page.shellSteps.length > 0
+                steps: page.shellSteps
+                stepIndex: page.shellStepIndex
+                stepLabels: page.shellStepLabels
+            }
+        }
+
         InfoRow {
             icon: "folder"
             label: Translation.tr("Repository")
@@ -532,19 +651,32 @@ ContentPage {
             RippleButtonWithIcon {
                 implicitWidth: 140
                 buttonRadius: Appearance.rounding.small
-                materialIcon: page.running ? "sync" : "system_update_alt"
-                spinning: page.running
-                mainText: page.running ? Translation.tr("Running…")
+                materialIcon: page.shellBusy ? "sync" : "system_update_alt"
+                spinning: page.shellBusy
+                mainText: page.shellBusy ? Translation.tr("Running…")
                     : page.shellUpToDate ? Translation.tr("Up to date") : Translation.tr("Update")
-                enabled: page.setupPath !== "" && !page.running && !(page.status?.merging ?? false)
+                enabled: page.setupPath !== "" && !page.shellBusy && !(page.status?.merging ?? false)
                     && !page.shellUpToDate && !page.checking
                 colBackground: page.updateAdvised ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2
                 onClicked: page.startUpdate()
                 StyledToolTip {
                     text: page.shellUpToDate ? Translation.tr("Nothing to update")
-                        : Translation.tr("Opens a terminal: merges end-4, commits overlay/, rebuilds quickshell if needed, restarts the bar and pushes")
+                        : Translation.tr("Runs in the background: merges end-4, commits overlay/, rebuilds quickshell if needed (asks for your password then), restarts the bar and pushes")
                 }
             }
+        }
+
+        // Solo si hay que recompilar quickshell (necesita sudo).
+        SudoPasswordPrompt {
+            visible: page.shellAskingPassword && !page.shellBusy
+            Layout.topMargin: 4
+            confirmText: Translation.tr("Update")
+            busy: page.shellAuthState === "checking"
+            errorText: page.shellAuthState === "wrong" ? Translation.tr("Wrong password")
+                : page.shellAuthState === "failed" ? Translation.tr("Could not check the password")
+                : ""
+            onSubmitted: password => page.submitShellPassword(password)
+            onCancelled: page.shellAskingPassword = false
         }
 
         StyledText {

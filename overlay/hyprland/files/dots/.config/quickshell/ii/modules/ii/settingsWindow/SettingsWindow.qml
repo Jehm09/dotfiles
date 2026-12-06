@@ -49,6 +49,19 @@ Scope {
         }
     }
 
+    // Si una actualización del shell (Settings → Update) recargó el shell, Settings vuelve a abrirse en esa
+    // página: el aviso es un archivo en $XDG_RUNTIME_DIR que vale 15 minutos y se borra al usarse.
+    Process {
+        running: true
+        command: ["bash", "-c", 'f="${XDG_RUNTIME_DIR:-/tmp}/dotfiles-reopen-settings"; [ -n "$(find "$f" -mmin -15 2>/dev/null)" ] || exit 0; cat "$f"; rm -f "$f"']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const page = text.trim();
+                if (page) root.show(page);
+            }
+        }
+    }
+
     IpcHandler {
         target: "settings"
 

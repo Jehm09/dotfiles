@@ -186,9 +186,9 @@ while [[ $# -gt 0 ]]; do
         --force)    _passthru+=("--force") ;;
         --status)   _shell_args+=("--status"); _system_args+=("--status") ;;
         --unattended) _system_args+=("--unattended") ;;
-        --background) _system_args+=("--background") ;;
+        --background) _system_args+=("--background"); _shell_args+=("--background") ;;
         --then)     _system_args+=("--then" "${2:-}"); shift ;;
-        --sudo-pass-file) _system_args+=("--sudo-pass-file" "${2:-}"); shift ;;
+        --sudo-pass-file) _system_args+=("--sudo-pass-file" "${2:-}"); _shell_args+=("--sudo-pass-file" "${2:-}"); shift ;;
         -h|--help)  _usage; exit 0 ;;
         -*)         error "Unknown option: $1"; error "See: setup update --help"; exit 1 ;;
         *)

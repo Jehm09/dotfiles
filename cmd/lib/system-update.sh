@@ -233,17 +233,7 @@ _unlock_sudo_from_file() {
 _unlock_sudo_askpass() {
     [[ -n "$_pass_file" && -s "$_pass_file" ]] \
         || _fail_msg "No password from the box — the background update needs one."
-    _askpass_dir="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/dotfiles-sudo-run.XXXXXX")"
-    # Moved, not copied: the box's 60 s cleanup timer then has nothing to delete.
-    mv -- "$_pass_file" "$_askpass_dir/pass"
-    _pass_file="$_askpass_dir/pass"
-    chmod 600 "$_pass_file"
-    printf '#!/bin/sh\ncat %q\n' "$_pass_file" >"$_askpass_dir/askpass"
-    printf '#!/bin/sh\nexec /usr/bin/sudo -A "$@"\n' >"$_askpass_dir/sudo"
-    chmod 700 "$_askpass_dir/askpass" "$_askpass_dir/sudo"
-    export SUDO_ASKPASS="$_askpass_dir/askpass"
-    export PATH="$_askpass_dir:$PATH"
-    sudo -v || _fail_msg "sudo did not accept the password from the box."
+    run_unlock_sudo_askpass "$_pass_file" || _fail_msg "sudo did not accept the password from the box."
     success "sudo unlocked with the password from the box"
 }
 
