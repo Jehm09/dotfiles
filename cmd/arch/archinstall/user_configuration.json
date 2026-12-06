@@ -27,14 +27,18 @@
     },
     "mirror_config": {
         "custom_repositories": [],
-        "custom_servers": [],
-        "mirror_regions": {
-            "Colombia": [
-                "http://mirrors.udenar.edu.co/archlinux/$repo/os/$arch",
-                "http://mirrors.atlas.net.co/archlinux/$repo/os/$arch",
-                "https://mirrors.atlas.net.co/archlinux/$repo/os/$arch"
-            ]
-        },
+        "custom_servers": [
+            {
+                "url": "https://geo.mirror.pkgbuild.com/$repo/os/$arch"
+            },
+            {
+                "url": "https://fastly.mirror.pkgbuild.com/$repo/os/$arch"
+            },
+            {
+                "url": "https://mirror.rackspace.com/archlinux/$repo/os/$arch"
+            }
+        ],
+        "mirror_regions": {},
         "optional_repositories": []
     },
     "network_config": {
