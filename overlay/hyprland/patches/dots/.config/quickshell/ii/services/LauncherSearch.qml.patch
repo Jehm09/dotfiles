@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/services/LauncherSearch.qml b/dots/.config/quickshell/ii/services/LauncherSearch.qml
-index 25701fb6..8c8390d5 100644
+index 25701fb6..3a936092 100644
 --- a/dots/.config/quickshell/ii/services/LauncherSearch.qml
 +++ b/dots/.config/quickshell/ii/services/LauncherSearch.qml
 @@ -33,7 +33,7 @@ Singleton {
@@ -120,7 +120,26 @@ index 25701fb6..8c8390d5 100644
          {
              action: "todo",
              execute: args => {
-@@ -187,23 +263,28 @@ Singleton {
+@@ -124,6 +200,18 @@ Singleton {
+     property var allActions: searchActions.concat(userActionScripts)
+ 
+     property string mathResult: ""
++    // Resultado legible: miles con punto y decimales con coma (3780000000 → 3.780.000.000, 1414213.562 →
++    // 1.414.213,562). Solo para mostrar: "Copy" copia el número tal cual lo dio qalc.
++    readonly property string mathResultDisplay: root.formatNumbers(root.mathResult)
++
++    function formatNumbers(text) {
++        return text.replace(/\d+(?:\.\d+)?(?:E[+-]?\d+)?/g, number => {
++            if (number.includes("E")) return number; // notación científica: se deja como está
++            const [integer, decimals] = number.split(".");
++            const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
++            return decimals ? `${grouped},${decimals}` : grouped;
++        });
++    }
+     property bool clipboardWorkSafetyActive: {
+         const enabled = Config.options.workSafety.enable.clipboard;
+         const sensitiveNetwork = (StringUtils.stringListContainsSubstring(Network.networkName.toLowerCase(), Config.options.workSafety.triggerCondition.networkNameKeywords));
+@@ -187,23 +275,28 @@ Singleton {
                      verb: "",
                      type: type,
                      execute: () => {
@@ -159,7 +178,7 @@ index 25701fb6..8c8390d5 100644
                      blurImage: shouldBlurImage
                  });
              }).filter(Boolean);
-@@ -228,17 +309,6 @@ Singleton {
+@@ -228,17 +321,6 @@ Singleton {
  
          ////////////////// Init ///////////////////
          nonAppResultsTimer.restart();
@@ -177,7 +196,7 @@ index 25701fb6..8c8390d5 100644
          const appResultObjects = AppSearch.fuzzyQuery(StringUtils.cleanPrefix(root.query, Config.options.search.prefix.app)).map(entry => {
              return resultComp.createObject(null, {
                  type: Translation.tr("App"),
-@@ -356,6 +426,21 @@ Singleton {
+@@ -356,6 +438,21 @@ Singleton {
          return result;
      }
  
@@ -185,7 +204,7 @@ index 25701fb6..8c8390d5 100644
 +    // Si se creara dentro de `results`, cada respuesta recalculaba toda la búsqueda (2 veces por tecla).
 +    LauncherSearchResult {
 +        id: mathResultObject
-+        name: root.mathResult
++        name: root.mathResultDisplay
 +        verb: Translation.tr("Copy")
 +        type: Translation.tr("Math result")
 +        fontType: LauncherSearchResult.FontType.Monospace

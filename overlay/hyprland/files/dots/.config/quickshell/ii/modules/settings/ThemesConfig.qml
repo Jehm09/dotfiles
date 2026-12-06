@@ -205,6 +205,287 @@ ContentPage {
         }
     }
 
+    // --- Motor de colores: de dónde salen y a qué archivos se escriben ------------------------------------
+    // Miniatura del fondo (scripts/colors/wallpaper_preview.sh): el original puede pesar 10+ MB.
+    FileView {
+        id: previewInfo
+        path: `${Directories.state}/user/generated/wallpaper/preview.txt`.replace("file://", "")
+        watchChanges: true
+        onFileChanged: reload()
+    }
+    readonly property string wallpaperThumb: {
+        const [image, thumb] = (previewInfo.loaded ? previewInfo.text().trim() : "").split("\n");
+        return image === Config.options.background.wallpaperPath && thumb ? thumb : Config.options.background.wallpaperPath;
+    }
+    property var allTargets: []
+    // Con un tema fijo, VS Code y sus forks no se pintan (solo con los colores del fondo).
+    readonly property var targets: page.themeSource ? page.allTargets.filter(t => t.engine !== "wallpaper-only") : page.allTargets
+    Process {
+        id: targetsProc
+        running: true
+        command: ["python3", `${Directories.scriptPath}/colors/theming_targets.py`.replace("file://", "")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    page.allTargets = JSON.parse(text).targets;
+                } catch (e) {}
+            }
+        }
+    }
+    // Al aplicar un tema o fondo se reescriben: se vuelve a leer para mostrar "hace un momento".
+    Connections {
+        target: Appearance.m3colors
+        function onM3primaryChanged() { targetsRefresh.restart(); }
+    }
+    Timer {
+        id: targetsRefresh
+        interval: 2500
+        onTriggered: targetsProc.running = true
+    }
+
+    function relativeTime(ms) {
+        DateTime.time;
+        if (!ms) return Translation.tr("not written yet");
+        const minutes = Math.floor((Date.now() - ms) / 60000);
+        if (minutes < 1) return Translation.tr("just now");
+        if (minutes < 60) return Translation.tr("%1 min ago").arg(minutes);
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return Translation.tr("%1 h ago").arg(hours);
+        return Translation.tr("%1 d ago").arg(Math.floor(hours / 24));
+    }
+
+    readonly property var activeTheme: {
+        const id = Appearance.m3colors.darkmode ? Config.options.appearance.palette.theme.dark : Config.options.appearance.palette.theme.light;
+        return page.themes.find(t => t.id === id) ?? null;
+    }
+
+    ContentSection {
+        icon: "auto_awesome"
+        title: Translation.tr("Theming engine")
+
+        // Fuente → motor → archivos, como un diagrama.
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: flowRow.implicitHeight + 40
+            radius: Appearance.rounding.normal
+            color: Appearance.colors.colLayer2
+            border.width: 1
+            border.color: Appearance.colors.colOutlineVariant
+
+            RowLayout {
+                id: flowRow
+                anchors.centerIn: parent
+                spacing: 14
+
+                // Fuente → motor → archivos: tres nodos iguales (arriba lo visual, abajo el nombre), así queda
+                // simétrico; el motor se distingue solo por el borde.
+                FlowNode {
+                    label: page.themeSource ? (page.activeTheme?.name ?? Translation.tr("Theme")) : Translation.tr("Wallpaper")
+                    // Fondo: su miniatura. Tema: solo el ícono con el color del tema (sin caja propia, como los otros nodos).
+                    Item {
+                        anchors.centerIn: parent
+                        width: 64
+                        height: 40
+                        StyledImage {
+                            id: sourceImage
+                            visible: !page.themeSource
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectCrop
+                            source: page.themeSource ? "" : page.wallpaperThumb
+                            layer.enabled: true
+                            layer.effect: OpacityMask {
+                                maskSource: Rectangle {
+                                    width: sourceImage.width
+                                    height: sourceImage.height
+                                    radius: Appearance.rounding.verysmall
+                                }
+                            }
+                        }
+                        MaterialSymbol {
+                            visible: page.themeSource
+                            anchors.centerIn: parent
+                            text: "palette"
+                            iconSize: Appearance.font.pixelSize.huge
+                            color: page.activeTheme?.primary ?? Appearance.colors.colPrimary
+                        }
+                    }
+                }
+
+                FlowDots {}
+
+                FlowNode {
+                    highlighted: true
+                    label: page.themeSource ? Translation.tr("Theme builder") : "Matugen"
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 5
+                        Repeater {
+                            model: [Appearance.m3colors.m3primary, Appearance.m3colors.m3secondary, Appearance.m3colors.m3tertiary,
+                                    Appearance.m3colors.m3primaryContainer, Appearance.m3colors.m3surfaceContainerHighest, Appearance.m3colors.m3error]
+                            delegate: Rectangle {
+                                required property color modelData
+                                width: 11
+                                height: 11
+                                radius: 6
+                                color: modelData
+                                border.width: 1
+                                border.color: ColorUtils.transparentize(Appearance.colors.colOnLayer1, 0.8)
+                            }
+                        }
+                    }
+                }
+
+                FlowDots {}
+
+                FlowNode {
+                    label: Translation.tr("%1 files").arg(page.targets.filter(t => t.exists).length)
+                    MaterialSymbol {
+                        anchors.centerIn: parent
+                        text: "description"
+                        iconSize: Appearance.font.pixelSize.huge
+                        color: Appearance.colors.colOnLayer1
+                    }
+                }
+            }
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+            wrapMode: Text.WordWrap
+            color: Appearance.colors.colSubtext
+            font.pixelSize: Appearance.font.pixelSize.small
+            text: page.themeSource
+                ? Translation.tr("The chosen theme's palette is turned into Material colors and written into these files when you switch theme or Light/Dark. Click one to open it:")
+                : Translation.tr("When you change the wallpaper, Matugen extracts its colors and writes them into these files. Click one to open it:")
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 3
+            columnSpacing: 6
+            rowSpacing: 6
+            Repeater {
+                model: page.targets
+                delegate: RippleButton {
+                    id: targetChip
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    implicitHeight: chipRow.implicitHeight + 16
+                    buttonRadius: Appearance.rounding.small
+                    colBackground: Appearance.colors.colLayer2
+                    colBackgroundHover: Appearance.colors.colLayer2Hover
+                    enabled: modelData.exists
+                    onClicked: Quickshell.execDetached([`${Directories.scriptPath}/open-in-editor.sh`.replace("file://", ""), modelData.path])
+                    contentItem: RowLayout {
+                        id: chipRow
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                            leftMargin: 10
+                            rightMargin: 10
+                        }
+                        spacing: 10
+                        MaterialSymbol {
+                            text: targetChip.modelData.icon
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: Appearance.colors.colPrimary
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: targetChip.modelData.name
+                                font.pixelSize: Appearance.font.pixelSize.small
+                                color: Appearance.colors.colOnLayer2
+                            }
+                            StyledText {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: `${targetChip.modelData.file} · ${page.relativeTime(targetChip.modelData.modified)}`
+                                font.family: Appearance.font.family.monospace
+                                font.pixelSize: Appearance.font.pixelSize.smallest
+                                color: Appearance.colors.colSubtext
+                            }
+                        }
+                    }
+                    StyledToolTip {
+                        text: targetChip.modelData.path
+                    }
+                }
+            }
+        }
+    }
+
+    // Nodo del diagrama: misma caja para los tres, con lo visual arriba y el nombre abajo.
+    component FlowNode: Rectangle {
+        id: node
+        property string label
+        property bool highlighted: false
+        default property alias visual: visualArea.data
+        implicitWidth: 150
+        implicitHeight: 92
+        radius: Appearance.rounding.normal
+        color: Appearance.colors.colLayer1
+        border.width: highlighted ? 1.5 : 0
+        border.color: Appearance.colors.colPrimary
+        Item {
+            id: visualArea
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                topMargin: 10
+            }
+            height: 44
+        }
+        StyledText {
+            anchors {
+                bottom: parent.bottom
+                horizontalCenter: parent.horizontalCenter
+                bottomMargin: 10
+            }
+            width: parent.width - 16
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: node.label
+            font.pixelSize: Appearance.font.pixelSize.small
+            font.weight: node.highlighted ? Font.Medium : Font.Normal
+            color: Appearance.colors.colOnLayer1
+        }
+    }
+
+    // Tres puntos que se encienden en secuencia: el flujo de colores entre un paso y otro.
+    component FlowDots: Row {
+        id: dots
+        spacing: 5
+        property int lit: 0
+        Timer {
+            running: dots.visible
+            repeat: true
+            interval: 350
+            onTriggered: dots.lit = (dots.lit + 1) % 3
+        }
+        Repeater {
+            model: 3
+            delegate: Rectangle {
+                required property int index
+                width: 5
+                height: 5
+                radius: 3
+                color: Appearance.colors.colPrimary
+                opacity: index === dots.lit ? 1 : 0.25
+                Behavior on opacity {
+                    NumberAnimation { duration: 250 }
+                }
+            }
+        }
+    }
+
     ContentSection {
         icon: "palette"
         title: Translation.tr("Theme")
@@ -231,7 +512,7 @@ ContentPage {
                     id: wallpaperImage
                     anchors.fill: parent
                     fillMode: Image.PreserveAspectCrop
-                    source: Config.options.background.wallpaperPath
+                    source: page.wallpaperThumb
                     sourceSize.width: 800
                     cache: true
                     layer.enabled: true
