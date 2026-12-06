@@ -15,7 +15,9 @@ Item {
     id: root
     signal closeRequested()
     // Página inicial, por nombre de archivo sin .qml (p. ej. "SoundConfig"); vacío = la primera.
+    // "Página#sección" además baja hasta esa sección (p. ej. "SoundConfig#equalizer"), si la página la conoce.
     property string startPage: ""
+    property string pendingSection: root.startPage.split("#")[1] ?? ""
     property real contentPadding: 8
     property var pages: [
         {
@@ -99,13 +101,25 @@ Item {
     property int currentPage: root.pageIndex(root.startPage)
 
     function pageIndex(name) {
-        const index = name ? root.pages.findIndex(p => p.component === `${name}.qml`) : -1;
+        const file = (name ?? "").split("#")[0];
+        const index = file ? root.pages.findIndex(p => p.component === `${file}.qml`) : -1;
         return Math.max(0, index);
     }
 
     // Ventana ya abierta y alguien pide otra página (Details del sidebar, el atajo…).
     function showPage(name) {
-        if (name) root.currentPage = root.pageIndex(name);
+        if (!name) return;
+        const index = root.pageIndex(name);
+        root.pendingSection = name.split("#")[1] ?? "";
+        if (index === root.currentPage) root.scrollToPending();
+        else root.currentPage = index;
+    }
+
+    function scrollToPending() {
+        if (!root.pendingSection) return;
+        const page = pageLoader.item;
+        if (page?.scrollToSection) Qt.callLater(() => page.scrollToSection(root.pendingSection));
+        root.pendingSection = "";
     }
 
     ColumnLayout {
@@ -289,6 +303,7 @@ Item {
                     opacity: 1.0
 
                     active: Config.ready
+                    onLoaded: root.scrollToPending()
                     Component.onCompleted: {
                         source = root.pages[root.currentPage].component
                     }

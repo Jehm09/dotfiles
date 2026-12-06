@@ -5,9 +5,11 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import Quickshell.Widgets
 import Quickshell.Io
+import QtQuick.Shapes
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.common.functions
 
 /**
  * Sonido al estilo de Windows 11: elegir dónde suena (salida) y desde dónde se graba (entrada), el
@@ -116,6 +118,79 @@ ContentPage {
         }
     }
 
+    // --- Ecualizador (scripts/audio/equalizer.py) ---------------------------------------------------------
+    readonly property string eqScript: Quickshell.shellPath("scripts/audio/equalizer.py")
+    property var eq: ({ enabled: false, freqs: [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000], presets: {}, limit: 12 })
+    property var eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    property string eqPreset: "Flat"
+    property bool eqToggling: false
+
+    function setEqGain(index, value) {
+        const gains = page.eqGains.slice();
+        gains[index] = Math.round(value * 2) / 2; // pasos de 0,5 dB
+        page.eqGains = gains;
+        page.eqPreset = page.presetMatching(gains);
+        eqApplyDebounce.restart();
+    }
+
+    function setEqPreset(name) {
+        page.eqGains = page.eq.presets[name].slice();
+        page.eqPreset = name;
+        eqApplyDebounce.restart();
+    }
+
+    function presetMatching(gains) {
+        for (const name of Object.keys(page.eq.presets ?? {}))
+            if (page.eq.presets[name].every((g, i) => g === gains[i])) return name;
+        return "Custom";
+    }
+
+    function toggleEq(on) {
+        page.eqToggling = true;
+        eqToggleProc.command = ["python3", page.eqScript, on ? "enable" : "disable"];
+        eqToggleProc.running = true;
+    }
+
+    Process {
+        id: eqStatusProc
+        running: true
+        command: ["python3", page.eqScript, "status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const result = JSON.parse(text);
+                    if (!result.ok) return;
+                    page.eq = result;
+                    page.eqGains = result.gains;
+                    page.eqPreset = result.preset;
+                } catch (e) {}
+            }
+        }
+    }
+    // Mientras se arrastra una banda: se aplica cuando el dedo se detiene un momento.
+    Timer {
+        id: eqApplyDebounce
+        interval: 120
+        onTriggered: Quickshell.execDetached(["python3", page.eqScript, "set", ...page.eqGains.map(String), "--preset", page.eqPreset])
+    }
+    Process {
+        id: eqToggleProc
+        onExited: {
+            page.eqToggling = false;
+            eqStatusProc.running = true;
+        }
+    }
+
+    // Settings "SoundConfig#equalizer" (botón del reproductor): baja hasta el ecualizador.
+    function scrollToSection(name) {
+        if (name !== "equalizer") return;
+        page.contentY = Math.max(0, Math.min(eqSection.y, page.contentHeight - page.height));
+    }
+
+    function freqLabel(freq) {
+        return freq >= 1000 ? `${freq / 1000}k` : `${freq}`;
+    }
+
     function deviceIcon(node, input) {
         const text = `${node?.name ?? ""} ${node?.description ?? ""} ${node?.properties?.["device.form-factor"] ?? ""}`.toLowerCase();
         if (text.includes("bluez") || text.includes("bluetooth")) return input ? "headset_mic" : "bluetooth";
@@ -145,6 +220,89 @@ ContentPage {
                 .filter(d => !page.switching || String(d.properties?.["device.id"] ?? "") !== page.switching.deviceId)
             delegate: DeviceCard {
                 input: false
+            }
+        }
+    }
+
+    // --- Ecualizador -------------------------------------------------------------------------------------
+    ContentSection {
+        id: eqSection
+        icon: "equalizer"
+        title: Translation.tr("Equalizer")
+
+        ConfigSwitch {
+            buttonIcon: "graphic_eq"
+            text: page.eqToggling ? Translation.tr("Turning on…") : Translation.tr("Equalizer for the output device")
+            checked: page.eq.enabled
+            enabled: !page.eqToggling
+            onCheckedChanged: if (checked !== page.eq.enabled) page.toggleEq(checked)
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: eqColumn.implicitHeight + 28
+            radius: Appearance.rounding.normal
+            color: Appearance.colors.colLayer2
+            opacity: page.eq.enabled ? 1 : 0.55
+            Behavior on opacity {
+                NumberAnimation { duration: 200 }
+            }
+
+            ColumnLayout {
+                id: eqColumn
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    top: parent.top
+                    margins: 14
+                }
+                spacing: 12
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: page.eq.enabled ? Translation.tr("Drag a band, or pick a preset") : Translation.tr("Off: sound plays unchanged (changes are kept for later)")
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.colors.colSubtext
+                    }
+                    StyledText {
+                        text: page.eqPreset === "Custom" ? Translation.tr("Custom") : page.eqPreset
+                        font.weight: Font.Medium
+                        color: Appearance.colors.colPrimary
+                    }
+                }
+
+                EqGraph {
+                    Layout.fillWidth: true
+                    implicitHeight: 210
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 4
+                    columnSpacing: 6
+                    rowSpacing: 6
+                    Repeater {
+                        model: Object.keys(page.eq.presets ?? {})
+                        delegate: RippleButton {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            implicitHeight: 36
+                            buttonRadius: Appearance.rounding.small
+                            toggled: page.eqPreset === modelData
+                            colBackground: Appearance.colors.colLayer1
+                            onClicked: page.setEqPreset(modelData)
+                            contentItem: StyledText {
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: parent.modelData
+                                color: parent.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -201,6 +359,130 @@ ContentPage {
     }
 
     // --- Componentes -------------------------------------------------------------------------------------
+
+    // Las 10 bandas: barras verticales que se llenan desde 0 dB, con la curva que las une (como un EQ
+    // de celular). Se arrastra cada una; ±12 dB.
+    component EqGraph: Item {
+        id: graph
+        readonly property real labelsHeight: 22
+        readonly property real dbWidth: 34
+        readonly property real plotTop: 10
+        readonly property real plotHeight: height - labelsHeight - plotTop - 10
+        readonly property real columnWidth: (width - dbWidth) / page.eq.freqs.length
+        readonly property real limit: page.eq.limit ?? 12
+
+        function xOf(index) { return graph.dbWidth + graph.columnWidth * (index + 0.5); }
+        function yOf(gain) { return graph.plotTop + graph.plotHeight * (1 - (gain + graph.limit) / (2 * graph.limit)); }
+
+        // Escala en dB y línea de 0 dB
+        Repeater {
+            model: [graph.limit, 0, -graph.limit]
+            delegate: StyledText {
+                required property real modelData
+                x: 0
+                y: graph.yOf(modelData) - height / 2
+                text: modelData > 0 ? `+${modelData}` : `${modelData}`
+                font.pixelSize: Appearance.font.pixelSize.smallest
+                color: Appearance.colors.colSubtext
+            }
+        }
+        Rectangle {
+            x: graph.dbWidth
+            y: graph.yOf(0)
+            width: graph.width - graph.dbWidth
+            height: 1
+            color: Appearance.colors.colOutlineVariant
+        }
+
+        Repeater {
+            model: page.eq.freqs
+            delegate: Item {
+                id: band
+                required property int index
+                required property int modelData
+                readonly property real gain: page.eqGains[index] ?? 0
+                x: graph.xOf(index) - width / 2
+                width: graph.columnWidth
+                height: graph.height
+
+                // Pista y relleno desde 0 dB
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: graph.plotTop
+                    width: 6
+                    height: graph.plotHeight
+                    radius: 3
+                    color: Appearance.colors.colSecondaryContainer
+                }
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Math.min(graph.yOf(band.gain), graph.yOf(0))
+                    width: 6
+                    height: Math.abs(graph.yOf(band.gain) - graph.yOf(0))
+                    radius: 3
+                    color: Appearance.colors.colPrimary
+                }
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: graph.yOf(band.gain) - height / 2
+                    width: bandMouse.pressed ? 20 : 16
+                    height: width
+                    radius: width / 2
+                    color: Appearance.colors.colPrimary
+                    border.width: 3
+                    border.color: Appearance.colors.colLayer2
+                    Behavior on width {
+                        NumberAnimation { duration: 120 }
+                    }
+                }
+                StyledText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    text: page.freqLabel(band.modelData)
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                    color: Appearance.colors.colSubtext
+                }
+                // Valor mientras se arrastra
+                StyledText {
+                    visible: bandMouse.pressed
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: graph.yOf(band.gain) - 30
+                    text: `${band.gain > 0 ? "+" : ""}${band.gain} dB`
+                    font.pixelSize: Appearance.font.pixelSize.smallest
+                    color: Appearance.colors.colOnLayer2
+                }
+                MouseArea {
+                    id: bandMouse
+                    anchors.fill: parent
+                    anchors.bottomMargin: graph.labelsHeight
+                    cursorShape: Qt.SizeVerCursor
+                    function update(y) {
+                        const ratio = 1 - (y - graph.plotTop) / graph.plotHeight;
+                        page.setEqGain(band.index, Math.max(-graph.limit, Math.min(graph.limit, ratio * 2 * graph.limit - graph.limit)));
+                    }
+                    onPressed: mouse => update(mouse.y)
+                    onPositionChanged: mouse => { if (pressed) update(mouse.y); }
+                    onDoubleClicked: page.setEqGain(band.index, 0)
+                }
+            }
+        }
+
+        // Curva que une las bandas
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.4)
+                strokeWidth: 2.5
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathPolyline {
+                    path: page.eq.freqs.map((f, i) => Qt.point(graph.xOf(i), graph.yOf(page.eqGains[i] ?? 0)))
+                }
+            }
+        }
+    }
 
     // El dispositivo en uso: nombre, volumen, prueba de micrófono (entrada) y, si es Bluetooth, sus modos.
     component CurrentDeviceCard: Rectangle {

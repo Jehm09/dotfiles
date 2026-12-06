@@ -1,0 +1,44 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/mediaControls/PlayerControl.qml b/dots/.config/quickshell/ii/modules/ii/mediaControls/PlayerControl.qml
+index 7f0eabbc..cbca021c 100644
+--- a/dots/.config/quickshell/ii/modules/ii/mediaControls/PlayerControl.qml
++++ b/dots/.config/quickshell/ii/modules/ii/mediaControls/PlayerControl.qml
+@@ -1,4 +1,5 @@
+ pragma ComponentBehavior: Bound
++import qs
+ import qs.modules.common
+ import qs.modules.common.models
+ import qs.modules.common.widgets
+@@ -277,6 +278,33 @@ Item { // Player instance
+                         }
+                     }
+ 
++                    // Ecualizador: abre Settings → Sound ya en la sección del ecualizador.
++                    RippleButton {
++                        id: equalizerButton
++                        anchors.right: playPauseButton.left
++                        anchors.rightMargin: 6
++                        anchors.verticalCenter: playPauseButton.verticalCenter
++                        implicitWidth: 34
++                        implicitHeight: 34
++                        buttonRadius: Appearance.rounding.full
++                        colBackground: ColorUtils.transparentize(blendedColors.colSecondaryContainer, 1)
++                        colBackgroundHover: blendedColors.colSecondaryContainerHover
++                        colRipple: blendedColors.colSecondaryContainerActive
++                        downAction: () => {
++                            GlobalStates.mediaControlsOpen = false;
++                            QsLaunch.openSettings("SoundConfig#equalizer");
++                        }
++                        contentItem: MaterialSymbol {
++                            iconSize: Appearance.font.pixelSize.larger
++                            horizontalAlignment: Text.AlignHCenter
++                            color: blendedColors.colOnSecondaryContainer
++                            text: "equalizer"
++                        }
++                        StyledToolTip {
++                            text: Translation.tr("Equalizer")
++                        }
++                    }
++
+                     RippleButton {
+                         id: playPauseButton
+                         anchors.right: parent.right
