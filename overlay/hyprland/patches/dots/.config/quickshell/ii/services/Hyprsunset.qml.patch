@@ -1,0 +1,24 @@
+diff --git a/dots/.config/quickshell/ii/services/Hyprsunset.qml b/dots/.config/quickshell/ii/services/Hyprsunset.qml
+index 5f422c91..31f19f99 100644
+--- a/dots/.config/quickshell/ii/services/Hyprsunset.qml
++++ b/dots/.config/quickshell/ii/services/Hyprsunset.qml
+@@ -21,7 +21,9 @@ Singleton {
+     property string to: Config.options?.light?.night?.to ?? "06:30"
+     property bool automatic: Config.options?.light?.night?.automatic && (Config?.ready ?? true)
+     property int colorTemperature: Config.options?.light?.night?.colorTemperature ?? 5000
+-    property int defaultColorTemperature: 6000
++    // Neutro real: 6500 K. Upstream dejaba 6000 K "apagado", un tinte cálido permanente (blancos y grises
++    // amarillentos, se notaba mucho con temas en blanco y negro como Obsidian).
++    property int defaultColorTemperature: 6500
+     property int gamma: 100
+     property bool shouldBeOn
+     property bool firstEvaluation: true
+@@ -140,7 +142,7 @@ Singleton {
+                 if (output.length == 0 || output.startsWith("Couldn't"))
+                     root.temperatureActive = false;
+                 else
+-                    root.temperatureActive = (output != root.defaultColorTemperature); // 6000 is the default when off
++                    root.temperatureActive = (output != root.defaultColorTemperature); // apagado = 6500 K (neutro)
+                 // console.log("[Hyprsunset] Fetched state:", output, "->", root.temperatureActive);
+             }
+         }

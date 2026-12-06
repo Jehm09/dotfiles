@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/scripts/colors/applycolor.sh b/dots/.config/quickshell/ii/scripts/colors/applycolor.sh
-index a215c5ab..634a6112 100755
+index a215c5ab..882eab1d 100755
 --- a/dots/.config/quickshell/ii/scripts/colors/applycolor.sh
 +++ b/dots/.config/quickshell/ii/scripts/colors/applycolor.sh
 @@ -8,9 +8,17 @@ CONFIG_DIR="$XDG_CONFIG_HOME/quickshell/$QUICKSHELL_CONFIG_NAME"
@@ -38,7 +38,7 @@ index a215c5ab..634a6112 100755
  apply_kitty() {  
    # Check if terminal escape sequence template exists
    if [ ! -f "$SCRIPT_DIR/terminal/kitty-theme.conf" ]; then
-@@ -34,13 +51,17 @@ apply_kitty() {
+@@ -34,18 +51,21 @@ apply_kitty() {
      return
    fi
    # Copy template
@@ -57,9 +57,17 @@ index a215c5ab..634a6112 100755
 +  echo "background_opacity $_kitty_opacity" >> "$TERMINAL_THEME_DIR/kitty-theme.conf"
 +
    # Reload
-   if ! pgrep -f kitty >/dev/null; then
-     return
-@@ -55,31 +76,32 @@ apply_anyterm() {
+-  if ! pgrep -f kitty >/dev/null; then
+-    return
+-  fi
+-  kill -SIGUSR1 $(pidof kitty)
++  # SIGUSR1 a cada kitty (recarga su config). pgrep -f + pidof fallaba ("kill: usage") cuando el patrón
++  # encontraba otro proceso con "kitty" en la línea de comandos pero ningún binario kitty.
++  pkill -USR1 -x kitty 2>/dev/null || true
+ }
+ 
+ apply_anyterm() {
+@@ -55,31 +75,32 @@ apply_anyterm() {
      return
    fi
    # Copy template

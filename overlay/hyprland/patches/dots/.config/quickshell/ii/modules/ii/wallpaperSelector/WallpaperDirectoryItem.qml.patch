@@ -1,0 +1,50 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperDirectoryItem.qml b/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperDirectoryItem.qml
+index bdcd9416..0a3e2319 100644
+--- a/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperDirectoryItem.qml
++++ b/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperDirectoryItem.qml
+@@ -67,21 +67,37 @@ MouseArea {
+                         fillMode: Image.PreserveAspectCrop
+                         clip: true
+ 
++                        // Las rutas llegan a veces como URL (%20 en vez de espacio): se comparan decodificadas. Antes,
++                        // en carpetas con espacios ("Imagenes Kurzgesagt") nunca coincidían y la miniatura quedaba vacía.
++                        function samePath(a, b) {
++                            return decodeURIComponent(FileUtils.trimFileProtocol(`${a}`)).replace(/\/+$/, "")
++                                === decodeURIComponent(FileUtils.trimFileProtocol(`${b}`)).replace(/\/+$/, "");
++                        }
++                        function reload() {
++                            thumbnailImage.source = "";
++                            thumbnailImage.source = thumbnailImage.thumbnailPath;
++                        }
+                         Connections {
+                             target: Wallpapers
++                            // Terminó la carpeta: recarga lo que no esté listo; si aun así falta (el generador falló
++                            // con ese archivo), la genera sola.
+                             function onThumbnailGenerated(directory) {
+-                                if (thumbnailImage.status !== Image.Error) return;
+-                                if (FileUtils.parentDirectory(thumbnailImage.sourcePath) !== FileUtils.trimFileProtocol(directory)) return;
+-                                thumbnailImage.source = "";
+-                                thumbnailImage.source = thumbnailImage.thumbnailPath;
++                                if (thumbnailImage.status === Image.Ready) return;
++                                if (!thumbnailImage.samePath(FileUtils.parentDirectory(thumbnailImage.sourcePath), directory)) return;
++                                thumbnailImage.reload();
++                                fallbackTimer.restart();
+                             }
+                             function onThumbnailGeneratedFile(filePath) {
+-                                if (thumbnailImage.status !== Image.Error) return;
+-                                if (Qt.resolvedUrl(thumbnailImage.sourcePath) !== Qt.resolvedUrl(filePath)) return;
+-                                thumbnailImage.source = "";
+-                                thumbnailImage.source = thumbnailImage.thumbnailPath;
++                                if (thumbnailImage.status === Image.Ready) return;
++                                if (!thumbnailImage.samePath(thumbnailImage.sourcePath, filePath)) return;
++                                thumbnailImage.reload();
+                             }
+                         }
++                        Timer {
++                            id: fallbackTimer
++                            interval: 400
++                            onTriggered: if (thumbnailImage.status === Image.Error) thumbnailImage.generate()
++                        }
+ 
+                         layer.enabled: true
+                         layer.effect: OpacityMask {

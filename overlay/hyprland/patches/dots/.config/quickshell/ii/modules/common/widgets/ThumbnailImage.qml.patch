@@ -1,0 +1,16 @@
+diff --git a/dots/.config/quickshell/ii/modules/common/widgets/ThumbnailImage.qml b/dots/.config/quickshell/ii/modules/common/widgets/ThumbnailImage.qml
+index 50315b2b..7bc39deb 100644
+--- a/dots/.config/quickshell/ii/modules/common/widgets/ThumbnailImage.qml
++++ b/dots/.config/quickshell/ii/modules/common/widgets/ThumbnailImage.qml
+@@ -35,6 +35,11 @@ StyledImage {
+ 
+     onSourceSizeChanged: {
+         if (!root.generateThumbnail) return;
++        root.generate();
++    }
++
++    // Genera la miniatura de este archivo (también la usa el selector cuando el generador por carpeta falla).
++    function generate() {
+         thumbnailGeneration.running = false;
+         thumbnailGeneration.running = true;
+     }

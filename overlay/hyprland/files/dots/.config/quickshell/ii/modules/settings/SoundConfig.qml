@@ -183,8 +183,9 @@ ContentPage {
 
     // Settings "SoundConfig#equalizer" (botón del reproductor): baja hasta el ecualizador.
     function scrollToSection(name) {
-        if (name !== "equalizer") return;
+        if (name !== "equalizer") return false;
         page.contentY = Math.max(0, Math.min(eqSection.y, page.contentHeight - page.height));
+        return true;
     }
 
     function freqLabel(freq) {

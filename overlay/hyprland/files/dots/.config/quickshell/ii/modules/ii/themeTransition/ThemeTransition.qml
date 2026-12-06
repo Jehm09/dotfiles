@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 /**
  * Transición al cambiar colores (claro/oscuro, tema, fondo). switchwall.sh llama a `freeze` antes
@@ -175,6 +176,18 @@ Scope {
                 }
             }
         }
+    }
+
+    // switchwall.sh avisa por acá (hyprctl dispatch global, ~3 ms) en vez de por IPC (~50 ms por llamada).
+    GlobalShortcut {
+        name: "themeTransitionFreeze"
+        description: "Theme transition: freeze the screen (used by switchwall.sh)"
+        onPressed: root.freeze()
+    }
+    GlobalShortcut {
+        name: "themeTransitionReveal"
+        description: "Theme transition: reveal the new colors (used by switchwall.sh)"
+        onPressed: root.reveal()
     }
 
     IpcHandler {

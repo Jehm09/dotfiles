@@ -1,0 +1,18 @@
+diff --git a/dots/.config/quickshell/ii/modules/common/widgets/DirectoryIcon.qml b/dots/.config/quickshell/ii/modules/common/widgets/DirectoryIcon.qml
+index e49dbacf..c3e5539c 100644
+--- a/dots/.config/quickshell/ii/modules/common/widgets/DirectoryIcon.qml
++++ b/dots/.config/quickshell/ii/modules/common/widgets/DirectoryIcon.qml
+@@ -17,10 +17,11 @@ StyledImage {
+         if (!fileModelData.fileIsDir)
+             return Quickshell.iconPath("application-x-zerosize");
+ 
++        // Con respaldo: si el tema de íconos no tiene ese nombre, "folder" (antes quedaba la carpeta vacía).
+         if ([Directories.documents, Directories.downloads, Directories.music, Directories.pictures, Directories.videos].some(dir => FileUtils.trimFileProtocol(dir) === fileModelData.filePath))
+-            return Quickshell.iconPath(`folder-${fileModelData.fileName.toLowerCase()}`);
++            return Quickshell.iconPath(`folder-${fileModelData.fileName.toLowerCase()}`, "folder");
+ 
+-        return Quickshell.iconPath("inode-directory");
++        return Quickshell.iconPath("inode-directory", "folder");
+     }
+ 
+     onStatusChanged: {

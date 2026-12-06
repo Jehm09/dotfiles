@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -115,11 +116,113 @@ Item {
         else root.currentPage = index;
     }
 
+    // Baja hasta la sección pedida: la página puede resolverla (scrollToSection devuelve true); si no, se
+    // busca el elemento con ese título o texto y se resalta un momento.
     function scrollToPending() {
         if (!root.pendingSection) return;
         const page = pageLoader.item;
-        if (page?.scrollToSection) Qt.callLater(() => page.scrollToSection(root.pendingSection));
+        const section = root.pendingSection;
         root.pendingSection = "";
+        Qt.callLater(() => {
+            if (page?.scrollToSection?.(section) === true) return;
+            root.revealLabel(page, section);
+        });
+    }
+
+    function findLabelled(item, target) {
+        for (const child of item.children) {
+            if (!child.visible) continue;
+            const label = child.title ?? child.text;
+            if (typeof label === "string" && root.normalize(label) === target) return child;
+            const found = root.findLabelled(child, target);
+            if (found) return found;
+        }
+        return null;
+    }
+
+    function revealLabel(page, label) {
+        if (!page?.contentItem) return;
+        const target = root.findLabelled(page.contentItem, root.normalize(Translation.tr(label)));
+        if (!target) return;
+        const pos = target.mapToItem(page.contentItem, 0, 0);
+        page.contentY = Math.max(0, Math.min(pos.y - 24, page.contentHeight - page.height));
+        highlightComponent.createObject(page.contentItem, {
+            x: pos.x - 6, y: pos.y - 4, width: target.width + 12, height: target.height + 8
+        });
+    }
+
+    Component {
+        id: highlightComponent
+        Rectangle {
+            id: highlight
+            radius: Appearance.rounding.small
+            color: "transparent"
+            border.width: 2
+            border.color: Appearance.colors.colPrimary
+            opacity: 0
+            SequentialAnimation on opacity {
+                running: true
+                NumberAnimation { to: 1; duration: 150 }
+                PauseAnimation { duration: 1100 }
+                NumberAnimation { to: 0; duration: 400 }
+                ScriptAction { script: highlight.destroy() }
+            }
+        }
+    }
+
+    // --- Búsqueda de ajustes (Ctrl+F) -----------------------------------------------------------------------
+    // El índice sale de las páginas mismas (scripts/settings/index_settings.py): todo ajuste nuevo es buscable.
+    property var searchIndex: []
+    property string searchQuery: ""
+    property int searchSelected: 0
+    readonly property var searchResults: root.runSearch(root.searchQuery)
+
+    Process {
+        running: true
+        command: ["python3", Quickshell.shellPath("scripts/settings/index_settings.py")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.searchIndex = JSON.parse(text).entries;
+                } catch (e) {}
+            }
+        }
+    }
+
+    function normalize(text) {
+        return (text ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    // Todas las palabras tienen que aparecer (en el ajuste, su sección o su página); primero lo que
+    // empieza con la búsqueda y los ajustes concretos antes que las secciones.
+    function runSearch(query) {
+        const words = root.normalize(query).split(/\s+/).filter(w => w);
+        if (words.length === 0) return [];
+        const kindBonus = { setting: 6, section: 5, subsection: 4, page: 3 };
+        const results = [];
+        for (const entry of root.searchIndex) {
+            const haystack = root.normalize(`${entry.label} ${entry.subsection} ${entry.section} ${entry.pageName}`);
+            if (!words.every(w => haystack.includes(w))) continue;
+            const label = root.normalize(entry.label);
+            let score = kindBonus[entry.kind] ?? 0;
+            if (label.startsWith(words[0])) score += 30;
+            if (words.every(w => label.includes(w))) score += 20;
+            score -= label.length / 100;
+            results.push({ entry: entry, score: score });
+        }
+        return results.sort((a, b) => b.score - a.score).slice(0, 8).map(r => r.entry);
+    }
+
+    function openResult(entry) {
+        if (!entry) return;
+        searchField.text = "";
+        searchField.focus = false;
+        root.showPage(entry.kind === "page" ? entry.page : `${entry.page}#${entry.label}`);
+    }
+
+    Shortcut {
+        sequence: StandardKey.Find
+        onActivated: searchField.forceActiveFocus()
     }
 
     ColumnLayout {
@@ -174,6 +277,149 @@ Item {
                 id: windowControlsRow
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
+                spacing: 8
+
+                Rectangle {
+                    id: searchBox
+                    implicitWidth: 300
+                    implicitHeight: 36
+                    radius: height / 2
+                    color: Appearance.colors.colLayer1
+                    border.width: searchField.activeFocus ? 2 : 0
+                    border.color: Appearance.colors.colPrimary
+
+                    RowLayout {
+                        anchors {
+                            fill: parent
+                            leftMargin: 12
+                            rightMargin: 8
+                        }
+                        spacing: 8
+                        MaterialSymbol {
+                            text: "search"
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: Appearance.colors.colSubtext
+                        }
+                        TextInput {
+                            id: searchField
+                            Layout.fillWidth: true
+                            clip: true
+                            color: Appearance.colors.colOnLayer1
+                            selectionColor: Appearance.colors.colPrimaryContainer
+                            font.family: Appearance.font.family.main
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            onTextChanged: {
+                                root.searchQuery = text;
+                                root.searchSelected = 0;
+                            }
+                            Keys.onDownPressed: root.searchSelected = Math.min(root.searchSelected + 1, root.searchResults.length - 1)
+                            Keys.onUpPressed: root.searchSelected = Math.max(root.searchSelected - 1, 0)
+                            Keys.onReturnPressed: root.openResult(root.searchResults[root.searchSelected])
+                            Keys.onEnterPressed: root.openResult(root.searchResults[root.searchSelected])
+                            Keys.onEscapePressed: {
+                                text = "";
+                                focus = false;
+                            }
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: searchField.text === ""
+                                text: Translation.tr("Search settings (Ctrl+F)")
+                                font.pixelSize: Appearance.font.pixelSize.small
+                                color: Appearance.colors.colSubtext
+                            }
+                        }
+                        RippleButton {
+                            visible: searchField.text !== ""
+                            implicitWidth: 24
+                            implicitHeight: 24
+                            buttonRadius: Appearance.rounding.full
+                            onClicked: searchField.text = ""
+                            contentItem: MaterialSymbol {
+                                anchors.centerIn: parent
+                                text: "close"
+                                iconSize: Appearance.font.pixelSize.normal
+                                color: Appearance.colors.colSubtext
+                            }
+                        }
+                    }
+
+                    // Resultados debajo del campo
+                    Popup {
+                        id: resultsPopup
+                        y: searchBox.height + 6
+                        x: searchBox.width - width
+                        width: 440
+                        padding: 6
+                        visible: searchField.activeFocus && root.searchQuery.trim() !== ""
+                        closePolicy: Popup.NoAutoClose
+                        background: Rectangle {
+                            radius: Appearance.rounding.normal
+                            color: Appearance.m3colors.m3surfaceContainerHigh
+                            border.width: 1
+                            border.color: Appearance.colors.colOutlineVariant
+                        }
+                        contentItem: ColumnLayout {
+                            spacing: 2
+                            StyledText {
+                                visible: root.searchResults.length === 0
+                                Layout.margins: 10
+                                text: Translation.tr("No settings match")
+                                color: Appearance.colors.colSubtext
+                            }
+                            Repeater {
+                                model: root.searchResults
+                                delegate: RippleButton {
+                                    id: resultRow
+                                    required property var modelData
+                                    required property int index
+                                    Layout.fillWidth: true
+                                    implicitHeight: resultLayout.implicitHeight + 14
+                                    buttonRadius: Appearance.rounding.small
+                                    toggled: root.searchSelected === index
+                                    colBackgroundToggled: Appearance.colors.colSecondaryContainer
+                                    colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
+                                    onHoveredChanged: if (hovered) root.searchSelected = index
+                                    onClicked: root.openResult(modelData)
+                                    contentItem: RowLayout {
+                                        id: resultLayout
+                                        anchors {
+                                            left: parent.left
+                                            right: parent.right
+                                            verticalCenter: parent.verticalCenter
+                                            leftMargin: 10
+                                            rightMargin: 10
+                                        }
+                                        spacing: 12
+                                        MaterialSymbol {
+                                            text: resultRow.modelData.icon || resultRow.modelData.pageIcon
+                                            iconSize: Appearance.font.pixelSize.larger
+                                            color: resultRow.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colPrimary
+                                        }
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 0
+                                            StyledText {
+                                                Layout.fillWidth: true
+                                                elide: Text.ElideRight
+                                                text: resultRow.modelData.label
+                                                color: resultRow.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
+                                            }
+                                            StyledText {
+                                                Layout.fillWidth: true
+                                                elide: Text.ElideRight
+                                                text: [resultRow.modelData.pageName, resultRow.modelData.section, resultRow.modelData.subsection]
+                                                    .filter((x, i) => x && (i === 0 || x !== resultRow.modelData.label)).join(" › ")
+                                                font.pixelSize: Appearance.font.pixelSize.smaller
+                                                color: Appearance.colors.colSubtext
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 RippleButton {
                     buttonRadius: Appearance.rounding.full
                     implicitWidth: 35

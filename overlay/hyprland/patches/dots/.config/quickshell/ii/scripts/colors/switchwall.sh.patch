@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
-index 7c52083a..6fde54cd 100755
+index 7c52083a..9c559328 100755
 --- a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
 +++ b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
 @@ -4,11 +4,15 @@ QUICKSHELL_CONFIG_NAME="ii"
@@ -28,7 +28,33 @@ index 7c52083a..6fde54cd 100755
              kde_scheme_variant="$type_flag"
              ;;
          *)
-@@ -50,12 +54,76 @@ pre_process() {
+@@ -36,26 +40,94 @@ handle_kde_material_you_colors() {
+ 
+ pre_process() {
+     local mode_flag="$1"
+-    # Set GNOME color-scheme if mode_flag is dark or light
+-    if [[ "$mode_flag" == "dark" ]]; then
+-        gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+-        gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'
+-    elif [[ "$mode_flag" == "light" ]]; then
+-        gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
+-        gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3'
+-    fi
++    # Claro/oscuro de GTK: es un cambio visible, así que espera la captura; en segundo plano, para que
++    # mientras tanto se sigan calculando los colores.
++    (
++        transition_wait_capture
++        if [[ "$mode_flag" == "dark" ]]; then
++            gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
++            gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'
++        elif [[ "$mode_flag" == "light" ]]; then
++            gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
++            gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3'
++        fi
++    ) &
+ 
+     if [ ! -d "$CACHE_DIR"/user/generated ]; then
+         mkdir -p "$CACHE_DIR"/user/generated
      fi
  }
  
@@ -106,7 +132,17 @@ index 7c52083a..6fde54cd 100755
      "$SCRIPT_DIR/code/material-code-set-color.sh" &
  }
  
-@@ -155,25 +223,72 @@ set_thumbnail_path() {
+@@ -112,7 +184,8 @@ is_video() {
+ }
+ 
+ kill_existing_mpvpaper() {
+-    pkill -f -9 mpvpaper || true
++    # Por nombre exacto: -f leía la línea de comandos de todos los procesos (~12 ms).
++    pkill -9 -x mpvpaper || true
+ }
+ 
+ create_restore_script() {
+@@ -155,31 +228,93 @@ set_thumbnail_path() {
      fi
  }
  
@@ -118,12 +154,27 @@ index 7c52083a..6fde54cd 100755
 +# tocar colores y la revela con una animación al terminar, en vez de ver cada parte cambiar por su
 +# cuenta. El trap EXIT revela en cualquier salida; si el shell no corre, las llamadas fallan sin más.
 +transition_freeze() {
-+    timeout 2 qs -c ii ipc call themeTransition freeze >/dev/null 2>&1 || return 0
++    # Si se viene de un selector (diálogo de archivos o el del shell) que se está cerrando, se espera a que
++    # termine su animación (~270 ms): si no, la captura del efecto lo dejaba como fantasma sobre el fondo.
++    [[ -n "${SWITCHWALL_SETTLE:-}" ]] && sleep "$SWITCHWALL_SETTLE"
++    # Por Hyprland (~3 ms) y no con `qs ipc call` (~50 ms: arranca un proceso qs entero cada vez).
++    # Sin shell corriendo no hace nada (y revelar tampoco).
++    hyprctl dispatch 'hl.dsp.global("quickshell:themeTransitionFreeze")' >/dev/null 2>&1 || return 0
++    _freeze_at=$EPOCHREALTIME
 +    trap transition_reveal EXIT
-+    sleep 0.04 # un par de cuadros: que la captura congelada esté en pantalla antes del primer cambio
++}
++
++# La captura tarda un par de cuadros en estar en pantalla: antes del primer cambio visible se esperan los
++# ~40 ms que falten desde freeze. Mientras tanto ya se pudo calcular todo lo que no se ve (colores, archivos).
++transition_wait_capture() {
++    [[ -n "${_freeze_at:-}" ]] || return 0
++    local remaining
++    remaining=$(awk -v a="$_freeze_at" -v b="$EPOCHREALTIME" 'BEGIN { r = 0.04 - (b - a); if (r > 0) printf "%.3f", r }')
++    [[ -n "$remaining" ]] && sleep "$remaining"
++    _freeze_at=""
 +}
 +transition_reveal() {
-+    timeout 2 qs -c ii ipc call themeTransition reveal >/dev/null 2>&1
++    hyprctl dispatch 'hl.dsp.global("quickshell:themeTransitionReveal")' >/dev/null 2>&1
 +}
 +
 +# Tema fijo (Catppuccin, Tokyo Night...) en vez de colores del fondo: themes/build_theme.py arma lo
@@ -142,6 +193,7 @@ index 7c52083a..6fde54cd 100755
 +    # Shell/GTK/Hyprland (matugen), kitty y Qt no dependen entre sí: en paralelo, y se revela al terminar los tres.
 +    # Solo estos tres: un `wait` pelado esperaría también el aviso de escalar el fondo (notify-send con acciones).
 +    local -a jobs=()
++    transition_wait_capture
 +    matugen json "$tmp" -m "$mode" &
 +    jobs+=($!)
 +    "$SCRIPT_DIR"/applycolor.sh &
@@ -151,7 +203,7 @@ index 7c52083a..6fde54cd 100755
 +            for key in AccentColor LastUsedCustomAccentColor accentColorFromWallpaper; do
 +                kwriteconfig6 --file kdeglobals --group General --key "$key" --delete 2>/dev/null
 +            done
-+            plasma-apply-colorscheme ThemePresetAlt >/dev/null 2>&1
++            # Una vez alcanza: el plasma-apply-colorscheme propio (kde/bin) recarga aunque sea el mismo esquema.
 +            plasma-apply-colorscheme ThemePreset >/dev/null 2>&1
 +        ) &
 +        jobs+=($!)
@@ -168,6 +220,9 @@ index 7c52083a..6fde54cd 100755
 +    if [[ ! -f "$thumb" ]]; then
 +        mkdir -p "$CACHE_DIR/colorgen"
 +        magick "$img" -resize '512x512>' "$thumb" 2>/dev/null || { echo "$img"; return; }
++        # Solo los últimos 60 fondos (~125 KB cada uno, ~7 MB en total): los más viejos se recalculan si vuelven.
++        ls -1t "$CACHE_DIR/colorgen"/*.png 2>/dev/null | tail -n +61 | xargs -r -d '\n' rm -f --
++        ls -1t "$CACHE_DIR/scheme-type"/* 2>/dev/null | tail -n +61 | xargs -r -d '\n' rm -f --
 +    fi
 +    echo "$thumb"
  }
@@ -186,10 +241,28 @@ index 7c52083a..6fde54cd 100755
 -        categorize_wallpaper "$imgpath" &
 -    fi
 -
-     read scale screenx screeny screensizey < <(hyprctl monitors -j | jq '.[] | select(.focused) | .scale, .x, .y, .height' | xargs)
-     cursorposx=$(hyprctl cursorpos -j | jq '.x' 2>/dev/null) || cursorposx=960
-     cursorposx=$(bc <<< "scale=0; ($cursorposx - $screenx) * $scale / 1")
-@@ -251,7 +366,7 @@ switch() {
+-    read scale screenx screeny screensizey < <(hyprctl monitors -j | jq '.[] | select(.focused) | .scale, .x, .y, .height' | xargs)
+-    cursorposx=$(hyprctl cursorpos -j | jq '.x' 2>/dev/null) || cursorposx=960
+-    cursorposx=$(bc <<< "scale=0; ($cursorposx - $screenx) * $scale / 1")
+-    cursorposy=$(hyprctl cursorpos -j | jq '.y' 2>/dev/null) || cursorposy=540
+-    cursorposy=$(bc <<< "scale=0; ($cursorposy - $screeny) * $scale / 1")
+-    cursorposy_inverted=$((screensizey - cursorposy))
++    # (Upstream calculaba aquí la posición del cursor para transiciones de swww que ya no existen: ~20 ms de
++    # hyprctl/jq/bc sin uso. El círculo de ThemeTransition toma el cursor por su cuenta.)
+ 
+     matugen_args=(--source-color-index 0)
+ 
+@@ -192,7 +327,8 @@ switch() {
+             exit 0
+         fi
+ 
+-        check_and_prompt_upscale "$imgpath" &
++        # Sugerir escalar un fondo chico solo al elegir uno nuevo (no al reaplicar colores o cambiar de tema).
++        [[ -z "$noswitch_flag" ]] && check_and_prompt_upscale "$imgpath" &
+         kill_existing_mpvpaper
+ 
+         if is_video "$imgpath"; then
+@@ -251,7 +387,7 @@ switch() {
                  exit 1
              fi
          else
@@ -198,7 +271,7 @@ index 7c52083a..6fde54cd 100755
              generate_colors_material_args=(--path "$imgpath")
              # Update wallpaper path in config
              set_wallpaper_path "$imgpath"
-@@ -291,6 +406,10 @@ switch() {
+@@ -291,6 +427,10 @@ switch() {
              echo "App and shell theming disabled, skipping matugen and color generation"
              return
          fi
@@ -209,7 +282,7 @@ index 7c52083a..6fde54cd 100755
      fi
  
      # Set harmony and related properties
-@@ -301,13 +420,78 @@ switch() {
+@@ -301,13 +441,78 @@ switch() {
          [[ "$harmony" != "null" && -n "$harmony" ]] && generate_colors_material_args+=(--harmony "$harmony")
          [[ "$harmonize_threshold" != "null" && -n "$harmonize_threshold" ]] && generate_colors_material_args+=(--harmonize_threshold "$harmonize_threshold")
          [[ "$term_fg_boost" != "null" && -n "$term_fg_boost" ]] && generate_colors_material_args+=(--term_fg_boost "$term_fg_boost")
@@ -288,7 +361,33 @@ index 7c52083a..6fde54cd 100755
      "$SCRIPT_DIR"/applycolor.sh
  
      # Pass screen width, height, and wallpaper path to post_process
-@@ -395,7 +579,7 @@ main() {
+@@ -335,11 +540,23 @@ main() {
+         jq --arg color "$color" '.appearance.palette.accentColor = $color' "$SHELL_CONFIG_FILE" > "$SHELL_CONFIG_FILE.tmp" && mv "$SHELL_CONFIG_FILE.tmp" "$SHELL_CONFIG_FILE"
+     }
+ 
++    # ~140 ms de Python (analiza la imagen): con un tema fijo el tipo de esquema no se usa, y con un fondo
++    # se guarda por imagen para calcularlo una sola vez.
+     detect_scheme_type_from_image() {
+-        local img="$1"
++        local img="$1" key cache
++        [[ $(jq -r '.appearance.palette.source // "wallpaper"' "$SHELL_CONFIG_FILE") == "theme" ]] && { echo auto; return; }
++        key=$(printf '%s:%s' "$img" "$(stat -c %Y "$img" 2>/dev/null)" | sha1sum | cut -c1-16)
++        cache="$CACHE_DIR/scheme-type/$key"
++        if [[ -s "$cache" ]]; then
++            cat "$cache"
++            return
++        fi
+         source "$(eval echo $ILLOGICAL_IMPULSE_VIRTUAL_ENV)/bin/activate"
+-        "$SCRIPT_DIR"/scheme_for_image.py "$img" 2>/dev/null | tr -d '\n'
++        local detected
++        detected=$("$SCRIPT_DIR"/scheme_for_image.py "$img" 2>/dev/null | tr -d '\n')
+         deactivate
++        [[ -n "$detected" ]] && mkdir -p "$CACHE_DIR/scheme-type" && printf '%s' "$detected" > "$cache"
++        echo "$detected"
+     }
+ 
+     while [[ $# -gt 0 ]]; do
+@@ -395,7 +612,7 @@ main() {
      fi
  
      # Validate type_flag (allow 'auto' as well)
@@ -297,3 +396,11 @@ index 7c52083a..6fde54cd 100755
      valid_type=0
      for t in "${allowed_types[@]}"; do
          if [[ "$type_flag" == "$t" ]]; then
+@@ -412,6 +629,7 @@ main() {
+     if [[ -z "$imgpath" && -z "$color_flag" && -z "$noswitch_flag" ]]; then
+         cd "$(xdg-user-dir PICTURES)/Wallpapers/showcase" 2>/dev/null || cd "$(xdg-user-dir PICTURES)/Wallpapers" 2>/dev/null || cd "$(xdg-user-dir PICTURES)" || return 1
+         imgpath="$(kdialog --getopenfilename . --title 'Choose wallpaper')"
++        SWITCHWALL_SETTLE=0.3
+     fi
+ 
+     if [[ -n "$imgpath" && -z "$noswitch_flag" ]]; then
