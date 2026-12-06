@@ -91,13 +91,9 @@ ColumnLayout {
     }
 
     // Barra ondulada (Material 3 Expressive) con el avance por pasos: llega a la mitad del paso en curso.
-    StyledProgressBar {
+    WavyProgressBar {
         Layout.fillWidth: true
         visible: root.steps.length > 0 && !SystemUpdates.powerPending
-        wavy: true
-        valueBarHeight: 6
-        from: 0
-        to: 1
         value: root.steps.length > 0 ? (Math.max(0, root.stepIndex) + 0.5) / root.steps.length : 0
     }
 
@@ -117,29 +113,56 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 12
 
-                // Ícono del paso con la línea que lo une al siguiente.
+                // Marcador del paso (formas dibujadas, nítidas a cualquier escala) y la línea al siguiente.
+                // Hecho y pendiente son círculos; el actual es el indicador girando. Son elementos
+                // distintos: así el ✓ nunca aparece girando ni a medio rellenar.
                 Item {
                     implicitWidth: 24
-                    implicitHeight: 30
+                    implicitHeight: 32
                     Rectangle {
                         visible: stepRow.index < root.steps.length - 1
                         anchors {
                             horizontalCenter: parent.horizontalCenter
                             top: parent.verticalCenter
-                            topMargin: 11
+                            topMargin: 12
                         }
                         width: 2
-                        height: 30 - 22
+                        height: 32 - 24
                         radius: 1
                         color: stepRow.done ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
                     }
-                    SpinningMaterialSymbol {
+                    Rectangle {
+                        visible: stepRow.done
                         anchors.centerIn: parent
-                        text: stepRow.done ? "check_circle" : stepRow.current ? "progress_activity" : "radio_button_unchecked"
-                        fill: stepRow.done ? 1 : 0
+                        width: 20
+                        height: 20
+                        radius: 10
+                        color: Appearance.colors.colPrimary
+                        MaterialSymbol {
+                            anchors.centerIn: parent
+                            text: "check"
+                            iconSize: 15
+                            fill: 1 // trazo más grueso; desde el inicio, sin animar el relleno
+                            color: Appearance.colors.colOnPrimary
+                        }
+                    }
+                    SpinningMaterialSymbol {
+                        visible: stepRow.current
+                        anchors.centerIn: parent
+                        text: "progress_activity"
                         spinning: stepRow.current
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: stepRow.done || stepRow.current ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
+                        iconSize: 22
+                        color: Appearance.colors.colPrimary
+                    }
+                    Rectangle {
+                        visible: !stepRow.done && !stepRow.current
+                        anchors.centerIn: parent
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: "transparent"
+                        border.width: 2
+                        border.color: Appearance.colors.colOutlineVariant
                     }
                 }
                 StyledText {
