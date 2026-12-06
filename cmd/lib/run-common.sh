@@ -59,24 +59,3 @@ run_quickshell_loads() {
     quickshell --private-check-compat &>/dev/null
 }
 
-# Sin terminal sudo no guarda nada entre procesos (no hay tty donde anotar la marca de tiempo), y
-# paru/makepkg/deps lo llaman cada uno. Un `sudo` primero en el PATH agrega -A, y el askpass imprime la
-# contraseña de un archivo 0600 en $XDG_RUNTIME_DIR que vive lo que dura la corrida (lo borra el trap
-# EXIT de quien llama, con $_askpass_dir). Devuelve 1 si no hay contraseña o sudo no la acepta.
-_askpass_dir=""
-run_unlock_sudo_askpass() {   # run_unlock_sudo_askpass <archivo con la contraseña>; deja el nuevo en $_pass_file
-    local pass_file="$1"
-    [[ -n "$pass_file" && -s "$pass_file" ]] || return 1
-    _askpass_dir="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/dotfiles-sudo-run.XXXXXX")"
-    # Movido, no copiado: el temporizador de limpieza del cuadro ya no tiene nada que borrar.
-    mv -- "$pass_file" "$_askpass_dir/pass"
-    _pass_file="$_askpass_dir/pass"
-    chmod 600 "$_pass_file"
-    printf '#!/bin/sh\ncat %q\n' "$_pass_file" >"$_askpass_dir/askpass"
-    printf '#!/bin/sh\nexec /usr/bin/sudo -A "$@"\n' >"$_askpass_dir/sudo"
-    chmod 700 "$_askpass_dir/askpass" "$_askpass_dir/sudo"
-    export SUDO_ASKPASS="$_askpass_dir/askpass"
-    export PATH="$_askpass_dir:$PATH"
-    sudo -v
-}
-

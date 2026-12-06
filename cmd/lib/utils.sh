@@ -208,6 +208,7 @@ multilib_enable() {
 # Call sudo_keepalive at the start; the EXIT trap calls sudo_stop_keepalive.
 # ------------------------------------------------------------------
 sudo_keepalive() {
+    [[ -z "${_SUDO_KEEPALIVE_PID:-}" ]] || return 0
     sudo -v
     (
         while true; do
@@ -223,6 +224,59 @@ sudo_stop_keepalive() {
         kill "$_SUDO_KEEPALIVE_PID" 2>/dev/null || true
         unset _SUDO_KEEPALIVE_PID
     fi
+}
+
+# Sin terminal sudo no guarda nada entre procesos (no hay tty donde anotar la marca de tiempo), y
+# paru/makepkg/deps lo llaman cada uno. Un `sudo` primero en el PATH agrega -A, y el askpass imprime la
+# contraseña de un archivo 0600 en $XDG_RUNTIME_DIR que vive lo que dura la corrida (lo borra el trap
+# EXIT de quien llama, con $_askpass_dir). Devuelve 1 si no hay contraseña o sudo no la acepta.
+_askpass_dir=""
+run_unlock_sudo_askpass() {   # run_unlock_sudo_askpass <archivo con la contraseña>; deja el nuevo en $_pass_file
+    local pass_file="$1"
+    [[ -n "$pass_file" && -s "$pass_file" ]] || return 1
+    _askpass_dir="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/dotfiles-sudo-run.XXXXXX")"
+    # Movido, no copiado: el temporizador de limpieza del cuadro ya no tiene nada que borrar.
+    mv -- "$pass_file" "$_askpass_dir/pass"
+    _pass_file="$_askpass_dir/pass"
+    chmod 600 "$_pass_file"
+    printf '#!/bin/sh\ncat %q\n' "$_pass_file" >"$_askpass_dir/askpass"
+    printf '#!/bin/sh\nexec /usr/bin/sudo -A "$@"\n' >"$_askpass_dir/sudo"
+    chmod 700 "$_askpass_dir/askpass" "$_askpass_dir/sudo"
+    export SUDO_ASKPASS="$_askpass_dir/askpass"
+    export PATH="$_askpass_dir:$PATH"
+    sudo -v
+}
+
+sudo_askpass_cleanup() {
+    [[ -z "${_askpass_dir:-}" ]] || rm -rf -- "$_askpass_dir"
+    _askpass_dir=""
+}
+
+# Pide la contraseña UNA vez al empezar y la deja para toda la corrida (run_unlock_sudo_askpass): makepkg,
+# yay/paru y los pasos que abren otra sesión ya no la vuelven a pedir aunque se pierda la marca de tiempo
+# de sudo. Quien llama limpia con sudo_askpass_cleanup en su trap EXIT. Sin terminal: el keepalive de siempre.
+sudo_unlock_once() {
+    if [[ ! -t 0 ]]; then
+        sudo_keepalive
+        return
+    fi
+    local pw="" file="" attempt
+    for attempt in 1 2 3; do
+        read -rsp "[sudo] password for $USER: " pw
+        echo
+        if printf '%s\n' "$pw" | sudo -S -k -p '' -v 2>/dev/null; then
+            file="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/dotfiles-sudo-pass.XXXXXX")"
+            printf '%s\n' "$pw" >"$file"
+            pw=""
+            run_unlock_sudo_askpass "$file" && return 0
+            rm -f -- "$file"
+            break
+        fi
+        warn "Sorry, try again."
+    done
+    pw=""
+    error "sudo did not accept the password."
+    return 1
 }
 
 # ------------------------------------------------------------------

@@ -1,8 +1,15 @@
 diff --git a/dots/.config/hypr/hyprland.lua b/dots/.config/hypr/hyprland.lua
-index 3e54e8e3..2bab317f 100644
+index 3e54e8e3..37afb303 100644
 --- a/dots/.config/hypr/hyprland.lua
 +++ b/dots/.config/hypr/hyprland.lua
-@@ -42,3 +42,10 @@ end
+@@ -39,6 +39,17 @@ end
+ if is_file_exists(HOME .. "/.config/hypr/monitors.lua") then
+     require("monitors")
+ end
++-- Teclado de este equipo (Settings → General → Language; scripts/keyboard/set_layout.sh)
++if is_file_exists(HOME .. "/.config/hypr/keyboard.lua") then
++    require("keyboard")
++end
  
  -- Shell overrides --
  require("hyprland.shellOverrides.main")

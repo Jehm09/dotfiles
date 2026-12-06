@@ -3,7 +3,8 @@
 # shell-update.sh — the whole end-4 update as one run, for the "Update" page in
 # quickshell settings (which opens it in a terminal so sudo can ask).
 #
-#   setup update shell            save local edits → merge end-4 → export →
+#   setup update shell            save local edits → pull your repo (changes made
+#                                 on another PC) → merge end-4 → export →
 #                                 commit overlay/ → rebuild the pinned runtime →
 #                                 restart the bar if quickshell changed → push
 #   setup update shell --status   JSON snapshot for the settings page. Changes
@@ -57,6 +58,8 @@ _pass_file=""
 _rb_clone=""
 _rb_dotfiles=""
 _rb_runtime=false
+# Aviso para el final (p. ej. listas de paquetes cambiadas al traer el repo).
+_repo_note=""
 
 # ------------------------------------------------------------------
 # Small readers
@@ -215,12 +218,58 @@ _preflight() {
         _fail_msg "The dotfiles repo has a merge or rebase in progress."
     fi
 
-    info "Syncing the dotfiles repo with origin"
+    info "Fetching the dotfiles repo from origin"
     git -C "$DOTFILES_DIR" fetch -q origin \
         || _fail_msg "git fetch of the dotfiles repo failed (network or SSH key?)."
-    git -C "$DOTFILES_DIR" merge -q --ff-only origin/main \
-        || _fail_msg "main cannot fast-forward to origin/main (diverged, or local edits in the way). Reconcile it by hand."
-    success "Dotfiles repo is on main and up to date with origin"
+    success "Dotfiles repo is on main and fetched"
+}
+
+# Lo que se cambió en el repo desde otro PC. Va después de "Save local edits" (las ediciones de esta máquina
+# ya están en commits, que se reaplican encima) y antes del merge de end-4. La copia de end-4 se arma desde
+# overlay/: si solo se hiciera pull seguiría con lo viejo, y el próximo export lo devolvería al repo.
+_pull_repo() {
+    local behind ahead before
+    behind="$(git -C "$DOTFILES_DIR" rev-list --count main..origin/main)"
+    if ((behind == 0)); then
+        success "Nothing new in your repo on GitHub"
+        return 0
+    fi
+    ahead="$(git -C "$DOTFILES_DIR" rev-list --count origin/main..main)"
+    before="$(git -C "$DOTFILES_DIR" rev-parse HEAD)"
+
+    if ! git -C "$DOTFILES_DIR" rebase -q --autostash origin/main; then
+        local files=()
+        mapfile -t files < <(git -C "$DOTFILES_DIR" diff --name-only --diff-filter=U)
+        git -C "$DOTFILES_DIR" rebase --abort || true
+        _rb_clone=""   # el repo volvió a como estaba y la copia de end-4 no se tocó
+        local msg="Your repo changed on GitHub and on this PC in the same file(s). Nothing was applied."
+        echo
+        warn "$msg"
+        printf '      %s\n' "${files[@]}"
+        info "Reconcile by hand:  git -C $DOTFILES_DIR pull --rebase"
+        _state conflict "$msg" "${files[@]}"
+        run_notify "Shell update: conflicts in your repo" "$msg"
+        exit 2
+    fi
+    if ((ahead)); then
+        success "Pulled $behind commit(s) from GitHub; this PC's $ahead commit(s) go on top"
+    else
+        success "Pulled $behind commit(s) from GitHub"
+    fi
+
+    if ! git -C "$DOTFILES_DIR" diff --quiet "$before" HEAD -- overlay; then
+        info "Your overlay changed — rebuilding the end-4 copy from it"
+        "$SETUP" upstream sync || _fail_msg "Rebuilding the end-4 copy from your repo failed (a patch did not apply). See the log: $_log"
+    fi
+    if ! git -C "$DOTFILES_DIR" diff --quiet "$before" HEAD -- dots overlay; then
+        "$SETUP" dotfiles >/dev/null || _fail_msg "Linking the new dotfiles failed. See the log: $_log"
+        success "Dotfiles linked"
+    fi
+    # Paquetes nuevos en packages/*.conf: instalarlos pide compilar del AUR, no se hace en segundo plano.
+    if ! git -C "$DOTFILES_DIR" diff --quiet "$before" HEAD -- packages; then
+        _repo_note=" Your package lists changed — install them with: setup update pkgs"
+        warn "packages/*.conf changed — run 'setup update pkgs' to install what is new"
+    fi
 }
 
 # Commits only the given paths — `git commit -- <path>` leaves anything else
@@ -276,7 +325,7 @@ cmd_run() {
     run_begin "$RUN_LOCK" shell-update
     trap _fail_unexpected ERR
     trap '[[ -z "$_askpass_dir" ]] || rm -rf -- "$_askpass_dir"; rm -f -- "${_pass_file:-/nonexistent}"' EXIT
-    _steps=("Preflight" "Save local edits" "Merge end-4" "Check session" "Export overlay" "Runtime (quickshell)" "Push")
+    _steps=("Preflight" "Save local edits" "Pull your repo" "Merge end-4" "Check session" "Export overlay" "Runtime (quickshell)" "Push")
 
     # Desde Settings (sin terminal): sudo solo hace falta si se recompila quickshell; con la contraseña
     # del cuadro queda desbloqueado para toda la corrida.
@@ -297,15 +346,20 @@ cmd_run() {
     fi
     _commit_paths "chore(settings): guardar config de quickshell" "$SETTINGS_JSON"
 
-    _phase "Merge end-4"
     # Baseline: a reload clears stale errors; real ones are not this update's doing.
     local errors
     errors="$(hypr_reload_errors)"
     [[ -z "$errors" ]] || _fail_msg "Hyprland already reports config errors before updating — fix them first: ${errors%%$'\n'*}"
     _bar_running && _bar_was_running=true
     _qs_log_mark="$(_bar_log | wc -l)"
+    # Punto de vuelta antes de traer el repo: si después algo falla, se deshace también lo bajado.
     _rb_clone="$(git -C "$CLONE" rev-parse HEAD)"
     _rb_dotfiles="$(git -C "$DOTFILES_DIR" rev-parse HEAD)"
+
+    _phase "Pull your repo"
+    _pull_repo
+
+    _phase "Merge end-4"
     local rc=0
     "$SETUP" upstream update || rc=$?
     case "$rc" in
@@ -346,7 +400,7 @@ cmd_run() {
     _push
 
     _step="Done"
-    local msg="end-4 at ${locked:0:7}, quickshell at ${pinned:0:7}."
+    local msg="end-4 at ${locked:0:7}, quickshell at ${pinned:0:7}.$_repo_note"
     _state ok "$msg"
     step "Done"
     success "$msg"
@@ -372,16 +426,28 @@ cmd_status() {
     [[ -n "$(git -C "$CLONE" status --porcelain 2>/dev/null)" ]] && dirty=true
     run_quickshell_loads || abi=false
 
+    # Tu repo: commits nuevos en GitHub (de otro PC) y los de acá sin subir.
+    local repo_fetched=true repo_behind=0 repo_ahead=0 repo_locked=""
+    timeout 30 git -C "$DOTFILES_DIR" fetch -q origin 2>/dev/null || repo_fetched=false
+    repo_behind="$(git -C "$DOTFILES_DIR" rev-list --count main..origin/main 2>/dev/null || echo 0)"
+    repo_ahead="$(git -C "$DOTFILES_DIR" rev-list --count origin/main..main 2>/dev/null || echo 0)"
+    # end-4 que fija el repo en GitHub: si es otro, traerlo puede cambiar quickshell (y pedir sudo).
+    repo_locked="$(git -C "$DOTFILES_DIR" show "origin/main:overlay/hyprland/upstream.lock" 2>/dev/null \
+        | awk -F= '$1=="commit" {print $2; exit}' || true)"
+
     jq -n --arg repo "$DOTFILES_DIR" --arg clone "$CLONE" \
         --arg locked "$(_locked)" --arg upstreamHead "$head" --argjson behind "$behind" \
         --argjson fetched "$fetched" --argjson dirty "$dirty" --argjson merging "$merging" \
         --arg pinned "$(_pinned)" --arg upstreamPin "$upstream_pin" --arg installedPin "$(_installed_pin)" \
         --arg installedVersion "$(pacman -Q "$RUNTIME_PKG" 2>/dev/null | awk '{print $2}' || true)" \
         --argjson abiOk "$abi" --argjson running "$running" \
+        --argjson repoFetched "$repo_fetched" --argjson repoBehind "$repo_behind" --argjson repoAhead "$repo_ahead" \
+        --arg repoLocked "$repo_locked" \
         '{ok: true, running: $running, repo: $repo, clone: $clone, locked: $locked, upstreamHead: $upstreamHead,
           behind: $behind, fetched: $fetched, dirty: $dirty, merging: $merging,
           pinned: $pinned, upstreamPin: $upstreamPin, installedPin: $installedPin, installedVersion: $installedVersion,
           abiOk: $abiOk,
+          repoFetched: $repoFetched, repoBehind: $repoBehind, repoAhead: $repoAhead, repoLocked: $repoLocked,
           runtime: (if ($abiOk | not) then "abi"
                     elif $installedPin == "" then "untracked"
                     elif $pinned != $installedPin then "stale"

@@ -40,6 +40,8 @@ ContentPage {
     // sudo solo hace falta si se va a recompilar quickshell (el pin cambia o el instalado no sirve).
     readonly property bool shellNeedsSudo: (page.status?.runtime ?? "ok") !== "ok"
         || (!!page.status?.upstreamPin && page.status.upstreamPin !== page.status.installedPin)
+        // Traer el repo de otro PC con otro end-4 fijado puede cambiar quickshell.
+        || ((page.status?.repoBehind ?? 0) > 0 && !!page.status?.repoLocked && page.status.repoLocked !== page.status.locked)
     property bool shellAskingPassword: false
     property string shellAuthState: "idle"   // idle | checking | wrong | failed
     property string shellPassFile: ""
@@ -51,6 +53,7 @@ ContentPage {
     readonly property var shellStepLabels: ({
         "Preflight": Translation.tr("Preparing"),
         "Save local edits": Translation.tr("Saving your local changes"),
+        "Pull your repo": Translation.tr("Getting your changes from GitHub"),
         "Merge end-4": Translation.tr("Merging end-4's update"),
         "Check session": Translation.tr("Checking Hyprland and the bar"),
         "Export overlay": Translation.tr("Saving the overlay"),
@@ -176,7 +179,18 @@ ContentPage {
     }
 
     readonly property bool updateAdvised: (status?.ok ?? false)
-        && (status.behind > 0 || status.runtime !== "ok" || status.dirty)
+        && (status.behind > 0 || status.runtime !== "ok" || status.dirty
+            || (status.repoBehind ?? 0) > 0 || (status.repoAhead ?? 0) > 0)
+
+    // Tu repo en GitHub: lo que se cambió desde otro PC, y lo de acá sin subir.
+    readonly property string repoText: {
+        if (!status?.ok || status.repoBehind === undefined) return "…";
+        const suffix = status.repoFetched ? "" : ` ${Translation.tr("(last known)")}`;
+        const parts = [];
+        if (status.repoBehind > 0) parts.push(Translation.tr("%1 new commit(s) on GitHub — Update brings them in").arg(status.repoBehind));
+        if (status.repoAhead > 0) parts.push(Translation.tr("%1 commit(s) from this PC not uploaded yet").arg(status.repoAhead));
+        return (parts.length ? parts.join(" · ") : Translation.tr("Up to date with GitHub")) + suffix;
+    }
     // Sin fetch (offline) no se sabe si hay commits nuevos: Update queda habilitado.
     readonly property bool shellUpToDate: (status?.ok ?? false) && status.fetched && !updateAdvised
 
@@ -543,7 +557,7 @@ ContentPage {
 
     ContentSection {
         icon: "system_update_alt"
-        title: Translation.tr("end-4 shell")
+        title: Translation.tr("Shell: your repo + end-4")
 
         NoticeBox {
             Layout.fillWidth: true
@@ -607,6 +621,11 @@ ContentPage {
             value: page.repoDir || "…"
         }
         InfoRow {
+            icon: "cloud_sync"
+            label: Translation.tr("Your repo")
+            value: page.repoText
+        }
+        InfoRow {
             icon: "lock"
             label: Translation.tr("Installed")
             value: page.status?.ok ? Translation.tr("end-4 %1").arg(page.shortSha(page.status.locked)) : "…"
@@ -661,7 +680,7 @@ ContentPage {
                 onClicked: page.startUpdate()
                 StyledToolTip {
                     text: page.shellUpToDate ? Translation.tr("Nothing to update")
-                        : Translation.tr("Runs in the background: merges end-4, commits overlay/, rebuilds quickshell if needed (asks for your password then), restarts the bar and pushes")
+                        : Translation.tr("Runs in the background: brings in your repo's changes from GitHub, merges end-4, commits overlay/, rebuilds quickshell if needed (asks for your password then), restarts the bar and pushes")
                 }
             }
         }
@@ -682,7 +701,7 @@ ContentPage {
         StyledText {
             Layout.fillWidth: true
             Layout.topMargin: 4
-            text: Translation.tr("If end-4 changed a file you also customized, nothing is applied and the clashing files are listed below. If anything breaks after merging (Hyprland config errors, the bar failing to load, the runtime build failing), everything is rolled back to the previous version.")
+            text: Translation.tr("Changes you made on another PC come in first, then end-4's. If end-4 (or your repo on GitHub) changed a file you also changed here, nothing is applied and the clashing files are listed below. If anything breaks after updating (Hyprland config errors, the bar failing to load, the runtime build failing), everything is rolled back to the previous version.")
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.colors.colSubtext
             wrapMode: Text.WordWrap
@@ -691,7 +710,7 @@ ContentPage {
 
     ContentSection {
         icon: "history"
-        title: Translation.tr("Last end-4 update")
+        title: Translation.tr("Last shell update")
 
         LastRunRows {
             run: page.lastRun

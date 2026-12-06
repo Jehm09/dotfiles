@@ -27,6 +27,22 @@ local GREETER_ENV = "cd /var/lib/greeter && env HOME=/var/lib/greeter"
     .. " XDG_CONFIG_HOME=/var/lib/greeter/.config"
     .. " XDG_STATE_HOME=/var/lib/greeter/.local/state"
 local WANT_FILE = "/etc/greetd/greeter-output"
+-- Teclado de la sesión (Settings → General → Language), para escribir la contraseña con la misma distribución.
+local KEYBOARD_FILE = "/etc/greetd/greeter-keyboard"
+
+local function greeter_keyboard()
+    local layout, variant = "us", ""
+    local f = io.open(KEYBOARD_FILE, "r")
+    if not f then return layout, variant end
+    for line in f:lines() do
+        local key, value = line:match("^%s*(%w+)%s*=%s*([%w_,-]*)%s*$")
+        if key == "layout" and value ~= "" then layout = value end
+        if key == "variant" then variant = value end
+    end
+    f:close()
+    return layout, variant
+end
+local KB_LAYOUT, KB_VARIANT = greeter_keyboard()
 
 -- Same pointer as the session (hyprland/execs.lua), so it does not change shape
 -- at login.
@@ -41,7 +57,7 @@ hl.config({
         shadow = { enabled = false },
     },
     general = { gaps_in = 0, gaps_out = 0, border_size = 0 },
-    input = { kb_layout = "us", repeat_delay = 400, repeat_rate = 40 },
+    input = { kb_layout = KB_LAYOUT, kb_variant = KB_VARIANT, repeat_delay = 400, repeat_rate = 40 },
     misc = { disable_hyprland_logo = true },
 })
 

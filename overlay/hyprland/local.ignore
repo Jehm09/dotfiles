@@ -7,6 +7,8 @@ dots/.config/hypr/monitors.lua
 dots/.config/hypr/workspaces.lua
 dots/.config/hypr/monitors.conf
 dots/.config/hypr/workspaces.conf
+# Distribución del teclado de este equipo, escrita por Settings → General → Language.
+dots/.config/hypr/keyboard.lua
 
 # Context for a Claude Code session opened in the clone: what is safe to edit
 # there, and that commits made in `mine` are discarded on the next rebuild.

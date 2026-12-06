@@ -80,6 +80,9 @@ _require_rescue() {
 # and opens the login on the first one connected. The other outputs stay lit
 # with the wallpaper.
 GREETD_OUTPUT_FILE=/etc/greetd/greeter-output
+# Teclado de la pantalla de login (layout=/variant=). Queda tuyo para que Settings → General → Language lo
+# actualice sin sudo, igual que greeter-output.
+GREETD_KEYBOARD_FILE=/etc/greetd/greeter-keyboard
 
 # Left behind by the Cagebreak variant, which needed a wrapper to turn the
 # description into a connector name. Removed on apply.
@@ -153,6 +156,28 @@ _greetd_unpin_output() {
 # The file is handed to you so the Hyprland display scripts can rewrite it
 # whenever that order changes, without sudo.
 GREETD_ORDER_SYNC="$HOME/.config/hypr/hyprland/scripts/display/sync-greeter-output.sh"
+
+# El teclado de la sesión si se corre dentro de Hyprland; si no (TTY recién instalado), se conserva el que ya
+# tenga el archivo, o "us" la primera vez.
+_greetd_keyboard() {
+    local layout="" variant=""
+    if hyprctl version &>/dev/null; then
+        layout="$(hyprctl getoption input:kb_layout 2>/dev/null | awk '/^str:/ {print $2; exit}')"
+        variant="$(hyprctl getoption input:kb_variant 2>/dev/null | awk '/^str:/ {print $2; exit}')"
+        [[ "$variant" == "[[EMPTY]]" ]] && variant=""
+    fi
+    if [[ -f "$GREETD_KEYBOARD_FILE" ]]; then
+        sudo chown "$USER:$(id -gn)" "$GREETD_KEYBOARD_FILE"
+    else
+        sudo install -m644 -o "$USER" -g "$(id -gn)" /dev/null "$GREETD_KEYBOARD_FILE"
+        [[ -n "$layout" ]] || layout=us
+    fi
+    if [[ -n "$layout" ]]; then
+        printf '# Teclado de la pantalla de login. Lo escribe Settings → General → Language.\nlayout=%s\nvariant=%s\n' \
+            "$layout" "$variant" >"$GREETD_KEYBOARD_FILE"
+    fi
+    success "greeter keyboard: $(awk -F= '$1=="layout" {print $2}' "$GREETD_KEYBOARD_FILE")"
+}
 
 _greetd_follow_display_order() {
     if [[ ! -x "$GREETD_ORDER_SYNC" ]]; then
@@ -234,6 +259,7 @@ _greetd_configure() {
         [[ -n "${_PREV_OUTPUT:-}" ]] && local_conf_set GREETER_OUTPUT ""
         _greetd_follow_display_order
     fi
+    _greetd_keyboard
 
     # Matches what the sysc-greet-hyprland package writes on install
     # (https://github.com/Nomadcxx/sysc-greet). start-hyprland is Hyprland's

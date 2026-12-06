@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/settings/GeneralConfig.qml b/dots/.config/quickshell/ii/modules/settings/GeneralConfig.qml
-index 6b83f9cf..84788b57 100644
+index 6b83f9cf..4c11bd1a 100644
 --- a/dots/.config/quickshell/ii/modules/settings/GeneralConfig.qml
 +++ b/dots/.config/quickshell/ii/modules/settings/GeneralConfig.qml
 @@ -10,12 +10,6 @@ import qs.modules.common.widgets
@@ -15,7 +15,7 @@ index 6b83f9cf..84788b57 100644
      ContentSection {
          icon: "volume_up"
          title: Translation.tr("Audio")
-@@ -164,102 +158,6 @@ ContentPage {
+@@ -164,101 +158,64 @@ ContentPage {
                  }
              }
          }
@@ -49,20 +49,51 @@ index 6b83f9cf..84788b57 100644
 -    ContentSection {
 -        icon: "rule"
 -        title: Translation.tr("Policies")
--
+ 
 -        ConfigRow {
--
++        // Teclado de ESTE equipo (un portátil en español y el PC en inglés comparten el resto de la config):
++        // se guarda en ~/.config/hypr/keyboard.lua, no en config.json. También lo usa la pantalla de login.
++        ContentSubsection {
++            id: keyboardSection
++            title: Translation.tr("Keyboard layout")
++            tooltip: Translation.tr("Only for this computer. Applies right away, and the login screen uses it too.")
+ 
 -            // AI policy
 -            ColumnLayout {
 -                ContentSubsectionLabel {
 -                    text: Translation.tr("AI")
 -                }
--
++            property string current: ""   // "layout|variant" que tiene Hyprland ahora
++            readonly property var layouts: [
++                { displayName: Translation.tr("English (US)"), value: "us|" },
++                { displayName: Translation.tr("English (US, international with dead keys)"), value: "us|intl" },
++                { displayName: Translation.tr("English (UK)"), value: "gb|" },
++                { displayName: Translation.tr("Spanish (Spain)"), value: "es|" },
++                { displayName: Translation.tr("Spanish (Latin American)"), value: "latam|" },
++                { displayName: Translation.tr("Portuguese (Brazil)"), value: "br|" },
++                { displayName: Translation.tr("Portuguese (Portugal)"), value: "pt|" },
++                { displayName: Translation.tr("French"), value: "fr|" },
++                { displayName: Translation.tr("German"), value: "de|" },
++                { displayName: Translation.tr("Italian"), value: "it|" }
++            ]
++            // Si se configuró a mano una que no está en la lista, igual se muestra.
++            readonly property var options: layouts.some(l => l.value === current) || current === ""
++                ? layouts
++                : [{ displayName: current.replace("|", " ").trim(), value: current }, ...layouts]
+ 
 -                ConfigSelectionArray {
 -                    currentValue: Config.options.policies.ai
 -                    onSelected: newValue => {
 -                        Config.options.policies.ai = newValue;
--                    }
++            Process {
++                id: keyboardRead
++                running: true
++                command: ["bash", "-c", "for o in kb_layout kb_variant; do hyprctl getoption input:$o | awk '/^str:/ {print $2}'; done"]
++                stdout: StdioCollector {
++                    onStreamFinished: {
++                        const [layout, variant] = text.trim().split("\n");
++                        keyboardSection.current = `${layout || "us"}|${variant === "[[EMPTY]]" ? "" : (variant ?? "")}`;
+                     }
 -                    options: [
 -                        {
 -                            displayName: Translation.tr("No"),
@@ -80,9 +111,13 @@ index 6b83f9cf..84788b57 100644
 -                            value: 2
 -                        }
 -                    ]
--                }
--            }
--
+                 }
+             }
++            Process {
++                id: keyboardWrite
++                onExited: keyboardRead.running = true
++            }
+ 
 -            // Weeb policy
 -            ColumnLayout {
 -
@@ -112,9 +147,22 @@ index 6b83f9cf..84788b57 100644
 -                            value: 2
 -                        }
 -                    ]
--                }
--            }
--        }
++            StyledComboBox {
++                buttonIcon: "keyboard"
++                textRole: "displayName"
++                model: keyboardSection.options
++                currentIndex: Math.max(0, keyboardSection.options.findIndex(item => item.value === keyboardSection.current))
++                onActivated: index => {
++                    const [layout, variant] = keyboardSection.options[index].value.split("|");
++                    keyboardWrite.command = ["bash", Quickshell.shellPath("scripts/keyboard/set_layout.sh"), layout, variant];
++                    keyboardWrite.running = true;
+                 }
+             }
++            MaterialTextField {
++                Layout.fillWidth: true
++                Layout.topMargin: 4
++                placeholderText: Translation.tr("Type here to try it (ñ, ´, @, ¿…)")
++            }
+         }
      }
  
-     ContentSection {

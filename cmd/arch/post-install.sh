@@ -236,8 +236,10 @@ info "Steps: $(for s in "${STEPS[@]}"; do v="_do_$s"; [[ ${!v} == true ]] && pri
 echo
 
 # Everything below this point can need root, so ask once and keep it alive.
-sudo_keepalive
-trap sudo_stop_keepalive EXIT INT TERM
+# Una sola vez para toda la instalación (antes la pedía cada paso que perdía la marca de tiempo de sudo).
+sudo_unlock_once || exit 1
+sudo_keepalive   # para lo que llama /usr/bin/sudo directo, sin pasar por el PATH
+trap 'sudo_stop_keepalive; sudo_askpass_cleanup' EXIT INT TERM
 
 # ------------------------------------------------------------------
 # 1. Multilib
