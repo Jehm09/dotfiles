@@ -162,8 +162,8 @@ GREETD_ORDER_SYNC="$HOME/.config/hypr/hyprland/scripts/display/sync-greeter-outp
 _greetd_keyboard() {
     local layout="" variant=""
     if hyprctl version &>/dev/null; then
-        layout="$(hyprctl getoption input:kb_layout 2>/dev/null | awk '/^str:/ {print $2; exit}')"
-        variant="$(hyprctl getoption input:kb_variant 2>/dev/null | awk '/^str:/ {print $2; exit}')"
+        layout="$(hyprctl getoption input:kb_layout 2>/dev/null | awk '/^str:/ {print $2; exit}' || true)"
+        variant="$(hyprctl getoption input:kb_variant 2>/dev/null | awk '/^str:/ {print $2; exit}' || true)"
         [[ "$variant" == "[[EMPTY]]" ]] && variant=""
     fi
     if [[ -f "$GREETD_KEYBOARD_FILE" ]]; then
@@ -188,7 +188,7 @@ _greetd_follow_display_order() {
     sudo install -m644 -o "$USER" -g "$(id -gn)" /dev/null "$GREETD_OUTPUT_FILE"
     "$GREETD_ORDER_SYNC"
     local main
-    main="$(grep -vE '^[[:space:]]*(#|$)' "$GREETD_OUTPUT_FILE" | head -1)"
+    main="$(grep -vE '^[[:space:]]*(#|$)' "$GREETD_OUTPUT_FILE" | head -1 || true)"
     if [[ -n "$main" ]]; then
         success "greeter follows display.order — main: '$main'"
     else
@@ -369,7 +369,7 @@ cmd_check() {
 
     step "greetd config"
     local cmd bin
-    cmd="$(grep -m1 '^command' "$GREETD_CONF" 2>/dev/null | cut -d'"' -f2)"
+    cmd="$(grep -m1 '^command' "$GREETD_CONF" 2>/dev/null | cut -d'"' -f2 || true)"
     bin="${cmd%% *}"
     if [[ -z "$cmd" ]]; then
         error "No command in $GREETD_CONF"; fail=1

@@ -121,7 +121,7 @@ cmd_rescue() {
 _check_stale_entry() {
     local want have
     want="$(_build_entry | grep -oE 'root=UUID=[^ ]+|--set=root [^ ]+' | sort -u)"
-    have="$(grep -oE 'root=UUID=[^ ]+|--set=root [^ ]+' "$CUSTOM_CFG" | sort -u)"
+    have="$(grep -oE 'root=UUID=[^ ]+|--set=root [^ ]+' "$CUSTOM_CFG" | sort -u || true)"
     if [[ "$want" != "$have" ]]; then
         warn "The console entry points at another root/ESP than 'Arch Linux' — it would not boot."
         warn "Refresh it with: setup grub rescue"

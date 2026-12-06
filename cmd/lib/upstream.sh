@@ -622,8 +622,10 @@ cmd_deps() {
     # Same for the cached package below: it was built from the recorded pin.
     local stale=false
     _pin_is_stale && stale=true
-    expected="$(basename "$(cd "$pkgdir" && makepkg --packagelist 2>/dev/null | head -1)")"
-    have="$(pacman -Q illogical-impulse-quickshell-git 2>/dev/null | awk '{print $2}')"
+    # `|| true`: con pipefail, un pacman -Q de un paquete que no está (equipo recién instalado) cortaba el
+    # script en silencio.
+    expected="$(basename "$(cd "$pkgdir" && makepkg --packagelist 2>/dev/null | head -1 || true)")"
+    have="$(pacman -Q illogical-impulse-quickshell-git 2>/dev/null | awk '{print $2}' || true)"
     if [[ $force == false && $stale == false && -n "$have" && "$expected" == *"-$have-"* ]]; then
         if _abi_ok; then
             echo "$pinned" >"$CACHE_DIR/$_PIN_FILE_REL"
