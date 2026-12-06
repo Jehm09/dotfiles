@@ -1,0 +1,70 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/bar/ClockWidgetPopup.qml b/dots/.config/quickshell/ii/modules/ii/bar/ClockWidgetPopup.qml
+index c23edb7b..bd4445de 100644
+--- a/dots/.config/quickshell/ii/modules/ii/bar/ClockWidgetPopup.qml
++++ b/dots/.config/quickshell/ii/modules/ii/bar/ClockWidgetPopup.qml
+@@ -10,6 +10,11 @@ StyledPopup {
+     property string formattedTime: DateTime.time
+     property string formattedUptime: DateTime.uptime
+     property string todosSection: getUpcomingTodos()
++    // Se recalcula con el reloj (cada minuto) y cuando cambian los eventos.
++    property var upcomingEvents: {
++        DateTime.time;
++        return CalendarEvents.upcoming(5, 7);
++    }
+ 
+     function getUpcomingTodos() {
+         const unfinishedTodos = Todo.list.filter(function (item) {
+@@ -48,6 +53,53 @@ StyledPopup {
+             value: root.formattedUptime
+         }
+ 
++        // Próximos eventos de las cuentas conectadas (Settings → Calendar)
++        Column {
++            visible: CalendarEvents.accounts.length > 0
++            spacing: 2
++            Layout.fillWidth: true
++
++            StyledPopupValueRow {
++                icon: "event"
++                label: Translation.tr("Upcoming:")
++                value: ""
++            }
++
++            StyledText {
++                visible: root.upcomingEvents.length === 0
++                color: Appearance.colors.colOnSurfaceVariant
++                text: "  " + Translation.tr("No events in the next 7 days")
++            }
++
++            Repeater {
++                model: root.upcomingEvents
++                delegate: RowLayout {
++                    id: eventRow
++                    required property var modelData
++                    readonly property date start: CalendarEvents.startOf(modelData)
++                    spacing: 6
++                    Rectangle {
++                        Layout.leftMargin: 6
++                        implicitWidth: 8
++                        implicitHeight: 8
++                        radius: 4
++                        color: CalendarEvents.colorOf(eventRow.modelData)
++                    }
++                    StyledText {
++                        color: Appearance.colors.colOnSurfaceVariant
++                        text: eventRow.modelData.allDay ? CalendarEvents.dayLabel(eventRow.start)
++                            : `${CalendarEvents.dayLabel(eventRow.start)} ${CalendarEvents.formatTime(eventRow.start)}`
++                    }
++                    StyledText {
++                        Layout.maximumWidth: 260
++                        elide: Text.ElideRight
++                        color: Appearance.colors.colOnSurface
++                        text: CalendarEvents.titleOf(eventRow.modelData)
++                    }
++                }
++            }
++        }
++
+         // Tasks
+         Column {
+             spacing: 0

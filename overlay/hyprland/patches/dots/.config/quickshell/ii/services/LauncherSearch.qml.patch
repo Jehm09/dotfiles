@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/services/LauncherSearch.qml b/dots/.config/quickshell/ii/services/LauncherSearch.qml
-index 25701fb6..cccc644e 100644
+index 25701fb6..8c8390d5 100644
 --- a/dots/.config/quickshell/ii/services/LauncherSearch.qml
 +++ b/dots/.config/quickshell/ii/services/LauncherSearch.qml
 @@ -33,7 +33,7 @@ Singleton {
@@ -11,7 +11,7 @@ index 25701fb6..cccc644e 100644
      // Uses FolderListModel to auto-reload when scripts are added/removed
      property var userActionScripts: {
          const actions = [];
-@@ -53,6 +53,78 @@ Singleton {
+@@ -53,6 +53,82 @@ Singleton {
          return actions;
      }
  
@@ -85,12 +85,16 @@ index 25701fb6..cccc644e 100644
 +        function apply(args: string): void {
 +            root.applyThemeCommand(args);
 +        }
++
++        function toggleLightDark(): void {
++            MaterialThemeLoader.toggleLightDark();
++        }
 +    }
 +
      FolderListModel {
          id: userActionsFolder
          folder: Qt.resolvedUrl(Directories.userActions)
-@@ -74,12 +146,6 @@ Singleton {
+@@ -74,12 +150,6 @@ Singleton {
                  Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", "dark", "--noswitch"]);
              }
          },
@@ -103,7 +107,7 @@ index 25701fb6..cccc644e 100644
          {
              action: "light",
              execute: () => {
-@@ -100,6 +166,12 @@ Singleton {
+@@ -100,6 +170,12 @@ Singleton {
                  Cliphist.superpaste(count, isImage);
              }
          },
@@ -116,7 +120,7 @@ index 25701fb6..cccc644e 100644
          {
              action: "todo",
              execute: args => {
-@@ -187,23 +259,28 @@ Singleton {
+@@ -187,23 +263,28 @@ Singleton {
                      verb: "",
                      type: type,
                      execute: () => {
@@ -155,7 +159,7 @@ index 25701fb6..cccc644e 100644
                      blurImage: shouldBlurImage
                  });
              }).filter(Boolean);
-@@ -228,17 +305,6 @@ Singleton {
+@@ -228,17 +309,6 @@ Singleton {
  
          ////////////////// Init ///////////////////
          nonAppResultsTimer.restart();
@@ -173,7 +177,7 @@ index 25701fb6..cccc644e 100644
          const appResultObjects = AppSearch.fuzzyQuery(StringUtils.cleanPrefix(root.query, Config.options.search.prefix.app)).map(entry => {
              return resultComp.createObject(null, {
                  type: Translation.tr("App"),
-@@ -356,6 +422,21 @@ Singleton {
+@@ -356,6 +426,21 @@ Singleton {
          return result;
      }
  

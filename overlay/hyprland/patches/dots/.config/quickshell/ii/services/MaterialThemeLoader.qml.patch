@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml b/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml
-index 6012566d..6641db28 100644
+index 6012566d..8a4852e2 100644
 --- a/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml
 +++ b/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml
 @@ -16,6 +16,15 @@ Singleton {
@@ -53,3 +53,16 @@ index 6012566d..6641db28 100644
      }
  
      function resetFilePathNextTime() {
+@@ -87,11 +121,5 @@ Singleton {
+         }
+     }
+ 
+-    IpcHandler {
+-        target: "theme"
+-
+-        function toggleLightDark(): void {
+-            root.toggleLightDark();
+-        }
+-    }
++    // IPC "theme" (toggleLightDark y apply) vive en LauncherSearch: dos handlers con el mismo target chocan.
+ }

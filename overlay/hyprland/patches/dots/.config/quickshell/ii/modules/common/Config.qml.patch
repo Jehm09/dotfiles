@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/common/Config.qml b/dots/.config/quickshell/ii/modules/common/Config.qml
-index 5fcd1bbd..68e42b08 100644
+index 5fcd1bbd..758898cc 100644
 --- a/dots/.config/quickshell/ii/modules/common/Config.qml
 +++ b/dots/.config/quickshell/ii/modules/common/Config.qml
 @@ -78,34 +78,11 @@ Singleton {
@@ -101,7 +101,7 @@ index 5fcd1bbd..68e42b08 100644
                  }
                  property list<string> screenList: [] // List of names, like "eDP-1", find out with 'hyprctl monitors' command
                  property JsonObject utilButtons: JsonObject {
-@@ -294,6 +292,11 @@ Singleton {
+@@ -294,6 +292,17 @@ Singleton {
  
              property JsonObject calendar: JsonObject {
                  property string locale: "en-GB"
@@ -110,10 +110,16 @@ index 5fcd1bbd..68e42b08 100644
 +                    property string apiUrl: "" // Vacío = https://www.festivos.com.co/api/v1/festivos
 +                    property int fetchIntervalDays: 1
 +                }
++                // Eventos de Google/Microsoft (Settings → Calendar); cuentas y tokens fuera de config.json.
++                property JsonObject events: JsonObject {
++                    property int syncMinutes: 10
++                    property bool notify: true
++                    property int notifyMinutes: 10
++                }
              }
  
              property JsonObject cheatsheet: JsonObject {
-@@ -301,7 +304,7 @@ Singleton {
+@@ -301,7 +310,7 @@ Singleton {
                  // 0: 󰖳  | 1: 󰌽 | 2: 󰘳 | 3:  | 4: 󰨡
                  // 5:  | 6:  | 7: 󰣇 | 8:  | 9: 
                  // 10:  | 11:  | 12:  | 13:  | 14: 󱄛
@@ -122,7 +128,7 @@ index 5fcd1bbd..68e42b08 100644
                  property bool useMacSymbol: false
                  property bool splitButtons: false
                  property bool useMouseSymbol: false
-@@ -334,6 +337,19 @@ Singleton {
+@@ -334,6 +343,19 @@ Singleton {
                  property list<string> ignoredAppRegexes: []
              }
  
@@ -142,7 +148,7 @@ index 5fcd1bbd..68e42b08 100644
              property JsonObject interactions: JsonObject {
                  property JsonObject scrolling: JsonObject {
                      property bool fasterTouchpadScroll: false // Enable faster scrolling with touchpad
-@@ -347,7 +363,7 @@ Singleton {
+@@ -347,7 +369,7 @@ Singleton {
              }
  
              property JsonObject language: JsonObject {
@@ -151,7 +157,7 @@ index 5fcd1bbd..68e42b08 100644
                  property JsonObject translator: JsonObject {
                      property string engine: "auto" // Run `trans -list-engines` for available engines. auto should use google
                      property string targetLanguage: "auto" // Run `trans -list-all` for available languages
-@@ -459,6 +475,8 @@ Singleton {
+@@ -459,6 +481,8 @@ Singleton {
              property JsonObject resources: JsonObject {
                  property int updateInterval: 3000
                  property int historyLength: 60
@@ -160,7 +166,7 @@ index 5fcd1bbd..68e42b08 100644
              }
  
              property JsonObject tray: JsonObject {
-@@ -478,7 +496,7 @@ Singleton {
+@@ -478,7 +502,7 @@ Singleton {
                  property int nonAppResultDelay: 30 // This prevents lagging when typing
                  property string engineBaseUrl: "https://www.google.com/search?q="
                  property list<string> excludedSites: ["quora.com", "facebook.com"]
@@ -169,7 +175,7 @@ index 5fcd1bbd..68e42b08 100644
                  property JsonObject prefix: JsonObject {
                      property bool showDefaultActionsWithoutPrefix: true
                      property string action: "/"
-@@ -497,21 +515,6 @@ Singleton {
+@@ -497,21 +521,6 @@ Singleton {
  
              property JsonObject sidebar: JsonObject {
                  property bool keepRightSidebarLoaded: true
@@ -191,7 +197,7 @@ index 5fcd1bbd..68e42b08 100644
                  property JsonObject cornerOpen: JsonObject {
                      property bool enable: true
                      property bool bottom: false
-@@ -549,6 +552,8 @@ Singleton {
+@@ -549,6 +558,8 @@ Singleton {
  
              property JsonObject screenRecord: JsonObject {
                  property string savePath: Directories.videos.replace("file://","") // strip "file://"
@@ -200,7 +206,7 @@ index 5fcd1bbd..68e42b08 100644
              }
  
              property JsonObject screenSnip: JsonObject {
-@@ -607,27 +612,6 @@ Singleton {
+@@ -607,27 +618,6 @@ Singleton {
                      property list<string> linkKeywords: ["hentai", "porn", "sukebei", "hitomi.la", "rule34", "gelbooru", "fanbox", "dlsite"]
                  }
              }

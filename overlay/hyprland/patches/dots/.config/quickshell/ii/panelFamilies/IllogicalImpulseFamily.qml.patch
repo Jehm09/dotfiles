@@ -1,8 +1,16 @@
 diff --git a/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml b/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml
-index 61a901fa..0b27842a 100644
+index 61a901fa..d52b5ac9 100644
 --- a/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml
 +++ b/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml
-@@ -15,10 +15,9 @@ import qs.modules.ii.overview
+@@ -4,6 +4,7 @@ import Quickshell
+ import qs.modules.common
+ import qs.modules.ii.background
+ import qs.modules.ii.bar
++import qs.modules.ii.calendarEvents
+ import qs.modules.ii.cheatsheet
+ import qs.modules.ii.dock
+ import qs.modules.ii.lock
+@@ -15,10 +16,9 @@ import qs.modules.ii.overview
  import qs.modules.ii.polkit
  import qs.modules.ii.regionSelector
  import qs.modules.ii.screenCorners
@@ -14,7 +22,15 @@ index 61a901fa..0b27842a 100644
  import qs.modules.ii.overlay
  import qs.modules.ii.verticalBar
  import qs.modules.ii.wallpaperSelector
-@@ -38,10 +37,9 @@ Scope {
+@@ -26,6 +26,7 @@ import qs.modules.ii.wallpaperSelector
+ Scope {
+     PanelLoader { extraCondition: !Config.options.bar.vertical; component: Bar {} }
+     PanelLoader { component: Background {} }
++    PanelLoader { component: CalendarNotifier {} }
+     PanelLoader { component: Cheatsheet {} }
+     PanelLoader { extraCondition: Config.options.dock.enable; component: Dock {} }
+     PanelLoader { component: Lock {} }
+@@ -38,10 +39,9 @@ Scope {
      PanelLoader { component: Polkit {} }
      PanelLoader { component: RegionSelector {} }
      PanelLoader { component: ScreenCorners {} }

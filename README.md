@@ -226,6 +226,14 @@ recovery steps are in [docs/secure-boot.md](docs/secure-boot.md). In short:
   GRUB or the kernel are left unsigned, and Settings → Update shows them;
 - `setup grub status` and `setup update check` list what is signed.
 
+## Calendar accounts
+
+The shell shows the events of the calendars configured in Evolution (Google
+accounts, calendar only), read-only. They appear in the sidebar
+calendar, in the bar clock popup and in a calendar window of the shell's own,
+with a notification before each event. Evolution handles the sign-in, so no
+developer credentials are needed. Details in [docs/calendar.md](docs/calendar.md).
+
 ## Command reference
 
 ```

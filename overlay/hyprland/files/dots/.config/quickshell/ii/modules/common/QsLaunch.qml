@@ -20,4 +20,9 @@ Singleton {
         const pageEnv = page ? [`QS_SETTINGS_PAGE=${page}`] : [];
         Quickshell.execDetached([...root.cleanEnv, ...pageEnv, "qs", "-p", Quickshell.shellPath("settings.qml")]);
     }
+
+    // Ventana de calendario (una sola instancia); day = "YYYY-MM-DD" opcional para abrir en ese día.
+    function openCalendar(day) {
+        Quickshell.execDetached([...root.cleanEnv, "bash", Quickshell.shellPath("scripts/calendar/open.sh"), Quickshell.shellPath("calendar.qml"), day ?? ""]);
+    }
 }

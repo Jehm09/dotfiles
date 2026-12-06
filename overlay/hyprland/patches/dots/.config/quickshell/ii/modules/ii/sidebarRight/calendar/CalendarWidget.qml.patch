@@ -1,8 +1,13 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/CalendarWidget.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/CalendarWidget.qml
-index 002a9e31..187f5a18 100644
+index 002a9e31..bb28b1cf 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/CalendarWidget.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/CalendarWidget.qml
-@@ -9,8 +9,15 @@ Item {
+@@ -1,3 +1,4 @@
++import qs
+ import qs.services
+ import qs.modules.common
+ import qs.modules.common.widgets
+@@ -9,8 +10,15 @@ Item {
      // Layout.topMargin: 10
      anchors.topMargin: 10
      property int monthShift: 0
@@ -19,7 +24,31 @@ index 002a9e31..187f5a18 100644
      width: calendarColumn.width
      implicitHeight: calendarColumn.height + 10 * 2
  
-@@ -114,6 +121,7 @@ Item {
+@@ -57,6 +65,23 @@ Item {
+                 Layout.fillWidth: true
+                 Layout.fillHeight: false
+             }
++            // Ventana de calendario con los eventos en detalle.
++            CalendarHeaderButton {
++                forceCircle: true
++                downAction: () => {
++                    GlobalStates.sidebarRightOpen = false;
++                    QsLaunch.openCalendar("");
++                }
++                contentItem: MaterialSymbol {
++                    text: "open_in_new"
++                    iconSize: Appearance.font.pixelSize.large
++                    horizontalAlignment: Text.AlignHCenter
++                    color: Appearance.colors.colOnLayer1
++                }
++                StyledToolTip {
++                    text: Translation.tr("Open calendar")
++                }
++            }
+             CalendarHeaderButton {
+                 forceCircle: true
+                 downAction: () => {
+@@ -114,6 +139,7 @@ Item {
                      delegate: CalendarDayButton {
                          day: calendarLayout[modelData][index].day
                          isToday: calendarLayout[modelData][index].today
