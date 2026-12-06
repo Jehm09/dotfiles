@@ -80,6 +80,47 @@ def key_values(text):
     return data
 
 
+def band_of(freq_mhz):
+    try:
+        f = float(str(freq_mhz).split()[0])
+    except (ValueError, IndexError):
+        return ""
+    return "2.4 GHz" if f < 3000 else "5 GHz" if f < 5925 else "6 GHz"
+
+
+def signal_word(dbm=None, percent=None):
+    """Calidad en palabras: por dBm si se conoce (lo que usan los routers), si no por el % de NetworkManager."""
+    if dbm is None:
+        dbm = (percent or 0) / 2 - 100  # el % de NetworkManager es 2 × (dBm + 100)
+    return "excellent" if dbm >= -55 else "good" if dbm >= -67 else "fair" if dbm >= -75 else "weak"
+
+
+def iw_link(device):
+    """dBm, frecuencia, ancho y velocidad real del enlace (nmcli solo da un % y la tasa anunciada)."""
+    try:
+        text = run("iw", "dev", device, "link", timeout=5)
+    except (RuntimeError, FileNotFoundError):
+        return {}
+    info = {}
+    if m := re.search(r"signal:\s*(-?\d+)\s*dBm", text):
+        info["dbm"] = int(m.group(1))
+    if m := re.search(r"freq:\s*([\d.]+)", text):
+        info["freqMhz"] = float(m.group(1))
+    # La tasa de cada sentido cambia a cada rato: se muestra la mayor de las dos.
+    rates = re.findall(r"[rt]x bitrate:\s*([\d.]+)\s*MBit/s(.*)", text)
+    if rates:
+        speed, extra = max(rates, key=lambda r: float(r[0]))
+        # Sin tráfico el enlace baja a la tasa mínima (6 Mb/s): no es la velocidad real de la conexión.
+        info["linkSpeed"] = f"{float(speed):.0f} Mb/s" if float(speed) > 6 else ""
+        info["idle"] = float(speed) <= 6
+        flags = " ".join(r[1] for r in rates)
+        if w := re.search(r"(\d+)MHz", flags):
+            info["width"] = f"{w.group(1)} MHz"
+        info["standard"] = ("Wi-Fi 7" if "EHT" in flags else "Wi-Fi 6" if "HE-" in flags
+                            else "Wi-Fi 5" if "VHT" in flags else "Wi-Fi 4" if "MCS" in flags else "")
+    return info
+
+
 def device_details(device, dev_type):
     info = key_values(run("nmcli", "-t", "-f", "GENERAL.HWADDR,GENERAL.MTU,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,IP6.ADDRESS",
                           "device", "show", device))
@@ -104,8 +145,13 @@ def device_details(device, dev_type):
             f = terse(line)
             if f[0] == "*":
                 details.update(ssid=f[1], signal=int(f[2] or 0), rate=f[3], security=f[4] or "—",
-                               channel=f[5], frequency=f[6])
+                               channel=f[5], frequency=f[6], band=band_of(f[6]))
                 break
+        link = iw_link(device)
+        details.update({k: v for k, v in link.items() if k != "freqMhz"})
+        if "freqMhz" in link:
+            details["band"] = band_of(link["freqMhz"])
+        details["quality"] = signal_word(link.get("dbm"), details.get("signal"))
     return details
 
 
@@ -165,9 +211,9 @@ def cmd_scan(args):
             ssid = run("nmcli", "-g", "802-11-wireless.ssid", "connection", "show", uuid).strip()
             saved.setdefault(ssid, uuid)
     networks = {}
-    for line in run("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list",
+    for line in run("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,FREQ", "device", "wifi", "list",
                     "--rescan", "no").splitlines():
-        in_use, ssid, signal, security = terse(line)
+        in_use, ssid, signal, security, freq = terse(line)
         if not ssid:
             continue
         signal = int(signal or 0)
@@ -175,7 +221,8 @@ def cmd_scan(args):
         if old and old["signal"] >= signal and not in_use.strip():
             continue
         networks[ssid] = {
-            "ssid": ssid, "signal": signal, "icon": signal_icon(signal),
+            "ssid": ssid, "signal": signal, "icon": signal_icon(signal), "quality": signal_word(percent=signal),
+            "band": band_of(freq),
             "secure": bool(security.strip()) and security.strip() != "--", "security": security.strip(),
             "active": in_use.strip() == "*" or bool(old and old["active"]), "saved": saved.get(ssid, ""),
         }

@@ -92,6 +92,12 @@ ContentPage {
                   loopback: "Loopback" })[type] ?? type;
     }
 
+    // Calidad de señal en palabras (la calcula nm.py por dBm, como los routers).
+    function qualityLabel(quality) {
+        return ({ excellent: Translation.tr("Excellent"), good: Translation.tr("Good"), fair: Translation.tr("Fair"),
+                  weak: Translation.tr("Weak") })[quality] ?? "";
+    }
+
     function lastUsed(seconds) {
         if (!seconds) return Translation.tr("never used");
         const days = Math.floor((Date.now() / 1000 - seconds) / 86400);
@@ -277,7 +283,9 @@ ContentPage {
                                 elide: Text.ElideRight
                                 color: Appearance.colors.colSubtext
                                 text: activeCard.wifi
-                                    ? [`Wi-Fi · ${activeCard.info.signal ?? 0}%`, activeCard.info.rate, activeCard.info.security].filter(x => x).join(" · ")
+                                    ? [activeCard.info.standard || "Wi-Fi", activeCard.info.band,
+                                       Translation.tr("Signal %1").arg(page.qualityLabel(activeCard.info.quality).toLowerCase()),
+                                       activeCard.info.security].filter(x => x).join(" · ")
                                     : ["Ethernet", activeCard.info.speed, activeCard.info.device].filter(x => x).join(" · ")
                             }
                         }
@@ -307,10 +315,26 @@ ContentPage {
                         DetailRow { label: Translation.tr("IPv6"); value: activeCard.info.ipv6.join(", ") }
                         DetailRow { label: Translation.tr("MAC"); value: activeCard.info.mac }
                         DetailRow { label: Translation.tr("MTU"); value: activeCard.info.mtu }
+                        // Wi-Fi: intensidad (dBm: cuanto más cerca de 0, mejor), banda y velocidad del enlace.
                         DetailRow {
-                            visible: activeCard.wifi
-                            label: Translation.tr("Channel")
-                            value: activeCard.wifi ? `${activeCard.info.channel} · ${activeCard.info.frequency}` : ""
+                            label: Translation.tr("Signal")
+                            value: activeCard.wifi
+                                ? [page.qualityLabel(activeCard.info.quality),
+                                   activeCard.info.dbm !== undefined ? `${activeCard.info.dbm} dBm` : "",
+                                   `${activeCard.info.signal ?? 0}%`].filter(x => x).join(" · ")
+                                : ""
+                        }
+                        DetailRow {
+                            label: Translation.tr("Band")
+                            value: activeCard.wifi
+                                ? [activeCard.info.band, Translation.tr("channel %1").arg(activeCard.info.channel), activeCard.info.width ?? ""].filter(x => x).join(" · ")
+                                : ""
+                        }
+                        DetailRow {
+                            label: Translation.tr("Speed")
+                            value: activeCard.wifi
+                                ? (activeCard.info.linkSpeed || (activeCard.info.idle ? Translation.tr("Idle, rises while transferring") : ""))
+                                : (activeCard.info.speed ?? "")
                         }
                     }
                 }
@@ -725,7 +749,8 @@ ContentPage {
                         font.pixelSize: Appearance.font.pixelSize.smaller
                         color: netRow.net.active ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
                         text: [netRow.net.active ? Translation.tr("Connected") : netRow.saved ? Translation.tr("Saved") : "",
-                               netRow.net.secure ? netRow.net.security : Translation.tr("Open"), `${netRow.net.signal}%`].filter(x => x).join(" · ")
+                               netRow.net.band, Translation.tr("Signal %1").arg(page.qualityLabel(netRow.net.quality).toLowerCase()),
+                               netRow.net.secure ? netRow.net.security : Translation.tr("Open")].filter(x => x).join(" · ")
                     }
                 }
                 MaterialSymbol {

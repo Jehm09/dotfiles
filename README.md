@@ -231,14 +231,19 @@ manual steps noted here.
 `~/.config/autostart/` stays empty. **MEGAsync** adds itself on install: in
 MEGAsync, turn off *Preferences → Start automatically*, or delete
 `~/.config/autostart/megasync.desktop`. Leftovers of the old Plasma install
-(`plasma-desktop`, `plasma-workspace`, `powerdevil`, `xdg-desktop-portal-kde`,
-the Plasma applets…), `lutris` and `unified-remote-server` were removed on
-2026-12-05.
+(`plasma-desktop`, `powerdevil`, `plasma-nm`, the Plasma applets…), `lutris`
+and `unified-remote-server` were removed on 2026-12-05.
 
-Of KDE, only `plasma-integration` is kept. It is the Qt platform theme behind
-`QT_QPA_PLATFORMTHEME=kde`, and without it Qt apps and quickshell lose the
-palette and the icons. `plasma-apply-colorscheme` is replaced by
-`scripts/colors/kde/bin/plasma-apply-colorscheme`.
+Of KDE, two packages are kept:
+- `plasma-integration`, the Qt platform theme behind `QT_QPA_PLATFORMTHEME=kde`.
+  Without it, Qt apps and quickshell lose the palette and the icons.
+- `xdg-desktop-portal-kde`, the Dolphin-like "Open/Save file" dialog.
+
+`xdg-desktop-portal-kde` pulls `plasma-workspace` (and `kwin`) back in as
+dependencies. That only costs disk: nothing of Plasma starts outside a Plasma
+session, and the portal starts through D-Bus when an app asks for a file. The
+shell does not use `plasma-workspace`: `plasma-apply-colorscheme` is replaced
+by `scripts/colors/kde/bin/plasma-apply-colorscheme`.
 
 ## Secure Boot
 

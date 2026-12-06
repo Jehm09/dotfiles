@@ -63,6 +63,8 @@ _unsigned=()
 _started=""
 _log=""
 _step=""
+# Pasos que va a recorrer esta corrida, en orden: Settings → Update los muestra como una lista de pasos.
+_steps=()
 
 # ------------------------------------------------------------------
 # Readers
@@ -143,7 +145,8 @@ _state() {   # _state <state> <message>
         --argjson reboot "$reboot" --argjson pacnew "$pacnew" \
         --argjson aurFailed "$(printf '%s\n' "${_aur_failed[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
         --argjson unsigned "$(printf '%s\n' "${_unsigned[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
-        '{state: $state, step: $step, message: $message, started: $started, finished: $finished,
+        --argjson steps "$(printf '%s\n' "${_steps[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
+        '{state: $state, step: $step, steps: $steps, message: $message, started: $started, finished: $finished,
           log: $log, then: $then, unattended: $unattended, changed: $changed, powerAt: $powerAt,
           rebootReasons: $reboot, pacnew: $pacnew, aurFailed: $aurFailed, unsignedBootFiles: $unsigned}' >"$STATE_FILE.tmp"
     mv "$STATE_FILE.tmp" "$STATE_FILE"
@@ -316,6 +319,12 @@ cmd_run() {
     trap _fail_unexpected ERR
     # The password file never outlives the run, even if it stops before reading it.
     trap 'sudo_stop_keepalive; rm -f -- "${_pass_file:-/nonexistent}"; [[ -z "$_askpass_dir" ]] || rm -rf -- "$_askpass_dir"' EXIT
+
+    _steps=("Preflight")
+    [[ -n "$(_helper)" ]] && _steps+=("Arch news")
+    _steps+=("Upgrade repo packages")
+    [[ -n "$(_upgrade_command aur)" ]] && _steps+=("Upgrade AUR packages")
+    _steps+=("Check quickshell" "Check Secure Boot")
 
     _phase "Preflight"
     rm -f -- "$POWER_CANCEL_FILE"   # left over from an earlier run

@@ -1,0 +1,15 @@
+diff --git a/dots/.config/quickshell/ii/services/Audio.qml b/dots/.config/quickshell/ii/services/Audio.qml
+index 68ebc3ae..2b23c454 100644
+--- a/dots/.config/quickshell/ii/services/Audio.qml
++++ b/dots/.config/quickshell/ii/services/Audio.qml
+@@ -32,7 +32,9 @@ Singleton {
+     }
+     function appNodes(isSink) {
+         return Pipewire.nodes.values.filter((node) => { // Should be list<PwNode> but it breaks ScriptModel
+-            return root.correctType(node, isSink) && node.isStream
++            // Los medidores de nivel del propio shell (PwNodePeakMonitor, nodo "quickshell") no son apps.
++            // Por node.name y no por properties: leer properties acá armaba un bucle con PwObjectTracker.
++            return root.correctType(node, isSink) && node.isStream && node.name !== "quickshell"
+         })
+     }
+     function devices(isSink) {

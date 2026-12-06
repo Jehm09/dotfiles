@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/settings.qml b/dots/.config/quickshell/ii/settings.qml
-index 65c64c16..28630032 100644
+index 65c64c16..f2e56e44 100644
 --- a/dots/.config/quickshell/ii/settings.qml
 +++ b/dots/.config/quickshell/ii/settings.qml
 @@ -28,6 +28,31 @@ ApplicationWindow {
@@ -34,7 +34,7 @@ index 65c64c16..28630032 100644
          {
              name: Translation.tr("General"),
              icon: "browse",
-@@ -54,11 +79,21 @@ ApplicationWindow {
+@@ -54,18 +79,34 @@ ApplicationWindow {
              icon: "settings",
              component: "modules/settings/ServicesConfig.qml"
          },
@@ -56,18 +56,21 @@ index 65c64c16..28630032 100644
          {
              name: Translation.tr("About"),
              icon: "info",
-@@ -72,6 +107,10 @@ ApplicationWindow {
-     title: "illogical-impulse Settings"
- 
-     Component.onCompleted: {
-+        // QsLaunch.openSettings(page) abre directo en una página (p. ej. desde la barra).
+             component: "modules/settings/About.qml"
+         }
+     ]
+-    property int currentPage: 0
++    // QsLaunch.openSettings(page) abre directo en una página (p. ej. Details del sidebar). Se resuelve al
++    // crear la ventana: así el Loader carga esa página de entrada, sin mostrar antes la primera.
++    property int currentPage: {
 +        const startPage = Quickshell.env("QS_SETTINGS_PAGE");
-+        const startIndex = startPage ? root.pages.findIndex(p => p.component.endsWith(`/${startPage}.qml`)) : -1;
-+        if (startIndex >= 0) root.currentPage = startIndex;
-         MaterialThemeLoader.reapplyTheme()
-         Config.readWriteDelay = 0 // Settings app always only sets one var at a time so delay isn't needed
-     }
-@@ -182,10 +221,10 @@ ApplicationWindow {
++        const startIndex = startPage ? pages.findIndex(p => p.component.endsWith(`/${startPage}.qml`)) : -1;
++        return Math.max(0, startIndex);
++    }
+ 
+     visible: true
+     onClosing: Qt.quit()
+@@ -182,10 +223,10 @@ ApplicationWindow {
                          buttonText: justCopied ? Translation.tr("Path copied") : Translation.tr("Config file")
                          expanded: navRail.expanded
                          downAction: () => {
@@ -80,7 +83,7 @@ index 65c64c16..28630032 100644
                              fab.justCopied = true;
                              revertTextTimer.restart()
                          }
-@@ -203,27 +242,51 @@ ApplicationWindow {
+@@ -203,27 +244,51 @@ ApplicationWindow {
                          }
                      }
  
@@ -150,3 +153,12 @@ index 65c64c16..28630032 100644
                      }
                  }
              }
+@@ -240,7 +305,7 @@ ApplicationWindow {
+ 
+                     active: Config.ready
+                     Component.onCompleted: {
+-                        source = root.pages[0].component
++                        source = root.pages[root.currentPage].component
+                     }
+ 
+                     Connections {
