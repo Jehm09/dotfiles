@@ -69,6 +69,9 @@ _step_label() { printf '%-10s %s' "$1" "${STEP_DESC[$1]}"; }
 _installed_helpers() {
     local h
     for h in paru yay; do command -v "$h" &>/dev/null && echo "$h"; done
+    # Sin esto, si falta el último (yay) el && deja la función en 1 y set -e corta el script en silencio
+    # (pasaba en un equipo recién instalado, sin ningún helper).
+    return 0
 }
 
 for _s in "${STEPS[@]}"; do declare "_do_${_s}=true"; done
