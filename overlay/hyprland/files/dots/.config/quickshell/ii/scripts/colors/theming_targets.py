@@ -21,6 +21,7 @@ MATUGEN_NAMES = {
     "fuzzel": ("Fuzzel launcher", "search"),
     "gtk3": ("GTK 3 apps", "web_asset"),
     "gtk4": ("GTK 4 apps", "web_asset"),
+    "zed": ("Zed editor", "code"),
     "kde_colors": None,
     "wallpaper": None,
 }

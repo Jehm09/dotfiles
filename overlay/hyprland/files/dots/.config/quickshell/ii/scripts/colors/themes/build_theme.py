@@ -107,6 +107,11 @@ def matugen_json(dark, light, mode, image=""):
     current = td if mode == "dark" else tl
     colors = {k: {"dark": {"color": td[k]}, "light": {"color": tl[k]}, "default": {"color": current[k]}}
               for k in td}
+    # Los custom_colors de matugen/config.toml (rojo, verde…; los usa la plantilla de Zed): con un tema fijo
+    # salen de sus colores ANSI (term1..6), así Catppuccin conserva su propio rojo, verde, etc.
+    for i, hue in enumerate(("red", "green", "yellow", "blue", "magenta", "cyan"), start=1):
+        colors[hue] = {"dark": {"color": dark["term"][i]}, "light": {"color": light["term"][i]},
+                       "default": {"color": (dark if mode == "dark" else light)["term"][i]}}
     # image: lo usan las plantillas wallpaper.txt y kde/color.txt; sin él matugen corta con ResolveError.
     return {"colors": colors, "mode": mode, "is_dark_mode": mode == "dark", "image": image}
 

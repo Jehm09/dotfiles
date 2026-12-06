@@ -1,0 +1,29 @@
+diff --git a/dots/.config/matugen/config.toml b/dots/.config/matugen/config.toml
+index 4c4449a3..badb5ae1 100644
+--- a/dots/.config/matugen/config.toml
++++ b/dots/.config/matugen/config.toml
+@@ -1,6 +1,16 @@
+ [config]
+ version_check = false
+ 
++# Colores con significado (error, git, sintaxis, ANSI) armonizados con el fondo; los usa la plantilla de Zed.
++# Con un tema fijo (matugen json) los pone themes/build_theme.py desde los colores ANSI del tema.
++[config.custom_colors]
++red = "#e5484d"
++green = "#3fb950"
++yellow = "#d4a72c"
++blue = "#3b82f6"
++magenta = "#c678dd"
++cyan = "#22b8cf"
++
+ [templates.m3colors]
+ input_path = '~/.config/matugen/templates/colors.json'
+ output_path = '~/.local/state/quickshell/user/generated/colors.json'
+@@ -32,3 +42,7 @@ output_path = '~/.local/state/quickshell/user/generated/color.txt'
+ [templates.wallpaper]
+ input_path = '~/.config/matugen/templates/wallpaper.txt'
+ output_path = '~/.local/state/quickshell/user/generated/wallpaper/path.txt'
++
++[templates.zed]
++input_path = '~/.config/matugen/templates/zed/material-you.json'
++output_path = '~/.config/zed/themes/material-you.json'
