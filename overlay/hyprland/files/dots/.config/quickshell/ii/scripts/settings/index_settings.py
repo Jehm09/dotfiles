@@ -22,6 +22,8 @@ TR = re.compile(r'Translation\.tr\("((?:[^"\\]|\\.)*)"\)')
 STRING = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|`(?:[^`\\]|\\.)*`')
 COMPONENT_START = re.compile(r"\b([A-Z]\w*)\s*\{")
 MATERIAL_ICON = re.compile(r"^[a-z0-9_]+$")
+# Páginas que muestran otro archivo dentro (p. ej. la pestaña Bluetooth de Network): se indexa como parte de ella.
+INCLUDES = {"NetworkConfig": ["BluetoothSettings"]}
 
 
 def pages():
@@ -51,7 +53,9 @@ def index_page(path, page, page_name, page_icon):
             if prop:
                 name = prop.group(1)
                 # En un texto condicional (estado ? "Cargando…" : "Ajuste") el último es el normal.
-                if name == LABELLED.get(top["type"]) and (found := TR.findall(line)):
+                # Texto traducible o literal (p. ej. title: "Wi-Fi").
+                found = TR.findall(line) or re.findall(r':\s*"([^"]+)"\s*$', line)
+                if name == LABELLED.get(top["type"]) and found:
                     top["label"] = found[-1]
                     if top["type"] == "ContentSection":
                         section, subsection = top["label"], ""
@@ -95,6 +99,8 @@ def main():
             entries.append({"page": page, "pageName": page_name, "pageIcon": page_icon, "section": "",
                             "subsection": "", "label": page_name, "kind": "page", "icon": page_icon})
             entries += index_page(path, page, page_name, page_icon)
+            for extra in INCLUDES.get(page, []):
+                entries += index_page(os.path.join(SETTINGS_DIR, f"{extra}.qml"), page, page_name, page_icon)
     json.dump({"entries": entries}, sys.stdout)
 
 

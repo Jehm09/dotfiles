@@ -10,11 +10,12 @@ import qs.modules.common.functions
 import QtQuick.Controls
 
 /**
- * Red: lo que hacía la configuración de red de KDE (plasma-nm), sin KDE. Conexión actual con sus
- * detalles; Wi-Fi (redes al alcance, conectar, red oculta, redes guardadas); Ethernet; VPN y
- * Tailscale. Cada conexión guardada se despliega para editar: conectar solo, contraseña, IP/DNS y
- * avanzado (IPv6, MTU, MAC privada, medida). Todo va por scripts/network/nm.py (nmcli).
- * Se abre también desde "Details" del diálogo Wi-Fi del sidebar.
+ * Red: dos pestañas, Internet y Bluetooth (BluetoothSettings.qml).
+ * Internet es lo que hacía la configuración de red de KDE (plasma-nm), sin KDE: conexión actual con sus
+ * detalles; Wi-Fi (redes al alcance, conectar, red oculta, redes guardadas); Ethernet; VPN y Tailscale.
+ * "Settings" de una conexión activa abre su edición: conectar solo, contraseña, IP/DNS y avanzado (IPv6,
+ * MTU, MAC privada, medida). Todo va por scripts/network/nm.py (nmcli).
+ * Se abre también desde "Details" de los diálogos Wi-Fi y Bluetooth del sidebar ("NetworkConfig#bluetooth").
  */
 ContentPage {
     id: page
@@ -34,8 +35,14 @@ ContentPage {
     property string confirmForget: ""
     property string busy: ""          // acción en curso, p. ej. "up:<uuid>"
     property string error: ""
+    property int tab: 0               // 0 = Internet, 1 = Bluetooth
+    readonly property bool internet: tab === 0
+    // Al hacer clic la barra rompe su enlace con tab: se sincroniza a mano (también al cambiar desde la búsqueda).
+    onTabChanged: if (tabBar.currentIndex !== tab) tabBar.currentIndex = tab
+    onInternetChanged: if (internet) page.refresh(false)
     // Solo el refresco pedido con el botón muestra el giro (el automático de cada 5 s no).
-    property bool manualRefresh: false
+    property bool wifiManualRefresh: false
+    property bool vpnManualRefresh: false
 
     readonly property var wiredConnections: data.connections.filter(c => !c.virtual && c.type === "ethernet")
     // Guardadas que no están al alcance ahora (las que sí, salen en la lista de redes con su botón).
@@ -43,8 +50,21 @@ ContentPage {
         && !page.networks.some(n => n.saved === c.uuid))
     readonly property var vpnConnections: data.connections.filter(c => ["vpn", "wireguard"].includes(c.type))
     readonly property var virtualConnections: data.connections.filter(c => c.virtual)
-    readonly property bool refreshing: listProc.running || scanProc.running
-    onRefreshingChanged: if (!refreshing) page.manualRefresh = false
+    readonly property bool wifiRefreshing: scanProc.running
+    readonly property bool vpnRefreshing: listProc.running
+    onWifiRefreshingChanged: if (!wifiRefreshing) page.wifiManualRefresh = false
+    onVpnRefreshingChanged: if (!vpnRefreshing) page.vpnManualRefresh = false
+
+    // Pestañas para SettingsContent: busca en qué pestaña está un ajuste (búsqueda, "Página#ajuste").
+    readonly property var tabContainers: [internetTab, bluetoothTab]
+    // "NetworkConfig#internet" / "#bluetooth" (Details de los diálogos del sidebar): abre esa pestaña.
+    function scrollToSection(name) {
+        const index = ["internet", "bluetooth"].indexOf(name.toLowerCase());
+        if (index < 0) return false;
+        page.tab = index;
+        page.contentY = 0;
+        return true;
+    }
 
     function refresh(rescan) {
         if (!listProc.running) listProc.running = true;
@@ -110,7 +130,7 @@ ContentPage {
 
     // Refleja cambios hechos desde fuera (sidebar, la app de Proton VPN, un cable) mientras está abierta.
     Timer {
-        running: true
+        running: page.internet
         repeat: true
         interval: 5000
         onTriggered: page.refresh(false)
@@ -186,392 +206,421 @@ ContentPage {
         }
     }
 
-    // --- Barra superior: error de la última acción y refrescar --------------------------------------------
-    RowLayout {
+    // --- Pestañas: Internet / Bluetooth ------------------------------------------------------------------
+    SecondaryTabBar {
+        id: tabBar
+        currentIndex: page.tab
+        onCurrentIndexChanged: page.tab = currentIndex
+        SecondaryTabButton {
+            buttonIcon: "language"
+            buttonText: Translation.tr("Internet")
+        }
+        SecondaryTabButton {
+            buttonIcon: "bluetooth"
+            buttonText: Translation.tr("Bluetooth")
+        }
+    }
+
+    BluetoothSettings {
+        id: bluetoothTab
+        visible: page.tab === 1
+    }
+
+    // --- Pestaña Internet ----------------------------------------------------------------------------------
+    ColumnLayout {
+        id: internetTab
+        visible: page.tab === 0
         Layout.fillWidth: true
-        spacing: 8
+        spacing: 30
+
         NoticeBox {
             visible: page.error !== ""
             Layout.fillWidth: true
             materialIcon: "error"
             text: page.error
         }
-        Item {
-            visible: page.error === ""
-            Layout.fillWidth: true
-        }
-        RippleButtonWithIcon {
-            id: refreshButton
-            Layout.alignment: Qt.AlignTop
-            materialIcon: "refresh"
-            mainText: refreshButton.iconRotating ? Translation.tr("Refreshing…") : Translation.tr("Refresh")
-            spinning: page.manualRefresh
-            onClicked: {
-                page.manualRefresh = true;
-                page.refresh(true);
-            }
-        }
-    }
 
-    // --- Conexión actual ---------------------------------------------------------------------------------
-    ContentSection {
-        icon: "network_check"
-        title: Translation.tr("Connected")
-
-        StyledText {
-            visible: page.loaded && page.data.active.length === 0
-            color: Appearance.colors.colSubtext
-            text: Translation.tr("Not connected")
-        }
-        MaterialLoadingIndicator {
-            visible: !page.loaded
-            Layout.alignment: Qt.AlignHCenter
-            implicitSize: 40
-        }
-
-        Repeater {
-            model: page.data.active
-            delegate: Rectangle {
-                id: activeCard
-                required property var modelData
-                readonly property var info: modelData
-                readonly property bool wifi: info.type === "wifi"
-                Layout.fillWidth: true
-                implicitHeight: activeColumn.implicitHeight + 28
-                radius: Appearance.rounding.normal
-                color: Appearance.colors.colLayer2
-
-                ColumnLayout {
-                    id: activeColumn
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: 14
-                    }
-                    spacing: 10
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 12
-                        Rectangle {
-                            implicitWidth: 44
-                            implicitHeight: 44
-                            radius: 22
-                            color: Appearance.colors.colPrimaryContainer
-                            MaterialSymbol {
-                                anchors.centerIn: parent
-                                text: activeCard.wifi ? "wifi" : "lan"
-                                fill: 1
-                                iconSize: Appearance.font.pixelSize.huge
-                                color: Appearance.colors.colOnPrimaryContainer
-                            }
-                        }
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 0
-                            StyledText {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                text: activeCard.wifi ? (activeCard.info.ssid || activeCard.info.connection) : activeCard.info.connection
-                                font.pixelSize: Appearance.font.pixelSize.large
-                                font.weight: Font.Medium
-                                color: Appearance.colors.colOnLayer2
-                            }
-                            StyledText {
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                color: Appearance.colors.colSubtext
-                                text: activeCard.wifi
-                                    ? [activeCard.info.standard || "Wi-Fi", activeCard.info.band,
-                                       Translation.tr("Signal %1").arg(page.qualityLabel(activeCard.info.quality).toLowerCase()),
-                                       activeCard.info.security].filter(x => x).join(" · ")
-                                    : ["Ethernet", activeCard.info.speed, activeCard.info.device].filter(x => x).join(" · ")
-                            }
-                        }
-                        RippleButtonWithIcon {
-                            materialIcon: "tune"
-                            mainText: Translation.tr("Settings")
-                            visible: activeCard.info.uuid !== ""
-                            onClicked: page.select(activeCard.info.uuid)
-                        }
-                        RippleButtonWithIcon {
-                            materialIcon: "link_off"
-                            mainText: Translation.tr("Disconnect")
-                            spinning: page.busy === `down:${activeCard.info.uuid}`
-                            enabled: page.busy === "" && activeCard.info.uuid !== ""
-                            onClicked: page.act(`down:${activeCard.info.uuid}`, ["down", activeCard.info.uuid])
-                        }
-                    }
-
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: 2
-                        columnSpacing: 24
-                        rowSpacing: 6
-                        DetailRow { label: Translation.tr("IPv4"); value: activeCard.info.ipv4.join(", ") }
-                        DetailRow { label: Translation.tr("Gateway"); value: activeCard.info.gateway }
-                        DetailRow { label: Translation.tr("DNS"); value: activeCard.info.dns.join(", ") }
-                        DetailRow { label: Translation.tr("IPv6"); value: activeCard.info.ipv6.join(", ") }
-                        DetailRow { label: Translation.tr("MAC"); value: activeCard.info.mac }
-                        DetailRow { label: Translation.tr("MTU"); value: activeCard.info.mtu }
-                        // Wi-Fi: intensidad (dBm: cuanto más cerca de 0, mejor), banda y velocidad del enlace.
-                        DetailRow {
-                            label: Translation.tr("Signal")
-                            value: activeCard.wifi
-                                ? [page.qualityLabel(activeCard.info.quality),
-                                   activeCard.info.dbm !== undefined ? `${activeCard.info.dbm} dBm` : "",
-                                   `${activeCard.info.signal ?? 0}%`].filter(x => x).join(" · ")
-                                : ""
-                        }
-                        DetailRow {
-                            label: Translation.tr("Band")
-                            value: activeCard.wifi
-                                ? [activeCard.info.band, Translation.tr("channel %1").arg(activeCard.info.channel), activeCard.info.width ?? ""].filter(x => x).join(" · ")
-                                : ""
-                        }
-                        DetailRow {
-                            label: Translation.tr("Speed")
-                            value: activeCard.wifi
-                                ? (activeCard.info.linkSpeed || (activeCard.info.idle ? Translation.tr("Idle, rises while transferring") : ""))
-                                : (activeCard.info.speed ?? "")
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // --- Wi-Fi ----------------------------------------------------------------------------------------------
-    ContentSection {
-        icon: "wifi"
-        title: "Wi-Fi"
-
-        ConfigSwitch {
-            buttonIcon: page.data.wifiEnabled ? "wifi" : "wifi_off"
-            text: Translation.tr("Wi-Fi")
-            checked: page.data.wifiEnabled
-            // Solo cuando lo cambia el usuario (no cuando llega el estado del refresco).
-            onCheckedChanged: {
-                if (checked === page.data.wifiEnabled) return;
-                Quickshell.execDetached(["nmcli", "radio", "wifi", checked ? "on" : "off"]);
-                refreshSoon.restart();
-            }
-            Timer {
-                id: refreshSoon
-                interval: 2500
-                onTriggered: page.refresh(true)
-            }
-        }
-
-        ContentSubsection {
-            visible: page.data.wifiEnabled
-            title: Translation.tr("Available networks")
+        // --- Conexión actual ---------------------------------------------------------------------------------
+        ContentSection {
+            icon: "network_check"
+            title: Translation.tr("Connected")
 
             StyledText {
-                visible: page.networks.length === 0
+                visible: page.loaded && page.data.active.length === 0
                 color: Appearance.colors.colSubtext
-                text: scanProc.running ? Translation.tr("Searching…") : Translation.tr("No networks found")
+                text: Translation.tr("Not connected")
             }
-            // Las de mejor señal primero; el resto detrás de "Show all" para no tapar Ethernet y VPN.
-            Repeater {
-                model: page.showAllNetworks ? page.networks : page.networks.slice(0, page.networksShown)
-                delegate: NetworkRow {}
-            }
-            RippleButtonWithIcon {
-                visible: page.networks.length > page.networksShown
-                materialIcon: page.showAllNetworks ? "expand_less" : "expand_more"
-                mainText: page.showAllNetworks ? Translation.tr("Show fewer") : Translation.tr("Show all (%1)").arg(page.networks.length)
-                onClicked: page.showAllNetworks = !page.showAllNetworks
+            MaterialLoadingIndicator {
+                visible: !page.loaded
+                Layout.alignment: Qt.AlignHCenter
+                implicitSize: 40
             }
 
-            // Red oculta: no aparece en la búsqueda, se escribe el nombre a mano.
-            RippleButtonWithIcon {
-                visible: !page.addingHidden
-                materialIcon: "add"
-                mainText: Translation.tr("Connect to a hidden network")
-                onClicked: page.addingHidden = true
-            }
-            Rectangle {
-                visible: page.addingHidden
-                Layout.fillWidth: true
-                implicitHeight: hiddenColumn.implicitHeight + 24
-                radius: Appearance.rounding.normal
-                color: Appearance.colors.colLayer2
-                ColumnLayout {
-                    id: hiddenColumn
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: 12
-                    }
-                    spacing: 8
-                    StyledText {
-                        text: Translation.tr("Hidden network")
-                        font.weight: Font.Medium
-                        color: Appearance.colors.colOnLayer2
-                    }
-                    MaterialTextField {
-                        id: hiddenSsid
-                        Layout.fillWidth: true
-                        placeholderText: Translation.tr("Network name (SSID)")
-                    }
-                    PasswordField {
-                        id: hiddenPassword
-                        Layout.fillWidth: true
-                        placeholder: Translation.tr("Password (empty if the network is open)")
-                    }
-                    RowLayout {
-                        Layout.alignment: Qt.AlignRight
-                        spacing: 8
-                        RippleButtonWithIcon {
-                            materialIcon: "close"
-                            mainText: Translation.tr("Cancel")
-                            onClicked: page.addingHidden = false
+            Repeater {
+                model: page.data.active
+                delegate: Rectangle {
+                    id: activeCard
+                    required property var modelData
+                    readonly property var info: modelData
+                    readonly property bool wifi: info.type === "wifi"
+                    Layout.fillWidth: true
+                    implicitHeight: activeColumn.implicitHeight + 28
+                    radius: Appearance.rounding.normal
+                    color: Appearance.colors.colLayer2
+
+                    ColumnLayout {
+                        id: activeColumn
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            top: parent.top
+                            margins: 14
                         }
-                        RippleButtonWithIcon {
-                            materialIcon: "link"
-                            mainText: Translation.tr("Connect")
-                            colBackground: Appearance.colors.colPrimaryContainer
-                            spinning: page.busy === "hidden"
-                            enabled: page.busy === "" && hiddenSsid.text.trim() !== ""
-                            onClicked: page.act("hidden", ["connect-wifi", hiddenSsid.text.trim(), "--hidden"],
-                                                { NM_PASSWORD: hiddenPassword.text })
+                        spacing: 10
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+                            Rectangle {
+                                implicitWidth: 44
+                                implicitHeight: 44
+                                radius: 22
+                                color: Appearance.colors.colPrimaryContainer
+                                MaterialSymbol {
+                                    anchors.centerIn: parent
+                                    text: activeCard.wifi ? "wifi" : "lan"
+                                    fill: 1
+                                    iconSize: Appearance.font.pixelSize.huge
+                                    color: Appearance.colors.colOnPrimaryContainer
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    text: activeCard.wifi ? (activeCard.info.ssid || activeCard.info.connection) : activeCard.info.connection
+                                    font.pixelSize: Appearance.font.pixelSize.large
+                                    font.weight: Font.Medium
+                                    color: Appearance.colors.colOnLayer2
+                                }
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    color: Appearance.colors.colSubtext
+                                    text: activeCard.wifi
+                                        ? [activeCard.info.standard || "Wi-Fi", activeCard.info.band,
+                                           Translation.tr("Signal %1").arg(page.qualityLabel(activeCard.info.quality).toLowerCase()),
+                                           activeCard.info.security].filter(x => x).join(" · ")
+                                        : ["Ethernet", activeCard.info.speed, activeCard.info.device].filter(x => x).join(" · ")
+                                }
+                            }
+                            RippleButtonWithIcon {
+                                materialIcon: "tune"
+                                mainText: Translation.tr("Settings")
+                                visible: activeCard.info.uuid !== ""
+                                onClicked: page.select(activeCard.info.uuid)
+                            }
+                            RippleButtonWithIcon {
+                                materialIcon: "link_off"
+                                mainText: Translation.tr("Disconnect")
+                                spinning: page.busy === `down:${activeCard.info.uuid}`
+                                enabled: page.busy === "" && activeCard.info.uuid !== ""
+                                onClicked: page.act(`down:${activeCard.info.uuid}`, ["down", activeCard.info.uuid])
+                            }
+                        }
+
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: 2
+                            columnSpacing: 24
+                            rowSpacing: 6
+                            DetailRow { label: Translation.tr("IPv4"); value: activeCard.info.ipv4.join(", ") }
+                            DetailRow { label: Translation.tr("Gateway"); value: activeCard.info.gateway }
+                            DetailRow { label: Translation.tr("DNS"); value: activeCard.info.dns.join(", ") }
+                            DetailRow { label: Translation.tr("IPv6"); value: activeCard.info.ipv6.join(", ") }
+                            DetailRow { label: Translation.tr("MAC"); value: activeCard.info.mac }
+                            DetailRow { label: Translation.tr("MTU"); value: activeCard.info.mtu }
+                            // Wi-Fi: intensidad (dBm: cuanto más cerca de 0, mejor), banda y velocidad del enlace.
+                            DetailRow {
+                                label: Translation.tr("Signal")
+                                value: activeCard.wifi
+                                    ? [page.qualityLabel(activeCard.info.quality),
+                                       activeCard.info.dbm !== undefined ? `${activeCard.info.dbm} dBm` : "",
+                                       `${activeCard.info.signal ?? 0}%`].filter(x => x).join(" · ")
+                                    : ""
+                            }
+                            DetailRow {
+                                label: Translation.tr("Band")
+                                value: activeCard.wifi
+                                    ? [activeCard.info.band, Translation.tr("channel %1").arg(activeCard.info.channel), activeCard.info.width ?? ""].filter(x => x).join(" · ")
+                                    : ""
+                            }
+                            DetailRow {
+                                label: Translation.tr("Speed")
+                                value: activeCard.wifi
+                                    ? (activeCard.info.linkSpeed || (activeCard.info.idle ? Translation.tr("Idle, rises while transferring") : ""))
+                                    : (activeCard.info.speed ?? "")
+                            }
                         }
                     }
                 }
             }
         }
 
-        ContentSubsection {
-            visible: page.savedWifiOutOfRange.length > 0
-            title: Translation.tr("Saved, not in range")
+        // --- Wi-Fi ----------------------------------------------------------------------------------------------
+        ContentSection {
+            icon: "wifi"
+            title: "Wi-Fi"
+            headerActions: RippleButtonWithIcon {
+                id: wifiRefresh
+                visible: page.data.wifiEnabled
+                materialIcon: "refresh"
+                mainText: wifiRefresh.iconRotating ? Translation.tr("Searching…") : Translation.tr("Refresh")
+                spinning: page.wifiManualRefresh
+                onClicked: {
+                    page.wifiManualRefresh = true;
+                    page.refresh(true);
+                }
+            }
+
+            ConfigSwitch {
+                buttonIcon: page.data.wifiEnabled ? "wifi" : "wifi_off"
+                text: Translation.tr("Wi-Fi")
+                checked: page.data.wifiEnabled
+                // Solo cuando lo cambia el usuario (no cuando llega el estado del refresco).
+                onCheckedChanged: {
+                    if (checked === page.data.wifiEnabled) return;
+                    Quickshell.execDetached(["nmcli", "radio", "wifi", checked ? "on" : "off"]);
+                    refreshSoon.restart();
+                }
+                Timer {
+                    id: refreshSoon
+                    interval: 2500
+                    onTriggered: page.refresh(true)
+                }
+            }
+
+            ContentSubsection {
+                visible: page.data.wifiEnabled
+                title: Translation.tr("Available networks")
+
+                StyledText {
+                    visible: page.networks.length === 0
+                    color: Appearance.colors.colSubtext
+                    text: scanProc.running ? Translation.tr("Searching…") : Translation.tr("No networks found")
+                }
+                // Las de mejor señal primero; el resto detrás de "Show all" para no tapar Ethernet y VPN.
+                Repeater {
+                    model: page.showAllNetworks ? page.networks : page.networks.slice(0, page.networksShown)
+                    delegate: NetworkRow {}
+                }
+                RippleButtonWithIcon {
+                    visible: page.networks.length > page.networksShown
+                    materialIcon: page.showAllNetworks ? "expand_less" : "expand_more"
+                    mainText: page.showAllNetworks ? Translation.tr("Show fewer") : Translation.tr("Show all (%1)").arg(page.networks.length)
+                    onClicked: page.showAllNetworks = !page.showAllNetworks
+                }
+
+                // Red oculta: no aparece en la búsqueda, se escribe el nombre a mano.
+                RippleButtonWithIcon {
+                    visible: !page.addingHidden
+                    materialIcon: "add"
+                    mainText: Translation.tr("Connect to a hidden network")
+                    onClicked: page.addingHidden = true
+                }
+                Rectangle {
+                    visible: page.addingHidden
+                    Layout.fillWidth: true
+                    implicitHeight: hiddenColumn.implicitHeight + 24
+                    radius: Appearance.rounding.normal
+                    color: Appearance.colors.colLayer2
+                    ColumnLayout {
+                        id: hiddenColumn
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            top: parent.top
+                            margins: 12
+                        }
+                        spacing: 8
+                        StyledText {
+                            text: Translation.tr("Hidden network")
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colOnLayer2
+                        }
+                        MaterialTextField {
+                            id: hiddenSsid
+                            Layout.fillWidth: true
+                            placeholderText: Translation.tr("Network name (SSID)")
+                        }
+                        PasswordField {
+                            id: hiddenPassword
+                            Layout.fillWidth: true
+                            placeholder: Translation.tr("Password (empty if the network is open)")
+                        }
+                        RowLayout {
+                            Layout.alignment: Qt.AlignRight
+                            spacing: 8
+                            RippleButtonWithIcon {
+                                materialIcon: "close"
+                                mainText: Translation.tr("Cancel")
+                                onClicked: page.addingHidden = false
+                            }
+                            RippleButtonWithIcon {
+                                materialIcon: "link"
+                                mainText: Translation.tr("Connect")
+                                colBackground: Appearance.colors.colPrimaryContainer
+                                spinning: page.busy === "hidden"
+                                enabled: page.busy === "" && hiddenSsid.text.trim() !== ""
+                                onClicked: page.act("hidden", ["connect-wifi", hiddenSsid.text.trim(), "--hidden"],
+                                                    { NM_PASSWORD: hiddenPassword.text })
+                            }
+                        }
+                    }
+                }
+            }
+
+            ContentSubsection {
+                visible: page.savedWifiOutOfRange.length > 0
+                title: Translation.tr("Saved, not in range")
+                Repeater {
+                    model: page.savedWifiOutOfRange
+                    delegate: ConnectionRow {}
+                }
+            }
+        }
+
+        // --- Ethernet -------------------------------------------------------------------------------------------
+        ContentSection {
+            icon: "lan"
+            title: "Ethernet"
+
+            StyledText {
+                visible: page.loaded && page.wiredConnections.length === 0
+                color: Appearance.colors.colSubtext
+                text: Translation.tr("No wired connections")
+            }
             Repeater {
-                model: page.savedWifiOutOfRange
+                model: page.wiredConnections
                 delegate: ConnectionRow {}
             }
         }
-    }
 
-    // --- Ethernet -------------------------------------------------------------------------------------------
-    ContentSection {
-        icon: "lan"
-        title: "Ethernet"
-
-        StyledText {
-            visible: page.loaded && page.wiredConnections.length === 0
-            color: Appearance.colors.colSubtext
-            text: Translation.tr("No wired connections")
-        }
-        Repeater {
-            model: page.wiredConnections
-            delegate: ConnectionRow {}
-        }
-    }
-
-    // --- VPN ---------------------------------------------------------------------------------------------
-    ContentSection {
-        icon: "vpn_lock"
-        title: Translation.tr("VPN")
-
-        // Tailscale: no es una conexión de NetworkManager, se maneja con su CLI.
-        Rectangle {
-            id: tailscaleCard
-            visible: page.data.tailscale?.installed ?? false
-            Layout.fillWidth: true
-            implicitHeight: tailscaleRow.implicitHeight + 24
-            radius: Appearance.rounding.normal
-            color: Appearance.colors.colLayer2
-            readonly property bool running: page.data.tailscale?.state === "Running"
-
-            RowLayout {
-                id: tailscaleRow
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    verticalCenter: parent.verticalCenter
-                    margins: 12
+        // --- VPN ---------------------------------------------------------------------------------------------
+        ContentSection {
+            icon: "vpn_lock"
+            title: Translation.tr("VPN")
+            headerActions: RippleButtonWithIcon {
+                id: vpnRefresh
+                materialIcon: "refresh"
+                mainText: vpnRefresh.iconRotating ? Translation.tr("Refreshing…") : Translation.tr("Refresh")
+                spinning: page.vpnManualRefresh
+                onClicked: {
+                    page.vpnManualRefresh = true;
+                    if (!listProc.running) listProc.running = true;
                 }
-                spacing: 12
-                MaterialSymbol {
-                    text: "hub"
-                    iconSize: Appearance.font.pixelSize.huge
-                    color: tailscaleCard.running ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: "Tailscale"
-                        font.weight: Font.Medium
-                        color: Appearance.colors.colOnLayer2
+            }
+
+            // Tailscale: no es una conexión de NetworkManager, se maneja con su CLI.
+            Rectangle {
+                id: tailscaleCard
+                visible: page.data.tailscale?.installed ?? false
+                Layout.fillWidth: true
+                implicitHeight: tailscaleRow.implicitHeight + 24
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colLayer2
+                readonly property bool running: page.data.tailscale?.state === "Running"
+
+                RowLayout {
+                    id: tailscaleRow
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        verticalCenter: parent.verticalCenter
+                        margins: 12
                     }
-                    StyledText {
+                    spacing: 12
+                    MaterialSymbol {
+                        text: "hub"
+                        iconSize: Appearance.font.pixelSize.huge
+                        color: tailscaleCard.running ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                    }
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        color: Appearance.colors.colSubtext
-                        text: tailscaleCard.running
-                            ? [Translation.tr("Connected"), page.data.tailscale.ip, page.data.tailscale.tailnet].filter(x => x).join(" · ")
-                            : Translation.tr("Disconnected")
+                        spacing: 0
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: "Tailscale"
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colOnLayer2
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            color: Appearance.colors.colSubtext
+                            text: tailscaleCard.running
+                                ? [Translation.tr("Connected"), page.data.tailscale.ip, page.data.tailscale.tailnet].filter(x => x).join(" · ")
+                                : Translation.tr("Disconnected")
+                        }
+                    }
+                    RippleButtonWithIcon {
+                        materialIcon: tailscaleCard.running ? "link_off" : "link"
+                        mainText: tailscaleCard.running ? Translation.tr("Disconnect") : Translation.tr("Connect")
+                        spinning: page.busy.startsWith("tailscale")
+                        enabled: page.busy === ""
+                        onClicked: page.act("tailscale", ["tailscale", tailscaleCard.running ? "down" : "up"])
                     }
                 }
-                RippleButtonWithIcon {
-                    materialIcon: tailscaleCard.running ? "link_off" : "link"
-                    mainText: tailscaleCard.running ? Translation.tr("Disconnect") : Translation.tr("Connect")
-                    spinning: page.busy.startsWith("tailscale")
-                    enabled: page.busy === ""
-                    onClicked: page.act("tailscale", ["tailscale", tailscaleCard.running ? "down" : "up"])
-                }
+            }
+
+            Repeater {
+                model: page.vpnConnections
+                delegate: ConnectionRow {}
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Appearance.colors.colSubtext
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                text: Translation.tr("Proton VPN appears here while it is connected from its app.")
             }
         }
 
-        Repeater {
-            model: page.vpnConnections
-            delegate: ConnectionRow {}
-        }
+        // --- Interfaces virtuales (Docker, puentes) -----------------------------------------------------------
+        ContentSection {
+            icon: "device_hub"
+            title: Translation.tr("Virtual interfaces")
 
-        StyledText {
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            color: Appearance.colors.colSubtext
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            text: Translation.tr("Proton VPN appears here while it is connected from its app.")
-        }
-    }
-
-    // --- Interfaces virtuales (Docker, puentes) -----------------------------------------------------------
-    ContentSection {
-        icon: "device_hub"
-        title: Translation.tr("Virtual interfaces")
-
-        ConfigSwitch {
-            buttonIcon: "visibility"
-            text: Translation.tr("Show Docker, bridges and loopback (%1)").arg(page.virtualConnections.length)
-            checked: page.showVirtual
-            onCheckedChanged: page.showVirtual = checked
-        }
-        Repeater {
-            model: page.showVirtual ? page.virtualConnections : []
-            delegate: RowLayout {
-                id: virtualRow
-                required property var modelData
-                Layout.fillWidth: true
-                Layout.leftMargin: 8
-                spacing: 10
-                MaterialSymbol {
-                    text: page.typeIcon(virtualRow.modelData.type, true)
-                    iconSize: Appearance.font.pixelSize.larger
-                    color: Appearance.colors.colSubtext
-                }
-                StyledText {
+            ConfigSwitch {
+                buttonIcon: "visibility"
+                text: Translation.tr("Show Docker, bridges and loopback (%1)").arg(page.virtualConnections.length)
+                checked: page.showVirtual
+                onCheckedChanged: page.showVirtual = checked
+            }
+            Repeater {
+                model: page.showVirtual ? page.virtualConnections : []
+                delegate: RowLayout {
+                    id: virtualRow
+                    required property var modelData
                     Layout.fillWidth: true
-                    text: virtualRow.modelData.name
-                    color: Appearance.colors.colOnLayer1
-                }
-                StyledText {
-                    text: page.typeName(virtualRow.modelData.type)
-                    color: Appearance.colors.colSubtext
+                    Layout.leftMargin: 8
+                    spacing: 10
+                    MaterialSymbol {
+                        text: page.typeIcon(virtualRow.modelData.type, true)
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: Appearance.colors.colSubtext
+                    }
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: virtualRow.modelData.name
+                        color: Appearance.colors.colOnLayer1
+                    }
+                    StyledText {
+                        text: page.typeName(virtualRow.modelData.type)
+                        color: Appearance.colors.colSubtext
+                    }
                 }
             }
         }

@@ -1,8 +1,27 @@
 diff --git a/dots/.config/quickshell/ii/modules/common/Icons.qml b/dots/.config/quickshell/ii/modules/common/Icons.qml
-index 30bd3bf1..d2f78df7 100644
+index 30bd3bf1..51e5d905 100644
 --- a/dots/.config/quickshell/ii/modules/common/Icons.qml
 +++ b/dots/.config/quickshell/ii/modules/common/Icons.qml
-@@ -51,60 +51,49 @@ Singleton {
+@@ -30,6 +30,18 @@ Singleton {
+             return "mouse";
+         if (systemIconName.includes("keyboard"))
+             return "keyboard";
++        if (systemIconName.includes("gaming"))
++            return "sports_esports";
++        if (systemIconName.includes("tablet"))
++            return "draw";
++        if (systemIconName.includes("computer"))
++            return "computer";
++        if (systemIconName.includes("video-display"))
++            return "tv";
++        if (systemIconName.includes("printer"))
++            return "print";
++        if (systemIconName.includes("camera"))
++            return "photo_camera";
+         return "bluetooth";
+     }
+ 
+@@ -51,60 +63,49 @@ Singleton {
          }
      }
  

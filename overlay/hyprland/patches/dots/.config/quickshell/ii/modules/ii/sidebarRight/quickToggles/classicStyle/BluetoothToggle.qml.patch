@@ -1,0 +1,15 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/classicStyle/BluetoothToggle.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/classicStyle/BluetoothToggle.qml
+index 8dc558ee..8db93c7b 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/classicStyle/BluetoothToggle.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/classicStyle/BluetoothToggle.qml
+@@ -18,7 +18,9 @@ QuickToggleButton {
+         Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter?.enabled
+     }
+     altAction: () => {
+-        Quickshell.execDetached(["bash", "-c", `${Config.options.apps.bluetooth}`])
++        const command = Config.options.apps.bluetooth;
++        if (command) Quickshell.execDetached(["bash", "-c", command]);
++        else QsLaunch.openSettings("NetworkConfig#bluetooth");
+         GlobalStates.sidebarRightOpen = false
+     }
+     StyledToolTip {

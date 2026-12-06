@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml
-index f1de76a5..2d30f7c1 100644
+index f1de76a5..20bc247f 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml
 @@ -11,20 +11,20 @@ WindowDialog {
@@ -43,7 +43,7 @@ index f1de76a5..2d30f7c1 100644
 +                // Vacío = Settings → Network (la página propia); un comando lo reemplaza.
 +                const command = Network.ethernet ? Config.options.apps.networkEthernet : Config.options.apps.network;
 +                if (command) Quickshell.execDetached(["bash", "-c", command]);
-+                else QsLaunch.openSettings("NetworkConfig");
++                else QsLaunch.openSettings("NetworkConfig#internet");
                  GlobalStates.sidebarRightOpen = false;
              }
          }

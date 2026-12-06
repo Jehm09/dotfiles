@@ -14,7 +14,8 @@ import qs.modules.common.functions
 /**
  * Sonido al estilo de Windows 11: elegir dónde suena (salida) y desde dónde se graba (entrada), el
  * volumen de cada uno, un medidor para probar el micrófono y el mezclador por app. Reemplaza a
- * pavucontrol-qt como "Details" del diálogo de volumen del sidebar.
+ * pavucontrol-qt como "Details" del diálogo de volumen del sidebar. Dos pestañas: Output (dispositivo,
+ * ecualizador y apps que suenan) e Input (micrófono y apps que graban).
  */
 ContentPage {
     id: page
@@ -29,7 +30,7 @@ ContentPage {
     PwNodePeakMonitor {
         id: micPeak
         node: Audio.source
-        enabled: page.visible && !!Audio.source
+        enabled: page.visible && page.tab === 1 && !!Audio.source
     }
 
     // Modos de los auriculares Bluetooth (scripts/audio/bt_profiles.py), por id de dispositivo.
@@ -181,10 +182,18 @@ ContentPage {
         }
     }
 
-    // Settings "SoundConfig#equalizer" (botón del reproductor): baja hasta el ecualizador.
+    property int tab: 0  // 0 = Output, 1 = Input
+    // Al hacer clic la barra rompe su enlace con tab: se sincroniza a mano (también al cambiar desde fuera).
+    onTabChanged: if (tabBar.currentIndex !== tab) tabBar.currentIndex = tab
+    // Pestañas para SettingsContent: busca en qué pestaña está un ajuste ("SoundConfig#equalizer", búsqueda).
+    readonly property var tabContainers: [outputTab, inputTab]
+
+    // "SoundConfig#output" / "#input" (Details de los diálogos de volumen del sidebar): abre esa pestaña.
     function scrollToSection(name) {
-        if (name !== "equalizer") return false;
-        page.contentY = Math.max(0, Math.min(eqSection.y, page.contentHeight - page.height));
+        const index = ["output", "input"].indexOf(name.toLowerCase());
+        if (index < 0) return false;
+        page.tab = index;
+        page.contentY = 0;
         return true;
     }
 
@@ -202,160 +211,193 @@ ContentPage {
         return input ? "mic" : "speaker";
     }
 
-    // --- Salida -----------------------------------------------------------------------------------------
-    ContentSection {
-        icon: "volume_up"
-        title: Translation.tr("Output")
-
-        CurrentDeviceCard {
-            node: Audio.sink
-            input: false
+    // --- Pestañas: Output / Input ------------------------------------------------------------------------
+    SecondaryTabBar {
+        id: tabBar
+        currentIndex: page.tab
+        onCurrentIndexChanged: page.tab = currentIndex
+        SecondaryTabButton {
+            buttonIcon: "volume_up"
+            buttonText: Translation.tr("Output")
         }
-
-        ContentSubsectionLabel {
-            visible: page.others(Audio.outputDevices, page.switching ? null : Audio.sink).length > 0
-            text: Translation.tr("Play sound on another device")
-        }
-        Repeater {
-            model: page.others(Audio.outputDevices, page.switching ? null : Audio.sink)
-                .filter(d => !page.switching || String(d.properties?.["device.id"] ?? "") !== page.switching.deviceId)
-            delegate: DeviceCard {
-                input: false
-            }
+        SecondaryTabButton {
+            buttonIcon: "mic"
+            buttonText: Translation.tr("Input")
         }
     }
 
-    // --- Ecualizador -------------------------------------------------------------------------------------
-    ContentSection {
-        id: eqSection
-        icon: "equalizer"
-        title: Translation.tr("Equalizer")
+    ColumnLayout {
+        id: outputTab
+        visible: page.tab === 0
+        Layout.fillWidth: true
+        spacing: 30
 
-        ConfigSwitch {
-            buttonIcon: "graphic_eq"
-            text: page.eqToggling ? Translation.tr("Turning on…") : Translation.tr("Equalizer for the output device")
-            checked: page.eq.enabled
-            enabled: !page.eqToggling
-            onCheckedChanged: if (checked !== page.eq.enabled) page.toggleEq(checked)
-        }
+        // --- Salida -----------------------------------------------------------------------------------------
+        ContentSection {
+            icon: "volume_up"
+            title: Translation.tr("Output")
 
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: eqColumn.implicitHeight + 28
-            radius: Appearance.rounding.normal
-            color: Appearance.colors.colLayer2
-            opacity: page.eq.enabled ? 1 : 0.55
-            Behavior on opacity {
-                NumberAnimation { duration: 200 }
+            CurrentDeviceCard {
+                node: Audio.sink
+                input: false
             }
 
-            ColumnLayout {
-                id: eqColumn
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    top: parent.top
-                    margins: 14
+            ContentSubsectionLabel {
+                visible: page.others(Audio.outputDevices, page.switching ? null : Audio.sink).length > 0
+                text: Translation.tr("Play sound on another device")
+            }
+            Repeater {
+                model: page.others(Audio.outputDevices, page.switching ? null : Audio.sink)
+                    .filter(d => !page.switching || String(d.properties?.["device.id"] ?? "") !== page.switching.deviceId)
+                delegate: DeviceCard {
+                    input: false
                 }
-                spacing: 12
+            }
+        }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    StyledText {
+        // --- Ecualizador -------------------------------------------------------------------------------------
+        ContentSection {
+            id: eqSection
+            icon: "equalizer"
+            title: Translation.tr("Equalizer")
+
+            ConfigSwitch {
+                buttonIcon: "graphic_eq"
+                text: page.eqToggling ? Translation.tr("Turning on…") : Translation.tr("Equalizer for the output device")
+                checked: page.eq.enabled
+                enabled: !page.eqToggling
+                onCheckedChanged: if (checked !== page.eq.enabled) page.toggleEq(checked)
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: eqColumn.implicitHeight + 28
+                radius: Appearance.rounding.normal
+                color: Appearance.colors.colLayer2
+                opacity: page.eq.enabled ? 1 : 0.55
+                Behavior on opacity {
+                    NumberAnimation { duration: 200 }
+                }
+
+                ColumnLayout {
+                    id: eqColumn
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: parent.top
+                        margins: 14
+                    }
+                    spacing: 12
+
+                    RowLayout {
                         Layout.fillWidth: true
-                        text: page.eq.enabled ? Translation.tr("Drag a band, or pick a preset") : Translation.tr("Off: sound plays unchanged (changes are kept for later)")
-                        font.pixelSize: Appearance.font.pixelSize.small
-                        color: Appearance.colors.colSubtext
-                    }
-                    StyledText {
-                        text: page.eqPreset === "Custom" ? Translation.tr("Custom") : page.eqPreset
-                        font.weight: Font.Medium
-                        color: Appearance.colors.colPrimary
-                    }
-                }
-
-                EqGraph {
-                    Layout.fillWidth: true
-                    implicitHeight: 210
-                }
-
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: 4
-                    columnSpacing: 6
-                    rowSpacing: 6
-                    Repeater {
-                        model: Object.keys(page.eq.presets ?? {})
-                        delegate: RippleButton {
-                            required property string modelData
+                        StyledText {
                             Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            implicitHeight: 36
-                            buttonRadius: Appearance.rounding.small
-                            toggled: page.eqPreset === modelData
-                            colBackground: Appearance.colors.colLayer1
-                            onClicked: page.setEqPreset(modelData)
-                            contentItem: StyledText {
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                                text: parent.modelData
-                                color: parent.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+                            text: page.eq.enabled ? Translation.tr("Drag a band, or pick a preset") : Translation.tr("Off: sound plays unchanged (changes are kept for later)")
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            color: Appearance.colors.colSubtext
+                        }
+                        StyledText {
+                            text: page.eqPreset === "Custom" ? Translation.tr("Custom") : page.eqPreset
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colPrimary
+                        }
+                    }
+
+                    EqGraph {
+                        Layout.fillWidth: true
+                        implicitHeight: 210
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 4
+                        columnSpacing: 6
+                        rowSpacing: 6
+                        Repeater {
+                            model: Object.keys(page.eq.presets ?? {})
+                            delegate: RippleButton {
+                                required property string modelData
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                implicitHeight: 36
+                                buttonRadius: Appearance.rounding.small
+                                toggled: page.eqPreset === modelData
+                                colBackground: Appearance.colors.colLayer1
+                                onClicked: page.setEqPreset(modelData)
+                                contentItem: StyledText {
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: parent.modelData
+                                    color: parent.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
 
-    // --- Entrada ----------------------------------------------------------------------------------------
-    ContentSection {
-        icon: "mic"
-        title: Translation.tr("Input")
+        // --- Apps que suenan ---------------------------------------------------------------------------------
+        ContentSection {
+            icon: "tune"
+            title: Translation.tr("Volume mixer")
 
-        CurrentDeviceCard {
-            node: Audio.source
-            input: true
-        }
-
-        ContentSubsectionLabel {
-            visible: page.others(Audio.inputDevices, page.switching ? null : Audio.source).length > 0
-            text: Translation.tr("Use another microphone")
-        }
-        Repeater {
-            model: page.others(Audio.inputDevices, page.switching ? null : Audio.source)
-                .filter(d => !page.switching || String(d.properties?.["device.id"] ?? "") !== page.switching.deviceId)
-            delegate: DeviceCard {
-                input: true
+            Repeater {
+                model: Audio.outputAppNodes
+                delegate: AppVolumeRow {}
+            }
+            StyledText {
+                visible: Audio.outputAppNodes.length === 0
+                color: Appearance.colors.colSubtext
+                text: Translation.tr("No apps are playing sound")
             }
         }
     }
 
-    // --- Mezclador por app --------------------------------------------------------------------------------
-    ContentSection {
-        icon: "tune"
-        title: Translation.tr("Volume mixer")
+    ColumnLayout {
+        id: inputTab
+        visible: page.tab === 1
+        Layout.fillWidth: true
+        spacing: 30
 
-        ContentSubsectionLabel {
-            text: Translation.tr("Apps")
-        }
-        Repeater {
-            model: Audio.outputAppNodes
-            delegate: AppVolumeRow {}
-        }
-        StyledText {
-            visible: Audio.outputAppNodes.length === 0
-            color: Appearance.colors.colSubtext
-            text: Translation.tr("No apps are playing sound")
+        // --- Entrada ----------------------------------------------------------------------------------------
+        ContentSection {
+            icon: "mic"
+            title: Translation.tr("Input")
+
+            CurrentDeviceCard {
+                node: Audio.source
+                input: true
+            }
+
+            ContentSubsectionLabel {
+                visible: page.others(Audio.inputDevices, page.switching ? null : Audio.source).length > 0
+                text: Translation.tr("Use another microphone")
+            }
+            Repeater {
+                model: page.others(Audio.inputDevices, page.switching ? null : Audio.source)
+                    .filter(d => !page.switching || String(d.properties?.["device.id"] ?? "") !== page.switching.deviceId)
+                delegate: DeviceCard {
+                    input: true
+                }
+            }
         }
 
-        ContentSubsectionLabel {
-            visible: Audio.inputAppNodes.length > 0
-            text: Translation.tr("Apps using the microphone")
-        }
-        Repeater {
-            model: Audio.inputAppNodes
-            delegate: AppVolumeRow {}
+        // --- Apps que graban ---------------------------------------------------------------------------------
+        ContentSection {
+            icon: "tune"
+            title: Translation.tr("Apps using the microphone")
+
+            Repeater {
+                model: Audio.inputAppNodes
+                delegate: AppVolumeRow {}
+            }
+            StyledText {
+                visible: Audio.inputAppNodes.length === 0
+                color: Appearance.colors.colSubtext
+                text: Translation.tr("No apps are using the microphone")
+            }
         }
     }
 

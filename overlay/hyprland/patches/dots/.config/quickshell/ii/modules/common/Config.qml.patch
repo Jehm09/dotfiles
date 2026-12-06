@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/common/Config.qml b/dots/.config/quickshell/ii/modules/common/Config.qml
-index 5fcd1bbd..3575f00c 100644
+index 5fcd1bbd..bcf4f5a0 100644
 --- a/dots/.config/quickshell/ii/modules/common/Config.qml
 +++ b/dots/.config/quickshell/ii/modules/common/Config.qml
 @@ -78,34 +78,11 @@ Singleton {
@@ -64,9 +64,12 @@ index 5fcd1bbd..3575f00c 100644
              }
  
              property JsonObject audio: JsonObject {
-@@ -152,13 +140,13 @@ Singleton {
+@@ -150,15 +138,15 @@ Singleton {
+             }
+ 
              property JsonObject apps: JsonObject {
-                 property string bluetooth: "kcmshell6 kcm_bluetooth"
+-                property string bluetooth: "kcmshell6 kcm_bluetooth"
++                property string bluetooth: "" // Vacío = Settings → Network → Bluetooth (página propia)
                  property string changePassword: "kitty -1 --hold=yes fish -i -c 'passwd'"
 -                property string network: "kcmshell6 kcm_networkmanagement"
 +                property string network: "" // Vacío = Settings → Network (página propia; plasma-nm ya no se instala)

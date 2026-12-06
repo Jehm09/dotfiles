@@ -125,43 +125,83 @@ Item {
         root.pendingSection = "";
         Qt.callLater(() => {
             if (page?.scrollToSection?.(section) === true) return;
+            // Páginas con pestañas (Network, Sound): si el ajuste está en otra, primero se cambia.
+            const tab = root.tabWithLabel(page, section);
+            if (tab >= 0 && tab !== page.tab) page.tab = tab;
             root.revealLabel(page, section);
         });
     }
 
-    function findLabelled(item, target) {
+    function findLabelled(item, target, includeHidden) {
         for (const child of item.children) {
-            if (!child.visible) continue;
+            if (!child.visible && !includeHidden) continue;
             const label = child.title ?? child.text;
             if (typeof label === "string" && root.normalize(label) === target) return child;
-            const found = root.findLabelled(child, target);
+            const found = root.findLabelled(child, target, includeHidden);
             if (found) return found;
         }
         return null;
     }
 
+    // Índice de la pestaña (page.tabContainers) que contiene ese título o texto; -1 si no hay pestañas.
+    function tabWithLabel(page, label) {
+        const target = root.normalize(Translation.tr(label));
+        return (page?.tabContainers ?? []).findIndex(container => root.findLabelled(container, target, true) !== null);
+    }
+
+    // El recuadro sigue al elemento: recién abierta, la página sigue creciendo un rato (dispositivos, modos
+    // Bluetooth, redes) y lo de abajo se corre. Se baja hasta él cuando su posición deja de moverse.
     function revealLabel(page, label) {
         if (!page?.contentItem) return;
         const target = root.findLabelled(page.contentItem, root.normalize(Translation.tr(label)));
-        if (!target) return;
-        const pos = target.mapToItem(page.contentItem, 0, 0);
-        page.contentY = Math.max(0, Math.min(pos.y - 24, page.contentHeight - page.height));
-        highlightComponent.createObject(page.contentItem, {
-            x: pos.x - 6, y: pos.y - 4, width: target.width + 12, height: target.height + 8
-        });
+        if (target) highlightComponent.createObject(page.contentItem, { page: page, target: target });
     }
 
     Component {
         id: highlightComponent
         Rectangle {
             id: highlight
+            property var page
+            property Item target
+            property real lastY: -1
+            property int stableTicks: 0
+            property int ticks: 0
+            property bool settled: false
             radius: Appearance.rounding.small
             color: "transparent"
             border.width: 2
             border.color: Appearance.colors.colPrimary
             opacity: 0
-            SequentialAnimation on opacity {
+
+            function place() {
+                if (!highlight.target || !highlight.page) {
+                    highlight.destroy();
+                    return;
+                }
+                const pos = highlight.target.mapToItem(highlight.page.contentItem, 0, 0);
+                highlight.x = pos.x - 6;
+                highlight.y = pos.y - 4;
+                highlight.width = highlight.target.width + 12;
+                highlight.height = highlight.target.height + 8;
+                if (highlight.settled) return;
+                const page = highlight.page;
+                page.contentY = Math.max(0, Math.min(pos.y - 24, page.contentHeight - page.height));
+                highlight.stableTicks = Math.abs(pos.y - highlight.lastY) < 1 ? highlight.stableTicks + 1 : 0;
+                highlight.lastY = pos.y;
+                // Quieto 150 ms (o 1,5 s como máximo): se muestra.
+                highlight.ticks++;
+                if (highlight.stableTicks >= 3 || highlight.ticks >= 30) highlight.settled = true;
+            }
+
+            Component.onCompleted: place()
+            Timer {
+                interval: 50
+                repeat: true
                 running: true
+                onTriggered: highlight.place()
+            }
+            SequentialAnimation on opacity {
+                running: highlight.settled
                 NumberAnimation { to: 1; duration: 150 }
                 PauseAnimation { duration: 1100 }
                 NumberAnimation { to: 0; duration: 400 }

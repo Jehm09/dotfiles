@@ -43,7 +43,7 @@
     }
   },
   "apps": {
-    "bluetooth": "kcmshell6 kcm_bluetooth",
+    "bluetooth": "",
     "changePassword": "kitty -1 --hold=yes fish -i -c 'passwd'",
     "manageUser": "kcmshell6 kcm_users",
     "network": "",

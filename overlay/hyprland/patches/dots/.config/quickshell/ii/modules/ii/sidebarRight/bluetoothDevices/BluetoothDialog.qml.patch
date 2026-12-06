@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/bluetoothDevices/BluetoothDialog.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/bluetoothDevices/BluetoothDialog.qml
-index 8c56a8f1..6fd84006 100644
+index 8c56a8f1..5b1acc6b 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/bluetoothDevices/BluetoothDialog.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/bluetoothDevices/BluetoothDialog.qml
 @@ -17,20 +17,21 @@ WindowDialog {
@@ -36,3 +36,15 @@ index 8c56a8f1..6fd84006 100644
      StyledListView {
          Layout.fillHeight: true
          Layout.fillWidth: true
+@@ -60,7 +61,10 @@ WindowDialog {
+         DialogButton {
+             buttonText: Translation.tr("Details")
+             onClicked: {
+-                Quickshell.execDetached(["bash", "-c", `${Config.options.apps.bluetooth}`]);
++                // Vacío = Settings → Network → Bluetooth (la página propia); un comando lo reemplaza.
++                const command = Config.options.apps.bluetooth;
++                if (command) Quickshell.execDetached(["bash", "-c", command]);
++                else QsLaunch.openSettings("NetworkConfig#bluetooth");
+                 GlobalStates.sidebarRightOpen = false;
+             }
+         }
