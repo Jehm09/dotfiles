@@ -1,0 +1,49 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml
+index f1de76a5..2d30f7c1 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml
+@@ -11,20 +11,20 @@ WindowDialog {
+     id: root
+     backgroundHeight: 600
+ 
+-    WindowDialogTitle {
+-        text: Translation.tr("Connect to Wi-Fi")
+-    }
+-    WindowDialogSeparator {
+-        visible: !Network.wifiScanning
+-    }
+-    StyledIndeterminateProgressBar {
+-        visible: Network.wifiScanning
++    RowLayout {
+         Layout.fillWidth: true
+-        Layout.topMargin: -8
+-        Layout.bottomMargin: -8
+-        Layout.leftMargin: -Appearance.rounding.large
+-        Layout.rightMargin: -Appearance.rounding.large
++        WindowDialogTitle {
++            Layout.fillWidth: true
++            text: Translation.tr("Connect to Wi-Fi")
++        }
++        DialogRefreshButton {
++            spinning: Network.wifiScanning
++            enabled: Network.wifiEnabled
++            tooltip: Translation.tr("Scan again")
++            onClicked: if (!Network.wifiScanning) Network.rescanWifi()
++        }
+     }
++    WindowDialogSeparator {}
+     ListView {
+         Layout.fillHeight: true
+         Layout.fillWidth: true
+@@ -50,7 +50,10 @@ WindowDialog {
+         DialogButton {
+             buttonText: Translation.tr("Details")
+             onClicked: {
+-                Quickshell.execDetached(["bash", "-c", `${Network.ethernet ? Config.options.apps.networkEthernet : Config.options.apps.network}`]);
++                // Vacío = Settings → Network (la página propia); un comando lo reemplaza.
++                const command = Network.ethernet ? Config.options.apps.networkEthernet : Config.options.apps.network;
++                if (command) Quickshell.execDetached(["bash", "-c", command]);
++                else QsLaunch.openSettings("NetworkConfig");
+                 GlobalStates.sidebarRightOpen = false;
+             }
+         }

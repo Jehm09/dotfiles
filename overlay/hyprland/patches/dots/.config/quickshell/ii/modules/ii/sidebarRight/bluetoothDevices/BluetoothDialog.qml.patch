@@ -1,0 +1,38 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/bluetoothDevices/BluetoothDialog.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/bluetoothDevices/BluetoothDialog.qml
+index 8c56a8f1..6fd84006 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/bluetoothDevices/BluetoothDialog.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/bluetoothDevices/BluetoothDialog.qml
+@@ -17,20 +17,21 @@ WindowDialog {
+     id: root
+     backgroundHeight: 600
+ 
+-    WindowDialogTitle {
+-        text: Translation.tr("Bluetooth devices")
+-    }
+-    WindowDialogSeparator {
+-        visible: !(Bluetooth.defaultAdapter?.discovering ?? false)
+-    }
+-    StyledIndeterminateProgressBar {
+-        visible: Bluetooth.defaultAdapter?.discovering ?? false
++    RowLayout {
+         Layout.fillWidth: true
+-        Layout.topMargin: -8
+-        Layout.bottomMargin: -8
+-        Layout.leftMargin: -Appearance.rounding.large
+-        Layout.rightMargin: -Appearance.rounding.large
++        WindowDialogTitle {
++            Layout.fillWidth: true
++            text: Translation.tr("Bluetooth devices")
++        }
++        // Gira mientras busca dispositivos (el diálogo arranca la búsqueda al abrirse).
++        DialogRefreshButton {
++            spinning: Bluetooth.defaultAdapter?.discovering ?? false
++            enabled: Bluetooth.defaultAdapter?.enabled ?? false
++            tooltip: spinning ? Translation.tr("Searching for devices…") : Translation.tr("Search again")
++            onClicked: if (Bluetooth.defaultAdapter && !Bluetooth.defaultAdapter.discovering) Bluetooth.defaultAdapter.discovering = true
++        }
+     }
++    WindowDialogSeparator {}
+     StyledListView {
+         Layout.fillHeight: true
+         Layout.fillWidth: true

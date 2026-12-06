@@ -1,0 +1,16 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/classicStyle/NetworkToggle.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/classicStyle/NetworkToggle.qml
+index 63fdb85b..8d662490 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/classicStyle/NetworkToggle.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/classicStyle/NetworkToggle.qml
+@@ -14,7 +14,10 @@ QuickToggleButton {
+     buttonIcon: Network.materialSymbol
+     onClicked: Network.toggleWifi()
+     altAction: () => {
+-        Quickshell.execDetached(["bash", "-c", `${Network.ethernet ? Config.options.apps.networkEthernet : Config.options.apps.network}`])
++        // Vacío = Settings → Network (la página propia); un comando lo reemplaza.
++        const command = Network.ethernet ? Config.options.apps.networkEthernet : Config.options.apps.network
++        if (command) Quickshell.execDetached(["bash", "-c", command])
++        else QsLaunch.openSettings("NetworkConfig")
+         GlobalStates.sidebarRightOpen = false
+     }
+     StyledToolTip {

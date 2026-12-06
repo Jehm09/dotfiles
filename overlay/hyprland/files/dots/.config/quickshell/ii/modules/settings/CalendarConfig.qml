@@ -89,8 +89,9 @@ ContentPage {
             Item { Layout.fillWidth: true }
             RippleButtonWithIcon {
                 enabled: !CalendarEvents.syncing
-                materialIcon: CalendarEvents.syncing ? "hourglass_top" : "sync"
-                mainText: CalendarEvents.syncing ? Translation.tr("Syncing...") : Translation.tr("Sync now")
+                materialIcon: "sync"
+                spinning: CalendarEvents.syncing
+                mainText: CalendarEvents.syncing ? Translation.tr("Syncing…") : Translation.tr("Sync now")
                 onClicked: CalendarEvents.sync(true)
             }
         }

@@ -141,6 +141,7 @@ ApplicationWindow {
                 visible: CalendarEvents.accounts.length > 0
                 enabled: !CalendarEvents.syncing
                 symbol: "sync"
+                spinning: CalendarEvents.syncing
                 tooltip: Translation.tr("Sync now")
                 onClicked: CalendarEvents.sync(true)
             }
@@ -320,8 +321,15 @@ ApplicationWindow {
                     }
                 }
             }
+            // Primera sincronización todavía sin eventos: el indicador que cambia de forma en vez de "No events".
+            MaterialLoadingIndicator {
+                visible: CalendarEvents.syncing && CalendarEvents.events.length === 0
+                Layout.topMargin: 20
+                Layout.alignment: Qt.AlignHCenter
+                implicitSize: 48
+            }
             StyledText {
-                visible: dayColumn.events.length === 0
+                visible: dayColumn.events.length === 0 && !(CalendarEvents.syncing && CalendarEvents.events.length === 0)
                 Layout.topMargin: 20
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
@@ -424,6 +432,7 @@ ApplicationWindow {
     component HeaderButton: RippleButton {
         id: headerButton
         property string symbol
+        property bool spinning: false
         property string label: ""
         property string tooltip: ""
         implicitHeight: 36
@@ -431,16 +440,17 @@ ApplicationWindow {
         buttonRadius: Appearance.rounding.full
         colBackground: Appearance.m3colors.m3surfaceContainer
         colBackgroundHover: Appearance.m3colors.m3surfaceContainerHigh
-        opacity: enabled ? 1 : 0.5
+        opacity: enabled || spinning ? 1 : 0.5
         contentItem: Item {
             RowLayout {
                 id: headerRow
                 anchors.centerIn: parent
                 spacing: 6
-                MaterialSymbol {
+                SpinningMaterialSymbol {
                     text: headerButton.symbol
                     iconSize: Appearance.font.pixelSize.larger
                     color: Appearance.m3colors.m3onSurface
+                    spinning: headerButton.spinning
                 }
                 StyledText {
                     visible: headerButton.label !== ""

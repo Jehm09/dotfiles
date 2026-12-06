@@ -19,6 +19,17 @@ ColumnLayout {
     readonly property string cancelLabel: then === "windows" ? Translation.tr("Don't reboot into Windows")
         : then === "reboot" ? Translation.tr("Don't reboot") : Translation.tr("Don't shut down")
     property int elapsed: 0
+    // Pasos de esta corrida (los escribe system-update.sh) y en cuál va.
+    readonly property var steps: SystemUpdates.lastRun?.state === "running" ? (SystemUpdates.lastRun?.steps ?? []) : []
+    readonly property int stepIndex: steps.indexOf(SystemUpdates.currentStep)
+    readonly property var stepLabels: ({
+        "Preflight": Translation.tr("Preparing"),
+        "Arch news": Translation.tr("Reading Arch news"),
+        "Upgrade repo packages": Translation.tr("Updating official packages"),
+        "Upgrade AUR packages": Translation.tr("Updating AUR packages"),
+        "Check quickshell": Translation.tr("Checking the shell"),
+        "Check Secure Boot": Translation.tr("Checking Secure Boot")
+    })
 
     function formatElapsed(seconds) {
         const m = Math.floor(seconds / 60);
@@ -41,10 +52,12 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 14
 
+        // Sin lista de pasos todavía (arrancando o apagando): el indicador que cambia de forma.
         MaterialLoadingIndicator {
+            visible: root.steps.length === 0
             Layout.alignment: Qt.AlignVCenter
             implicitSize: 44
-            loading: root.visible
+            loading: root.visible && visible
         }
 
         ColumnLayout {
@@ -66,10 +79,74 @@ ColumnLayout {
                 text: {
                     if (SystemUpdates.powerPending) return SystemUpdates.lastRun?.message ?? "";
                     if (!SystemUpdates.running) return Translation.tr("Starting…");
-                    let line = Translation.tr("Step: %1 · %2").arg(SystemUpdates.currentStep).arg(root.formatElapsed(root.elapsed));
+                    let line = root.steps.length > 0
+                        ? Translation.tr("Step %1 of %2 · %3").arg(root.stepIndex + 1).arg(root.steps.length).arg(root.formatElapsed(root.elapsed))
+                        : Translation.tr("Step: %1 · %2").arg(SystemUpdates.currentStep).arg(root.formatElapsed(root.elapsed));
                     if (root.then && !SystemUpdates.powerCancelled)
                         line += "\n" + Translation.tr("%1 when it finishes (only if it succeeds)").arg(root.powerLabel);
                     return line;
+                }
+            }
+        }
+    }
+
+    // Barra ondulada (Material 3 Expressive) con el avance por pasos: llega a la mitad del paso en curso.
+    StyledProgressBar {
+        Layout.fillWidth: true
+        visible: root.steps.length > 0 && !SystemUpdates.powerPending
+        wavy: true
+        valueBarHeight: 6
+        from: 0
+        to: 1
+        value: root.steps.length > 0 ? (Math.max(0, root.stepIndex) + 0.5) / root.steps.length : 0
+    }
+
+    // Lista de pasos, como los asistentes del celular: hecho, en curso (girando) y pendiente.
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: root.steps.length > 0 && !SystemUpdates.powerPending
+        spacing: 0
+        Repeater {
+            model: root.steps
+            delegate: RowLayout {
+                id: stepRow
+                required property string modelData
+                required property int index
+                readonly property bool done: index < root.stepIndex
+                readonly property bool current: index === root.stepIndex
+                Layout.fillWidth: true
+                spacing: 12
+
+                // Ícono del paso con la línea que lo une al siguiente.
+                Item {
+                    implicitWidth: 24
+                    implicitHeight: 30
+                    Rectangle {
+                        visible: stepRow.index < root.steps.length - 1
+                        anchors {
+                            horizontalCenter: parent.horizontalCenter
+                            top: parent.verticalCenter
+                            topMargin: 11
+                        }
+                        width: 2
+                        height: 30 - 22
+                        radius: 1
+                        color: stepRow.done ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
+                    }
+                    SpinningMaterialSymbol {
+                        anchors.centerIn: parent
+                        text: stepRow.done ? "check_circle" : stepRow.current ? "progress_activity" : "radio_button_unchecked"
+                        fill: stepRow.done ? 1 : 0
+                        spinning: stepRow.current
+                        iconSize: Appearance.font.pixelSize.larger
+                        color: stepRow.done || stepRow.current ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
+                    }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    text: root.stepLabels[stepRow.modelData] ?? stepRow.modelData
+                    font.weight: stepRow.current ? Font.DemiBold : Font.Normal
+                    color: stepRow.done || stepRow.current ? Appearance.colors.colOnLayer1 : Appearance.colors.colSubtext
                 }
             }
         }
@@ -88,7 +165,7 @@ ColumnLayout {
 
     StyledIndeterminateProgressBar {
         Layout.fillWidth: true
-        visible: !SystemUpdates.powerPending
+        visible: root.steps.length === 0 && !SystemUpdates.powerPending
     }
 
     RowLayout {

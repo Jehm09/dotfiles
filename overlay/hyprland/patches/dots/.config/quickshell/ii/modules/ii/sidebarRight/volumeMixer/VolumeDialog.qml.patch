@@ -1,0 +1,15 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/volumeMixer/VolumeDialog.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/volumeMixer/VolumeDialog.qml
+index bb802b75..d878563d 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/volumeMixer/VolumeDialog.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/volumeMixer/VolumeDialog.qml
+@@ -31,7 +31,9 @@ WindowDialog {
+         DialogButton {
+             buttonText: Translation.tr("Details")
+             onClicked: {
+-                Quickshell.execDetached(["bash", "-c", `${Config.options.apps.volumeMixer}`]);
++                // Vacío = Settings → Sound (la página propia); un comando lo reemplaza.
++                if (Config.options.apps.volumeMixer) Quickshell.execDetached(["bash", "-c", Config.options.apps.volumeMixer]);
++                else QsLaunch.openSettings("SoundConfig");
+                 GlobalStates.sidebarRightOpen = false;
+             }
+         }

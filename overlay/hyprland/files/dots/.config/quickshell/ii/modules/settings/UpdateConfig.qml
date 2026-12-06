@@ -250,11 +250,6 @@ ContentPage {
             text: SystemUpdates.error
         }
 
-        StyledIndeterminateProgressBar {
-            Layout.fillWidth: true
-            visible: SystemUpdates.checking && !SystemUpdates.busy
-        }
-
         UpdateProgress {
             Layout.fillWidth: true
             Layout.bottomMargin: 6
@@ -367,14 +362,16 @@ ContentPage {
                 implicitWidth: 120
                 buttonRadius: Appearance.rounding.small
                 materialIcon: "refresh"
-                mainText: Translation.tr("Check")
+                spinning: SystemUpdates.checking && !SystemUpdates.busy
+                mainText: spinning ? Translation.tr("Checking…") : Translation.tr("Check")
                 enabled: SystemUpdates.setupPath !== "" && !SystemUpdates.checking
                 onClicked: SystemUpdates.refresh()
             }
             RippleButtonWithIcon {
                 implicitWidth: 140
                 buttonRadius: Appearance.rounding.small
-                materialIcon: SystemUpdates.busy ? "hourglass_top" : "system_update_alt"
+                materialIcon: SystemUpdates.busy ? "sync" : "system_update_alt"
+                spinning: SystemUpdates.busy
                 mainText: SystemUpdates.busy ? Translation.tr("Running…")
                     : SystemUpdates.upToDate ? Translation.tr("Up to date") : Translation.tr("Update")
                 enabled: SystemUpdates.setupPath !== "" && !SystemUpdates.busy && !SystemUpdates.packageManagerRunning
@@ -485,11 +482,6 @@ ContentPage {
             text: page.statusError
         }
 
-        StyledIndeterminateProgressBar {
-            Layout.fillWidth: true
-            visible: page.checking || page.running
-        }
-
         InfoRow {
             icon: "folder"
             label: Translation.tr("Repository")
@@ -532,14 +524,16 @@ ContentPage {
                 implicitWidth: 120
                 buttonRadius: Appearance.rounding.small
                 materialIcon: "refresh"
-                mainText: Translation.tr("Check")
+                spinning: page.checking && !page.running
+                mainText: spinning ? Translation.tr("Checking…") : Translation.tr("Check")
                 enabled: page.setupPath !== "" && !page.checking
                 onClicked: page.refresh()
             }
             RippleButtonWithIcon {
                 implicitWidth: 140
                 buttonRadius: Appearance.rounding.small
-                materialIcon: page.running ? "hourglass_top" : "system_update_alt"
+                materialIcon: page.running ? "sync" : "system_update_alt"
+                spinning: page.running
                 mainText: page.running ? Translation.tr("Running…")
                     : page.shellUpToDate ? Translation.tr("Up to date") : Translation.tr("Update")
                 enabled: page.setupPath !== "" && !page.running && !(page.status?.merging ?? false)

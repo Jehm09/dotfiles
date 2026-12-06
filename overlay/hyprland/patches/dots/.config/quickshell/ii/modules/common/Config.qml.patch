@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/common/Config.qml b/dots/.config/quickshell/ii/modules/common/Config.qml
-index 5fcd1bbd..758898cc 100644
+index 5fcd1bbd..3575f00c 100644
 --- a/dots/.config/quickshell/ii/modules/common/Config.qml
 +++ b/dots/.config/quickshell/ii/modules/common/Config.qml
 @@ -78,34 +78,11 @@ Singleton {
@@ -64,15 +64,24 @@ index 5fcd1bbd..758898cc 100644
              }
  
              property JsonObject audio: JsonObject {
-@@ -155,7 +143,7 @@ Singleton {
-                 property string network: "kcmshell6 kcm_networkmanagement"
+@@ -152,13 +140,13 @@ Singleton {
+             property JsonObject apps: JsonObject {
+                 property string bluetooth: "kcmshell6 kcm_bluetooth"
+                 property string changePassword: "kitty -1 --hold=yes fish -i -c 'passwd'"
+-                property string network: "kcmshell6 kcm_networkmanagement"
++                property string network: "" // Vacío = Settings → Network (página propia; plasma-nm ya no se instala)
                  property string manageUser: "kcmshell6 kcm_users"
-                 property string networkEthernet: "kcmshell6 kcm_networkmanagement"
+-                property string networkEthernet: "kcmshell6 kcm_networkmanagement"
 -                property string taskManager: "plasma-systemmonitor --page-name Processes"
++                property string networkEthernet: ""
 +                property string taskManager: "kitty -1 fish -c btop"
                  property string terminal: "kitty -1" // This is only for shell actions
                  property string update: "kitty -1 --hold=yes fish -i -c 'pkexec pacman -Syu'"
-                 property string volumeMixer: `~/.config/hypr/hyprland/scripts/launch_first_available.sh "pavucontrol-qt" "pavucontrol"`
+-                property string volumeMixer: `~/.config/hypr/hyprland/scripts/launch_first_available.sh "pavucontrol-qt" "pavucontrol"`
++                property string volumeMixer: "" // Vacío = Settings → Sound (página propia, estilo Windows 11)
+             }
+ 
+             property JsonObject background: JsonObject {
 @@ -237,16 +225,26 @@ Singleton {
                  property int cornerStyle: 0 // 0: Hug | 1: Float | 2: Plain rectangle
                  property bool floatStyleShadow: true // Show shadow behind bar when cornerStyle == 1 (Float)

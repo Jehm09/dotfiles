@@ -1,0 +1,31 @@
+diff --git a/dots/.config/quickshell/ii/modules/common/widgets/RippleButtonWithIcon.qml b/dots/.config/quickshell/ii/modules/common/widgets/RippleButtonWithIcon.qml
+index 3bba7112..762543f6 100644
+--- a/dots/.config/quickshell/ii/modules/common/widgets/RippleButtonWithIcon.qml
++++ b/dots/.config/quickshell/ii/modules/common/widgets/RippleButtonWithIcon.qml
+@@ -8,6 +8,12 @@ RippleButton {
+     property string nerdIcon
+     property string materialIcon
+     property bool materialIconFill: true
++    // El ícono gira mientras se espera algo (Check, Sync…). Al terminar completa la vuelta en curso.
++    property bool spinning: false
++    // Mientras gira suele estar deshabilitado (no se puede repetir la acción), pero se ve con su color normal.
++    opacity: enabled || spinning ? 1 : 0.4
++    // true mientras el ícono gira, incluida la vuelta final: para que el texto cambie junto con el giro.
++    readonly property bool iconRotating: materialIconLoader.item?.rotating ?? false
+     property string mainText: "Button text"
+     property Component mainContentComponent: Component {
+         StyledText {
+@@ -30,11 +36,12 @@ RippleButton {
+                 id: materialIconLoader
+                 anchors.centerIn: parent
+                 active: !nerdIcon
+-                sourceComponent: MaterialSymbol {
++                sourceComponent: SpinningMaterialSymbol {
+                     text: buttonWithIconRoot.materialIcon
+                     iconSize: Appearance.font.pixelSize.larger
+                     color: Appearance.colors.colOnSecondaryContainer
+                     fill: buttonWithIconRoot.materialIconFill ? 1 : 0
++                    spinning: buttonWithIconRoot.spinning
+                 }
+             }
+             Loader {
