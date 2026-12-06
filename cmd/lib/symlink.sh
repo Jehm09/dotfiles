@@ -257,6 +257,23 @@ else
     fi
 fi
 
+# Archivos que cada equipo maneja por su cuenta (monitores, fondo, tema de Zed…): no están en el repo, así un
+# cambio en Settings o en Zed no lo ensucia. La primera vez se copian de una base del repo; después no se tocan.
+seed_file() {   # seed_file <base> <destino>
+    local base="$1" target="$2"
+    [[ "$UNLINK" == false && -f "$base" && ! -e "$target" ]] || return 0
+    if [[ "$DRY_RUN" == true ]]; then
+        echo "[dry-run]   $target  (se crearía desde ${base#"$DOTFILES_DIR"/})"
+        return 0
+    fi
+    mkdir -p "$(dirname "$target")"
+    cp "$base" "$target"
+    echo "[created]   $target  (desde ${base#"$DOTFILES_DIR"/})"
+}
+_qs_settings="$DOTFILES_DIR/dots/hyprland/.config/settings/quickshell"
+seed_file "$_qs_settings/config.default.json" "$_qs_settings/config.json"
+seed_file "$DOTFILES_DIR/defaults/zed/settings.json" "$TARGET_DIR/zed/settings.json"
+
 echo ""
 if [[ "$DRY_RUN" == true ]]; then
     echo "Dry run complete. No changes were made."

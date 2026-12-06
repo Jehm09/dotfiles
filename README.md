@@ -567,6 +567,12 @@ in charge of those.
 They are listed in `local.ignore`, kept untracked inside the clone, and survive
 rebuilds — they describe this machine's monitors and must not travel in the repo.
 
+`config.json` itself is per machine too (monitors, wallpaper, everything changed in
+Settings) and is gitignored. The repo carries a base, `config.default.json` next to
+it, and `defaults/zed/settings.json` for Zed; `setup dotfiles` copies each base the
+first time and never touches the file again, so changing a setting on one machine
+never dirties the repo or reaches the others.
+
 **The Python venv.** Colour extraction, thumbnails and region detection shell out
 to `~/.local/state/quickshell/.venv`, built by `setup post` from
 `packages/requirements.txt`. If a colour script starts failing after an update,

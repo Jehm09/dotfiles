@@ -71,7 +71,7 @@
       "workspaceZoom": 1
     },
     "thumbnailPath": "",
-    "wallpaperPath": "/home/joe/Pictures/Imagenes Kurzgesagt/end_max.png",
+    "wallpaperPath": "",
     "widgets": {
       "clock": {
         "cookie": {
@@ -227,41 +227,8 @@
     "code": "0;P;d;1;0l;10;0o;2;1b;0"
   },
   "display": {
-    "monitors": [
-      {
-        "desc": "Samsung Electric Company SAMSUNG 0x01000E00",
-        "enabled": false,
-        "name": "HDMI-A-1",
-        "x": 5120,
-        "y": 0
-      },
-      {
-        "desc": "LG Electronics LG HDR WFHD 0x00017F08",
-        "enabled": true,
-        "height": 1080,
-        "name": "DP-2",
-        "refreshRate": 74.99,
-        "width": 2560,
-        "x": 0,
-        "y": 360
-      },
-      {
-        "desc": "Samsung Electric Company LC32G5xT HNTT800017",
-        "enabled": true,
-        "height": 1440,
-        "name": "DP-3",
-        "refreshRate": 144,
-        "scale": 1,
-        "width": 2560,
-        "x": 2560,
-        "y": 0
-      }
-    ],
-    "order": [
-      "Samsung Electric Company LC32G5xT HNTT800017",
-      "LG Electronics LG HDR WFHD 0x00017F08",
-      "Samsung Electric Company SAMSUNG 0x01000E00"
-    ],
+    "monitors": [],
+    "order": [],
     "vrr": 0,
     "workspaces": {
       "cycle": false,

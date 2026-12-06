@@ -12,3 +12,7 @@ arch-install.log
 
 # Caché de festivos que quickshell descarga y refresca a diario (no es configuración)
 /dots/hyprland/.config/settings/quickshell/holidays.json
+
+# Configuración de quickshell de CADA equipo (monitores, fondo, todo lo que se cambia en Settings). En el repo
+# queda la base, config.default.json; `setup dotfiles` la copia a config.json la primera vez.
+/dots/hyprland/.config/settings/quickshell/config.json

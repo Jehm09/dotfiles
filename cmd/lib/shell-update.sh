@@ -37,8 +37,6 @@ PKGBUILD="$CLONE/$PKGBUILD_REL"
 PIN_FILE="$CLONE/.git/dotfiles-quickshell-pin"
 LOCK_FILE="$DOTFILES_DIR/overlay/hyprland/upstream.lock"
 RUNTIME_PKG="illogical-impulse-quickshell-git"
-# Settings rewrites it on every change; Joe wants it committed whatever its state.
-SETTINGS_JSON="dots/hyprland/.config/settings/quickshell/config.json"
 
 # Same as MERGE_DIR in upstream.sh: a conflicted manual update waiting to be resolved.
 MERGE_DIR="${CLONE}-merge"
@@ -344,7 +342,6 @@ cmd_run() {
     else
         success "No local edits in the clone"
     fi
-    _commit_paths "chore(settings): guardar config de quickshell" "$SETTINGS_JSON"
 
     # Baseline: a reload clears stale errors; real ones are not this update's doing.
     local errors

@@ -1,0 +1,181 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+{
+  "git_panel": {
+    "dock": "left"
+  },
+  "outline_panel": {
+    "dock": "left"
+  },
+  "base_keymap": "Zed",
+  "vim_mode": false,
+  "cli_default_open_behavior": "existing_window",
+  "agent_servers": {
+    "claude-acp": {
+      "default_config_options": {
+        "mode": "auto",
+        "ultracode": false,
+        "fast": false,
+      },
+      "type": "registry",
+    },
+  },
+  "agent": {
+    "profiles": {
+      "test": {
+        "name": "test",
+        "tools": {},
+        "enable_all_context_servers": false,
+        "context_servers": {}
+      }
+    },
+    "threads_sidebar": {
+      "position": "right",
+    },
+    "dock": "right",
+    "favorite_models": [],
+    "model_parameters": [],
+  },
+  "project_panel": {
+    "dock": "left",
+  },
+  "terminal": {
+    "dock": "bottom",
+    "shell": {
+      "program": "/usr/bin/fish",
+    },
+  },
+  "collaboration_panel": {
+    "dock": "left",
+  },
+  "icon_theme": "Catppuccin Latte",
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "theme": {
+    "mode": "system",
+    // Generado por matugen (fondo o tema del rice); antes: "Ayu Light" / "Tokyo Night Dark".
+    "light": "Material You Light",
+    "dark": "Material You Dark",
+  },
+
+  // ---------- Extensiones: solo las necesarias, sin popups ----------
+  "suggest_extensions": true,
+  // Zed las instala solo si faltan (config portable a otra máquina)
+  "auto_install_extensions": {
+    "golangci-lint": true,
+    "terraform": true,
+    "tflint": true,
+    "dockerfile": true,
+    "vue": true,
+    "angular": true,
+    "scss": true,
+    "emmet": true,
+    "git-firefly": true,
+    "editorconfig": true,
+    "ini": true,
+    "hyprlang": true,
+    "kitty": true,
+    "xml": true,
+    // Temas con versión oficial: el tema "Material You" (rice) copia sus colores (scripts/colors/themes/zed_official.py)
+    "tokyo-night": true,
+    "tokyo-night-dark": true,
+    "catppuccin": true,
+  },
+
+  // .conf no es un formato: se asigna por ruta (gana el match más largo)
+  "file_types": {
+    "ini": ["conf"],
+    "Hyprlang": ["**/hypr/**/*.conf"],
+    "Kitty": ["**/kitty/*.conf"],
+    "XML": ["**/fontconfig/*.conf"],
+  },
+
+  // ---------- Format on save: solo en los lenguajes que usás ----------
+  // Global en off para que Prettier no reformatee md/yaml/json ajenos sin querer
+  "format_on_save": "on",
+  "languages": {
+    "Go": {
+      "format_on_save": "on",
+      "language_servers": ["gopls", "golangci-lint"],
+      "code_actions_on_format": { "source.organizeImports": true },
+    },
+    "TypeScript": {
+      "format_on_save": "on",
+      "code_actions_on_format": { "source.fixAll.eslint": true },
+    },
+    "TSX": {
+      "format_on_save": "on",
+      "code_actions_on_format": { "source.fixAll.eslint": true },
+    },
+    "JavaScript": {
+      "format_on_save": "on",
+      "code_actions_on_format": { "source.fixAll.eslint": true },
+    },
+    "Vue.js": {
+      "format_on_save": "on",
+      "code_actions_on_format": { "source.fixAll.eslint": true },
+    },
+    "Terraform": { "format_on_save": "on" },
+    "Terraform Vars": { "format_on_save": "on" },
+    // shellcheck corre vía bash-language-server. shfmt sin flags = usa el .editorconfig del
+    // repo (o ~/.editorconfig). Citar claves de arrays asociativos: shfmt rompe [a-b] → [a - b].
+    "Shell Script": {
+      "format_on_save": "on",
+      "tab_size": 2,
+      "formatter": {
+        "external": {
+          "command": "shfmt",
+          "arguments": ["--filename", "{buffer_path}"],
+        },
+      },
+    },
+  },
+
+  // ---------- Language servers ----------
+  "lsp": {
+    "gopls": {
+      // Igual que el linter gofumpt de los .golangci.yaml
+      "initialization_options": { "gofumpt": true },
+    },
+    "golangci-lint": {
+      // golangci-lint v1 (1.64.x); usa el .golangci.yaml de cada repo. show-stats=false: el
+      // "N issues." que imprime show-stats: true rompe el JSON que lee el language server.
+      // Shims de asdf con ruta absoluta: Zed carga el PATH de bash (sin asdf). El shim elige la
+      // versión según .tool-versions, así que cambiar de versión no requiere tocar esto.
+      "initialization_options": {
+        "command": [
+          "/home/joe/.asdf/shims/golangci-lint",
+          "run",
+          "--out-format",
+          "json",
+          "--show-stats=false",
+          "--issues-exit-code=1",
+        ],
+      },
+    },
+    "terraform-ls": {
+      // terraform-ls formatea llamando al CLI; sin esto falla "Terraform (CLI) is required"
+      "initialization_options": {
+        "terraform": { "path": "/home/joe/.asdf/shims/terraform" },
+      },
+    },
+    "angular": {
+      // La extensión no trae el server: usa uno global (npm -g → ~/.local, ver npmrc). Requiere también
+      // typescript y @angular/language-service globales de primer nivel (la extensión no busca deps anidadas).
+      // Si el proyecto tiene su propio typescript/language-service en node_modules, se prefieren esos.
+      "initialization_options": {
+        "angular_language_server_path": "/home/joe/.local/lib/node_modules/@angular/language-server",
+      },
+    },
+    "eslint": {
+      // Busca el eslint.config del proyecto aunque abras la carpeta raíz
+      "settings": { "workingDirectory": { "mode": "auto" } },
+    },
+  },
+}
