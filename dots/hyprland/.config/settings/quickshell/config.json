@@ -1,6 +1,6 @@
 {
   "appearance": {
-    "darkModeSurfaces": 2.5,
+    "darkModeSurfaces": 2,
     "extraBackgroundTint": true,
     "fakeScreenRounding": 0,
     "fonts": {
@@ -16,10 +16,10 @@
       "accentColor": "",
       "source": "theme",
       "theme": {
-        "dark": "tokyonight-dark",
+        "dark": "obsidian",
         "light": "flexoki-light"
       },
-      "type": "scheme-vibrant"
+      "type": "auto"
     },
     "themeTransition": "circle",
     "themeTransitionDuration": 700,
