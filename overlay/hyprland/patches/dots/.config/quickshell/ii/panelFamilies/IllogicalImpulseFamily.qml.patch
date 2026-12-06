@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml b/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml
-index 61a901fa..d52b5ac9 100644
+index 61a901fa..4175bbee 100644
 --- a/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml
 +++ b/dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml
 @@ -4,6 +4,7 @@ import Quickshell
@@ -10,19 +10,20 @@ index 61a901fa..d52b5ac9 100644
  import qs.modules.ii.cheatsheet
  import qs.modules.ii.dock
  import qs.modules.ii.lock
-@@ -15,10 +16,9 @@ import qs.modules.ii.overview
+@@ -15,10 +16,10 @@ import qs.modules.ii.overview
  import qs.modules.ii.polkit
  import qs.modules.ii.regionSelector
  import qs.modules.ii.screenCorners
 -import qs.modules.ii.screenTranslator
  import qs.modules.ii.sessionScreen
 -import qs.modules.ii.sidebarLeft
++import qs.modules.ii.settingsWindow
  import qs.modules.ii.sidebarRight
 +import qs.modules.ii.themeTransition
  import qs.modules.ii.overlay
  import qs.modules.ii.verticalBar
  import qs.modules.ii.wallpaperSelector
-@@ -26,6 +26,7 @@ import qs.modules.ii.wallpaperSelector
+@@ -26,6 +27,7 @@ import qs.modules.ii.wallpaperSelector
  Scope {
      PanelLoader { extraCondition: !Config.options.bar.vertical; component: Bar {} }
      PanelLoader { component: Background {} }
@@ -30,13 +31,14 @@ index 61a901fa..d52b5ac9 100644
      PanelLoader { component: Cheatsheet {} }
      PanelLoader { extraCondition: Config.options.dock.enable; component: Dock {} }
      PanelLoader { component: Lock {} }
-@@ -38,10 +39,9 @@ Scope {
+@@ -38,10 +40,10 @@ Scope {
      PanelLoader { component: Polkit {} }
      PanelLoader { component: RegionSelector {} }
      PanelLoader { component: ScreenCorners {} }
 -    PanelLoader { component: ScreenTranslator {} }
      PanelLoader { component: SessionScreen {} }
 -    PanelLoader { component: SidebarLeft {} }
++    PanelLoader { component: SettingsWindow {} }
      PanelLoader { component: SidebarRight {} }
 +    PanelLoader { component: ThemeTransition {} }
      PanelLoader { extraCondition: Config.options.bar.vertical; component: VerticalBar {} }

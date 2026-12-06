@@ -16,9 +16,9 @@ Singleton {
     }
 
     // Abre Settings; page = nombre del archivo de la página sin .qml (p. ej. "UpdateConfig").
+    // Una sola ventana (la del shell): si ya está abierta la trae al workspace actual. Ver scripts/settings/open.sh.
     function openSettings(page) {
-        const pageEnv = page ? [`QS_SETTINGS_PAGE=${page}`] : [];
-        Quickshell.execDetached([...root.cleanEnv, ...pageEnv, "qs", "-p", Quickshell.shellPath("settings.qml")]);
+        Quickshell.execDetached([...root.cleanEnv, "bash", Quickshell.shellPath("scripts/settings/open.sh"), page ?? ""]);
     }
 
     // Ventana de calendario (una sola instancia); day = "YYYY-MM-DD" opcional para abrir en ese día.

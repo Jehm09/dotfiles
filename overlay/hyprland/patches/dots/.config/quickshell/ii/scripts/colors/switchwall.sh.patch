@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
-index 7c52083a..04837a1a 100755
+index 7c52083a..6fde54cd 100755
 --- a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
 +++ b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
 @@ -4,11 +4,15 @@ QUICKSHELL_CONFIG_NAME="ii"
@@ -209,7 +209,7 @@ index 7c52083a..04837a1a 100755
      fi
  
      # Set harmony and related properties
-@@ -301,13 +420,76 @@ switch() {
+@@ -301,13 +420,78 @@ switch() {
          [[ "$harmony" != "null" && -n "$harmony" ]] && generate_colors_material_args+=(--harmony "$harmony")
          [[ "$harmonize_threshold" != "null" && -n "$harmonize_threshold" ]] && generate_colors_material_args+=(--harmonize_threshold "$harmonize_threshold")
          [[ "$term_fg_boost" != "null" && -n "$term_fg_boost" ]] && generate_colors_material_args+=(--term_fg_boost "$term_fg_boost")
@@ -221,6 +221,8 @@ index 7c52083a..04837a1a 100755
      matugen "${matugen_args[@]}"
 +    # matugen escribe ahí la imagen que recibió (la miniatura): se deja la ruta real del fondo.
 +    [[ -n "$imgpath" ]] && printf '%s\n' "$imgpath" > "$STATE_DIR/user/generated/wallpaper/path.txt"
++    # Miniatura para la vista previa de Settings (en segundo plano: no demora el cambio de colores).
++    [[ -n "$imgpath" ]] && setsid -f "$SCRIPT_DIR/wallpaper_preview.sh" "$imgpath" >/dev/null 2>&1
 +    # La paleta de terminal sale de la misma semilla que el shell (su primary), no de analizar la
 +    # imagen otra vez: ese análisis propio elegía otro color (casi negro con un tinte rojo sobre un
 +    # fondo verde) y la terminal quedaba con otra paleta. --path gana sobre --color, así que se saca.
@@ -286,7 +288,7 @@ index 7c52083a..04837a1a 100755
      "$SCRIPT_DIR"/applycolor.sh
  
      # Pass screen width, height, and wallpaper path to post_process
-@@ -395,7 +577,7 @@ main() {
+@@ -395,7 +579,7 @@ main() {
      fi
  
      # Validate type_flag (allow 'auto' as well)

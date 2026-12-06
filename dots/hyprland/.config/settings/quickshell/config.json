@@ -16,7 +16,7 @@
       "accentColor": "",
       "source": "theme",
       "theme": {
-        "dark": "obsidian",
+        "dark": "tokyonight-dark",
         "light": "flexoki-light"
       },
       "type": "scheme-vibrant"

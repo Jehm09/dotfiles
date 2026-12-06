@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml b/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
-index 75d956a8..168123e9 100644
+index 75d956a8..c7bb5283 100644
 --- a/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
 +++ b/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
 @@ -11,18 +11,6 @@ import qs.modules.common.functions
@@ -21,7 +21,42 @@ index 75d956a8..168123e9 100644
      component SmallLightDarkPreferenceButton: RippleButton {
          id: smallLightDarkPreferenceButton
          required property bool dark
-@@ -86,36 +74,6 @@ ContentPage {
+@@ -68,11 +56,33 @@ ContentPage {
+                 implicitWidth: 340
+                 implicitHeight: 200
+                 
++                // Miniatura del fondo (scripts/colors/wallpaper_preview.sh): el original puede pesar 10+ MB
++                // y decodificarlo entero se veía como un instante en negro. Si falta o es de otro fondo,
++                // se genera y mientras tanto se usa el original.
++                FileView {
++                    id: previewInfo
++                    path: `${Directories.state}/user/generated/wallpaper/preview.txt`.replace("file://", "")
++                    watchChanges: true
++                    onFileChanged: reload()
++                    onLoadFailed: previewGen.running = true
++                    onLoaded: {
++                        const [image, thumb] = text().trim().split("\n");
++                        if (image !== Config.options.background.wallpaperPath) previewGen.running = true;
++                    }
++                }
++                Process {
++                    id: previewGen
++                    command: [`${Directories.scriptPath}/colors/wallpaper_preview.sh`.replace("file://", ""), Config.options.background.wallpaperPath]
++                }
++
+                 StyledImage {
+                     id: wallpaperPreview
+                     anchors.fill: parent
+                     fillMode: Image.PreserveAspectCrop
+-                    source: Config.options.background.wallpaperPath
++                    source: {
++                        const [image, thumb] = (previewInfo.loaded ? previewInfo.text().trim() : "").split("\n");
++                        return image === Config.options.background.wallpaperPath && thumb ? thumb : Config.options.background.wallpaperPath;
++                    }
+                     cache: false
+                     layer.enabled: true
+                     layer.effect: OpacityMask {
+@@ -86,36 +96,6 @@ ContentPage {
              }
  
              ColumnLayout {
@@ -58,7 +93,7 @@ index 75d956a8..168123e9 100644
                  RippleButtonWithIcon {
                      Layout.fillWidth: true
                      materialIcon: "wallpaper"
-@@ -170,52 +128,6 @@ ContentPage {
+@@ -170,52 +150,6 @@ ContentPage {
              }
          }
  
@@ -111,7 +146,7 @@ index 75d956a8..168123e9 100644
          ConfigSwitch {
              buttonIcon: "ev_shadow"
              text: Translation.tr("Transparency")
-@@ -340,7 +252,7 @@ ContentPage {
+@@ -340,7 +274,7 @@ ContentPage {
              mainText: justCopied ? Translation.tr("Path copied") : Translation.tr("Copy path")
              onClicked: {
                  copyPathButton.justCopied = true
