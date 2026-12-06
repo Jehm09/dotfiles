@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Reemplazo mínimo de plasma-apply-colorscheme (venía en plasma-workspace, que ya no se instala: sin
+sesión Plasma solo arrastraba KDE de más).
+
+Copia los grupos de color de un esquema (~/.local/share/color-schemes/<nombre>.colors) a kdeglobals y
+avisa por D-Bus a las apps Qt abiertas (KGlobalSettings.notifyChange, el mismo aviso que manda Plasma);
+plasma-integration las repinta con la paleta nueva. switchwall.sh antepone esta carpeta al PATH, así
+también lo usa kde-material-you-colors, que llama a "plasma-apply-colorscheme" por nombre.
+
+Uso: plasma-apply-colorscheme NOMBRE | NOMBRE.colors | /ruta/al/esquema.colors
+"""
+import configparser
+import os
+import subprocess
+import sys
+
+DATA_HOME = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+SCHEME_DIRS = [os.path.join(DATA_HOME, "color-schemes"), "/usr/share/color-schemes"]
+# Grupos del esquema que pasan tal cual a kdeglobals (lo mismo que copia KColorSchemeManager).
+COPIED_PREFIXES = ("Colors:", "ColorEffects:", "WM")
+PALETTE_CHANGED = 0
+
+
+def ini():
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.optionxform = str  # KConfig distingue mayúsculas
+    return parser
+
+
+def find_scheme(arg):
+    if os.path.isfile(arg):
+        return arg
+    name = arg[:-len(".colors")] if arg.endswith(".colors") else arg
+    for directory in SCHEME_DIRS:
+        path = os.path.join(directory, f"{name}.colors")
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0 if len(sys.argv) == 2 else 1
+    path = find_scheme(sys.argv[1])
+    if not path:
+        print(f"Color scheme not found: {sys.argv[1]}", file=sys.stderr)
+        return 1
+
+    scheme = ini()
+    scheme.read(path)
+    kdeglobals_path = os.path.join(CONFIG_HOME, "kdeglobals")
+    kdeglobals = ini()
+    kdeglobals.read(kdeglobals_path)
+
+    for section in list(kdeglobals.sections()):
+        if section.startswith(COPIED_PREFIXES):
+            kdeglobals.remove_section(section)
+    for section in scheme.sections():
+        if section.startswith(COPIED_PREFIXES):
+            kdeglobals[section] = dict(scheme[section])
+
+    scheme_id = scheme.get("General", "ColorScheme", fallback=os.path.basename(path)[:-len(".colors")])
+    if not kdeglobals.has_section("General"):
+        kdeglobals.add_section("General")
+    kdeglobals["General"]["ColorScheme"] = scheme_id
+    kdeglobals["General"].pop("ColorSchemeHash", None)
+    if scheme.has_option("KDE", "contrast"):
+        if not kdeglobals.has_section("KDE"):
+            kdeglobals.add_section("KDE")
+        kdeglobals["KDE"]["contrast"] = scheme["KDE"]["contrast"]
+
+    tmp = f"{kdeglobals_path}.tmp"
+    with open(tmp, "w") as f:
+        kdeglobals.write(f, space_around_delimiters=False)
+    os.replace(tmp, kdeglobals_path)
+
+    subprocess.run(["dbus-send", "--session", "--type=signal", "/KGlobalSettings",
+                    "org.kde.KGlobalSettings.notifyChange", f"int32:{PALETTE_CHANGED}", "int32:0"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print(f'Successfully applied the color scheme "{scheme_id}"')
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

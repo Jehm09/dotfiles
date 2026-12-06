@@ -214,6 +214,32 @@ scratch, which keeps the root UUID, the ESP search line, the kernel and initrd
 paths and any microcode images correct on any machine, with nothing hardcoded to
 drift.
 
+## What starts at boot
+
+Only the essentials start automatically: Hyprland, quickshell, network and
+audio. User apps are opened by hand when they are needed. `setup` never
+enables the services below: a fresh install already matches, apart from the
+manual steps noted here.
+
+| Service | State | Why |
+|---|---|---|
+| `NetworkManager`, `bluetooth`, `greetd`, `earlyoom`, `rtkit-daemon`, `power-profiles-daemon`, `lm_sensors` | enabled | System basics (`greetd` is enabled by `setup greeter`). |
+| `docker.socket` | enabled (manual) | On-demand start: Docker runs the first time it is used. `docker.service` stays disabled. Docker is installed by hand, so after installing it run `sudo systemctl enable docker.socket`. |
+| `proton.VPN.service` | disabled | The Proton VPN app starts its daemon through D-Bus when it opens. |
+| `tailscaled` | enabled, on purpose | Joe's decision: the connection is controlled with `tailscale up` / `tailscale down`, with no extra `systemctl` step. |
+
+`~/.config/autostart/` stays empty. **MEGAsync** adds itself on install: in
+MEGAsync, turn off *Preferences → Start automatically*, or delete
+`~/.config/autostart/megasync.desktop`. Leftovers of the old Plasma install
+(`plasma-desktop`, `plasma-workspace`, `powerdevil`, `xdg-desktop-portal-kde`,
+the Plasma applets…), `lutris` and `unified-remote-server` were removed on
+2026-12-05.
+
+Of KDE, only `plasma-integration` is kept. It is the Qt platform theme behind
+`QT_QPA_PLATFORMTHEME=kde`, and without it Qt apps and quickshell lose the
+palette and the icons. `plasma-apply-colorscheme` is replaced by
+`scripts/colors/kde/bin/plasma-apply-colorscheme`.
+
 ## Secure Boot
 
 This machine boots Arch with Secure Boot on, using its own `sbctl` keys plus

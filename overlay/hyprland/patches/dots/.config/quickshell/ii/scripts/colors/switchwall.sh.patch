@@ -1,8 +1,8 @@
 diff --git a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
-index 7c52083a..95848184 100755
+index 7c52083a..04837a1a 100755
 --- a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
 +++ b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
-@@ -4,11 +4,12 @@ QUICKSHELL_CONFIG_NAME="ii"
+@@ -4,11 +4,15 @@ QUICKSHELL_CONFIG_NAME="ii"
  XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
  XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
  XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
@@ -12,11 +12,14 @@ index 7c52083a..95848184 100755
  STATE_DIR="$XDG_STATE_HOME/quickshell"
  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 -SHELL_CONFIG_FILE="$XDG_CONFIG_HOME/illogical-impulse/config.json"
++# plasma-apply-colorscheme propio (kde/bin): plasma-workspace ya no se instala. Va en el PATH para que
++# también lo encuentre kde-material-you-colors, que lo llama por nombre.
++export PATH="$SCRIPT_DIR/kde/bin:$PATH"
 +SHELL_CONFIG_FILE="$XDG_CONFIG_HOME/settings/quickshell/config.json"
  MATUGEN_DIR="$XDG_CONFIG_HOME/matugen"
  terminalscheme="$SCRIPT_DIR/terminal/scheme-base.json"
  
-@@ -24,7 +25,7 @@ handle_kde_material_you_colors() {
+@@ -24,7 +28,7 @@ handle_kde_material_you_colors() {
      # Map $type_flag to allowed scheme variants for kde-material-you-colors-wrapper.sh
      local kde_scheme_variant=""
      case "$type_flag" in
@@ -25,7 +28,7 @@ index 7c52083a..95848184 100755
              kde_scheme_variant="$type_flag"
              ;;
          *)
-@@ -50,12 +51,76 @@ pre_process() {
+@@ -50,12 +54,76 @@ pre_process() {
      fi
  }
  
@@ -103,7 +106,7 @@ index 7c52083a..95848184 100755
      "$SCRIPT_DIR/code/material-code-set-color.sh" &
  }
  
-@@ -155,25 +220,72 @@ set_thumbnail_path() {
+@@ -155,25 +223,72 @@ set_thumbnail_path() {
      fi
  }
  
@@ -186,7 +189,7 @@ index 7c52083a..95848184 100755
      read scale screenx screeny screensizey < <(hyprctl monitors -j | jq '.[] | select(.focused) | .scale, .x, .y, .height' | xargs)
      cursorposx=$(hyprctl cursorpos -j | jq '.x' 2>/dev/null) || cursorposx=960
      cursorposx=$(bc <<< "scale=0; ($cursorposx - $screenx) * $scale / 1")
-@@ -251,7 +363,7 @@ switch() {
+@@ -251,7 +366,7 @@ switch() {
                  exit 1
              fi
          else
@@ -195,7 +198,7 @@ index 7c52083a..95848184 100755
              generate_colors_material_args=(--path "$imgpath")
              # Update wallpaper path in config
              set_wallpaper_path "$imgpath"
-@@ -291,6 +403,10 @@ switch() {
+@@ -291,6 +406,10 @@ switch() {
              echo "App and shell theming disabled, skipping matugen and color generation"
              return
          fi
@@ -206,7 +209,7 @@ index 7c52083a..95848184 100755
      fi
  
      # Set harmony and related properties
-@@ -301,13 +417,76 @@ switch() {
+@@ -301,13 +420,76 @@ switch() {
          [[ "$harmony" != "null" && -n "$harmony" ]] && generate_colors_material_args+=(--harmony "$harmony")
          [[ "$harmonize_threshold" != "null" && -n "$harmonize_threshold" ]] && generate_colors_material_args+=(--harmonize_threshold "$harmonize_threshold")
          [[ "$term_fg_boost" != "null" && -n "$term_fg_boost" ]] && generate_colors_material_args+=(--term_fg_boost "$term_fg_boost")
@@ -283,7 +286,7 @@ index 7c52083a..95848184 100755
      "$SCRIPT_DIR"/applycolor.sh
  
      # Pass screen width, height, and wallpaper path to post_process
-@@ -395,7 +574,7 @@ main() {
+@@ -395,7 +577,7 @@ main() {
      fi
  
      # Validate type_flag (allow 'auto' as well)
