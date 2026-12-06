@@ -61,6 +61,13 @@ _install_pkgs() {
 # editing the kernel line from GRUB by hand on every boot.
 _require_rescue() {
     [[ -f /boot/grub/custom.cfg ]] && return 0
+    # Sin GRUB (systemd-boot, o GRUB en otra ruta) la entrada no se puede agregar: antes esto cortaba todo
+    # `setup post` en un portátil. Queda el aviso; Ctrl+Alt+F2 sigue dando una consola si el greeter falla.
+    if [[ ! -f /boot/grub/grub.cfg ]]; then
+        warn "No /boot/grub/grub.cfg — cannot add the GRUB console entry on this machine."
+        warn "If the login screen ever fails to start, press Ctrl+Alt+F2 for a console."
+        return 0
+    fi
     warn "There is no GRUB console entry — if the greeter fails you are locked out."
     info "Adding one now..."
     bash "$DOTFILES_DIR/cmd/lib/grub.sh" rescue
