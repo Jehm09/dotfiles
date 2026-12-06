@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml b/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml
-index 6012566d..8a4852e2 100644
+index 6012566d..32179b8a 100644
 --- a/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml
 +++ b/dots/.config/quickshell/ii/services/MaterialThemeLoader.qml
 @@ -16,6 +16,15 @@ Singleton {
@@ -18,14 +18,17 @@ index 6012566d..8a4852e2 100644
          themeFileView.reload()
      }
  
-@@ -29,8 +38,33 @@ Singleton {
+@@ -29,22 +38,46 @@ Singleton {
                  Appearance.m3colors[m3Key] = json[key]
              }
          }
 -        
 +
          Appearance.m3colors.darkmode = (Appearance.m3colors.m3background.hslLightness < 0.5)
-+
+-    }
+ 
+-    function resetFilePathNextTime() {
+-        resetFilePathNextWallpaperChange.enabled = true
 +        // Darken all surface colors in dark mode.
 +        // Affects every quickshell component regardless of whether it reads m3colors.* directly
 +        // or via the derived Appearance.colors.col* properties.
@@ -44,16 +47,42 @@ index 6012566d..8a4852e2 100644
 +                }
 +            }
 +        }
-+    }
-+
-+    // Re-apply when the user adjusts the dark surfaces slider in Settings
-+    Connections {
-+        target: Config.options.appearance
-+        function onDarkModeSurfacesChanged() { root.reapplyTheme() }
      }
  
-     function resetFilePathNextTime() {
-@@ -87,11 +121,5 @@ Singleton {
++    // Re-apply when the user adjusts the dark surfaces slider in Settings
+     Connections {
+-        id: resetFilePathNextWallpaperChange
+-        enabled: false
+-        target: Config.options.background
+-        function onWallpaperPathChanged() {
++        target: Config.options.appearance
++        function onDarkModeSurfacesChanged() { root.reapplyTheme() }
++    }
++
++    // En un equipo recién instalado colors.json no existe cuando arranca el shell, y FileView no vigila
++    // archivos ausentes (upstream solo lo volvía a buscar al cambiar de fondo; con tema fijo o claro/oscuro,
++    // nunca). switchwall.sh avisa al terminar de escribir los colores; si el archivo no estaba cargado, se
++    // vuelve a abrir. Si ya lo estaba, el propio FileView vio el cambio.
++    GlobalShortcut {
++        name: "themeReload"
++        description: "Reload the generated colors (switchwall.sh calls it after writing them)"
++        onPressed: {
++            if (themeFileView.loaded) return
+             root.filePath = ""
+             root.filePath = Directories.generatedMaterialThemePath
+-            resetFilePathNextWallpaperChange.enabled = false
+         }
+     }
+ 
+@@ -70,7 +103,6 @@ Singleton {
+             const fileContent = themeFileView.text()
+             root.applyColors(fileContent)
+         }
+-        onLoadFailed: root.resetFilePathNextTime();
+     }
+ 
+     function toggleLightDark() {
+@@ -87,11 +119,5 @@ Singleton {
          }
      }
  

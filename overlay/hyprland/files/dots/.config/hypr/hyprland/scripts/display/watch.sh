@@ -23,6 +23,11 @@ command -v inotifywait >/dev/null 2>&1 || {
     exit 1
 }
 
+# Equipo recién instalado: monitors.lua y workspaces.lua no existen hasta el primer cambio en Settings →
+# Display, y este script solo reacciona a cambios. Se generan una vez al arrancar si faltan.
+[[ -f "$HYPR_DIR/monitors.lua" ]] || "$APPLY_MON"
+[[ -f "$HYPR_DIR/workspaces.lua" ]] || "$APPLY_WS"
+
 # Snapshots de las distintas piezas que nos importan, por separado.
 snapshot_mon_full() { jq -c '{m: .display.monitors, o: .display.order, v: .display.vrr}' "$CFG" 2>/dev/null; }
 snapshot_order()    { jq -c '.display.order' "$CFG" 2>/dev/null; }

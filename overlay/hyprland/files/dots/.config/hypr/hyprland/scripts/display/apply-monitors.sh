@@ -63,6 +63,10 @@ records() {
         | @tsv' "$CONFIG_JSON"
 }
 
+# Modo para hl.monitor. Sin resolución guardada (solo se cambió la escala, p. ej. la pantalla de un
+# portátil) quedaba "0x0@0": Hyprland lo rechaza en silencio y con él se perdía también la escala.
+mode_of() { [[ "$1" == 0 || "$2" == 0 ]] && echo preferred || echo "${1}x${2}@${3}"; }
+
 # Una sola pasada de jq: el mismo set de registros alimenta el .lua y el dispatch.
 mapfile -t RECORDS < <(records)
 
@@ -84,7 +88,7 @@ live_enabled() { grep -qxF "$1" <<<"$LIVE_ON"; }
         if [[ "$enabled" == "false" ]]; then
             echo "hl.monitor({ output = \"${sel}\", disabled = true })"
         else
-            echo "hl.monitor({ output = \"${sel}\", mode = \"${w}x${h}@${hz}\", position = \"${x}x${y}\", scale = ${scale} })"
+            echo "hl.monitor({ output = \"${sel}\", mode = \"$(mode_of "$w" "$h" "$hz")\", position = \"${x}x${y}\", scale = ${scale} })"
         fi
     done
     echo ""
@@ -123,9 +127,11 @@ needs_change() {
     cur_y=$(echo "$mon" | jq -r '.y')
     cur_scale=$(echo "$mon" | jq -r '.scale')
 
-    [[ "$cur_w" != "$w" || "$cur_h" != "$h" ]] && return 0
+    if [[ "$w" != 0 && "$h" != 0 ]]; then   # sin resolución guardada vale la que tenga ("preferred")
+        [[ "$cur_w" != "$w" || "$cur_h" != "$h" ]] && return 0
+        diff_gt "$cur_hz" "$hz" 0.1 && return 0      # 0.1 Hz tolerance
+    fi
     [[ "$cur_x" != "$x" || "$cur_y" != "$y" ]] && return 0
-    diff_gt "$cur_hz" "$hz" 0.1 && return 0      # 0.1 Hz tolerance
     diff_gt "$cur_scale" "$scale" 0.001 && return 0
     return 1
 }
@@ -140,7 +146,7 @@ dispatch() {
     scale_f=$(awk -v s="$scale" 'BEGIN { printf "%.6f", s }')
     # disabled = false explícito para reactivar monitores previamente disabled.
     hyprctl eval \
-        "hl.monitor({output = \"$sel\", mode = \"${w}x${h}@${hz}\", position = \"${x}x${y}\", scale = $scale_f, disabled = false})" \
+        "hl.monitor({output = \"$sel\", mode = \"$(mode_of "$w" "$h" "$hz")\", position = \"${x}x${y}\", scale = $scale_f, disabled = false})" \
         >/dev/null 2>&1
 }
 

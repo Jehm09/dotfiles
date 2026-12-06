@@ -316,6 +316,16 @@ if [[ $_do_desktop == true ]]; then
             warn "No packages found in ${_pkg_files[*]}"
         fi
     fi
+
+    # Lo que archinstall instala y este escritorio no usa. network-manager-applet viene con la red de
+    # NetworkManager y su ícono de bandeja duplicaba el Wi-Fi de la barra (la red se maneja desde la barra y
+    # Settings → Network). NetworkManager se queda: es el que hace funcionar la red.
+    _unwanted=(network-manager-applet)
+    mapfile -t _present < <(pacman -Qq "${_unwanted[@]}" 2>/dev/null || true)
+    if ((${#_present[@]})); then
+        info "Removing ${_present[*]} — not used by this desktop"
+        sudo pacman -Rns --noconfirm "${_present[@]}" || warn "Could not remove ${_present[*]} — something depends on it"
+    fi
 fi
 
 # ------------------------------------------------------------------
@@ -458,13 +468,8 @@ if [[ $_do_shell == true ]]; then
         chsh -s "$FISH_BIN"
         success "Default shell set to fish"
     fi
-
-    _asdf_conf="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/asdf.fish"
-    if [[ ! -f "$_asdf_conf" ]]; then
-        info "Configuring asdf-vm for fish..."
-        mkdir -p "$(dirname "$_asdf_conf")"
-        echo 'source /opt/asdf-vm/asdf.fish' > "$_asdf_conf"
-    fi
+    # asdf: lo configura config.fish (shims de asdf ≥0.16). El viejo `source /opt/asdf-vm/asdf.fish` ya no
+    # existe en el paquete y daba un error en cada fish.
 fi
 
 # ------------------------------------------------------------------

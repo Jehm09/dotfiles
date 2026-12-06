@@ -39,8 +39,18 @@ def ordered($live):
     ( .display as $d
       | (($d.monitors) // []) as $mons
       | [ (($d.order) // [])[] as $k | entry_of($k; $mons) ]
-      | map(select(. != null and (.enabled != false))) );
+      | map(select(. != null and (.enabled != false) and (live_of(.; $live) != null))) as $known
+      | ([ $known[] | live_of(.; $live).name ]) as $taken
+      | ([ $mons[] | select(.enabled == false) | live_of(.; $live) | select(. != null) | .name ]) as $off
+      | $known + [ $live[]
+                   | select((.disabled // false) == false)
+                   | select(.name as $n | ($taken | index($n)) == null and ($off | index($n)) == null)
+                   | {desc: .description, name: .name} ] );
 '
+
+# ordered(): los de display.order que están CONECTADOS y habilitados, y al final las pantallas conectadas
+# que la config no conoce (otro equipo con el config.json del PC, un monitor nuevo). Antes devolvía también
+# los desconectados: en el portátil los workspaces iban a los monitores del PC y no se podía cambiar de uno.
 
 # Monitores vivos tal cual los ve Hyprland (name + description).
 live_monitors_json() {
