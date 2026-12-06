@@ -3,7 +3,7 @@
 # Run from the Arch ISO live environment as root via:  setup install
 #
 # Steps, in order:
-#   1  Validate       refuse to start unless the two JSONs and apps.conf exist
+#   1  Validate       refuse to start unless the JSON and apps.conf exist
 #   2  Inject         merge apps.conf's official-repo packages into the JSON
 #   3  archinstall    run the automated installer with the merged config
 #
@@ -13,8 +13,11 @@
 #
 # To customize before running:
 #   archinstall/user_configuration.json  — disk layout, locale, kernel, mirrors, etc.
-#   archinstall/user_credentials.json    — user/root passwords (argon2id-encrypted)
 #   packages/apps.conf                   — packages to include in the install
+#
+# Usuario y contraseñas NO van en el repo: se escriben en el menú de archinstall en cada instalación
+# ("User account" y "Root password"). Antes iban cifradas en user_credentials.json, pero cifradas con la
+# misma contraseña de sudo y en un repo público.
 #
 # The live ISO is deliberately NOT updated first (`pacman -Syu`): it desyncs the
 # live system from the mirror snapshot archinstall then installs from, and on a
@@ -26,7 +29,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 CONFIG="$SCRIPT_DIR/archinstall/user_configuration.json"
-CREDS="$SCRIPT_DIR/archinstall/user_credentials.json"
 APPS_CONF="$REPO_ROOT/packages/apps.conf"
 
 LOG_FILE="$REPO_ROOT/arch-install.log"
@@ -39,7 +41,7 @@ echo ""
 # ------------------------------------------------------------------
 # 1. Validate required files
 # ------------------------------------------------------------------
-for f in "$CONFIG" "$CREDS" "$APPS_CONF"; do
+for f in "$CONFIG" "$APPS_CONF"; do
     [[ -f "$f" ]] || { echo "ERROR: required file not found: $f"; exit 1; }
 done
 
@@ -81,10 +83,11 @@ PY
 echo ""
 echo "==> Starting archinstall..."
 echo "    Config : $CONFIG"
-echo "    Creds  : $CREDS"
+echo ""
+echo "    En el menú: \"User account\" (tu usuario, con sudo) y \"Root password\" antes de \"Install\"."
 echo ""
 
-archinstall --config "$CONFIG" --creds "$CREDS"
+archinstall --config "$CONFIG"
 
 echo ""
 echo "==> Installation complete."

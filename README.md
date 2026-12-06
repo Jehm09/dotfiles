@@ -35,6 +35,10 @@ git clone <repo> dotfiles && cd dotfiles
 # Reboot when done
 ```
 
+archinstall opens with the repo's configuration loaded. The user account and the
+passwords are not in the repo: set **User account** (with sudo) and **Root
+password** in its menu every time, and check the target disk.
+
 ### 2. Post-install (first boot)
 
 `setup install` is the only one-off: it runs archinstall from the live ISO and
@@ -308,8 +312,7 @@ dotfiles/
 │       ├── install.sh       Arch installer via archinstall
 │       ├── post-install.sh  Post-install setup
 │       └── archinstall/
-│           ├── user_configuration.json   archinstall config (kernel, locale, mirrors...)
-│           └── user_credentials.json     Encrypted credentials (argon2id)
+│           └── user_configuration.json   archinstall config (kernel, locale, mirrors...)
 ├── dots/
 │   ├── common/.config/      Compositor-agnostic app configs — symlinked
 │   └── hyprland/.config/    Our own Hyprland-side additions only (settings/, systemd/, fish/)
