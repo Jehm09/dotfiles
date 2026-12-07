@@ -1,8 +1,18 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/calendar_layout.js b/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/calendar_layout.js
-index e2042bff..48ba6dac 100644
+index e2042bff..942c7b68 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/calendar_layout.js
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/calendar_layout.js
-@@ -60,6 +60,13 @@ function getDateInXMonthsTime(x) {
+@@ -40,7 +40,8 @@ function getPrevMonthDays(month, year) {
+     return 31;
+ }
+ 
+-function getDateInXMonthsTime(x) {
++// `_refresh` no se usa: obliga a quien llama a pasar de qué depende "hoy" (fecha del reloj, apertura del panel).
++function getDateInXMonthsTime(x, _refresh) {
+     var currentDate = new Date(); // Get the current date
+     if (x == 0) return currentDate; // If x is 0, return the current date
+ 
+@@ -60,6 +61,13 @@ function getDateInXMonthsTime(x) {
      return targetDate;
  }
  
@@ -16,7 +26,7 @@ index e2042bff..48ba6dac 100644
  function getCalendarLayout(dateObject, highlight) {
      if (!dateObject) dateObject = new Date();
      const weekday = (dateObject.getDay() + 6) % 7; // MONDAY IS THE FIRST DAY OF THE WEEK
-@@ -87,6 +94,7 @@ function getCalendarLayout(dateObject, highlight) {
+@@ -87,6 +95,7 @@ function getCalendarLayout(dateObject, highlight) {
      while (i < 6 && j < 7) {
          calendar[i][j] = {
              "day": toFill,

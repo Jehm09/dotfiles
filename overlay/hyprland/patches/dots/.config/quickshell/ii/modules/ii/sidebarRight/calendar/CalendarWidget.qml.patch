@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/CalendarWidget.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/CalendarWidget.qml
-index 002a9e31..74b7b2f1 100644
+index 002a9e31..7ee360f6 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/CalendarWidget.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/calendar/CalendarWidget.qml
 @@ -1,3 +1,4 @@
@@ -7,24 +7,28 @@ index 002a9e31..74b7b2f1 100644
  import qs.services
  import qs.modules.common
  import qs.modules.common.widgets
-@@ -9,8 +10,15 @@ Item {
+@@ -9,8 +10,19 @@ Item {
      // Layout.topMargin: 10
      anchors.topMargin: 10
      property int monthShift: 0
 -    property var viewingDate: CalendarLayout.getDateInXMonthsTime(monthShift)
-+    // new Date() no es reactivo: sin depender de DateTime.date (cambia una vez por día, también al volver de
-+    // suspensión) el "hoy" quedaba congelado en el día en que se creó el widget
-+    property var viewingDate: {
-+        DateTime.date;
-+        return CalendarLayout.getDateInXMonthsTime(monthShift);
++    // new Date() no es reactivo: "hoy" se recalcula cuando cambia la fecha del reloj y cada vez que se abre el
++    // sidebar. Lo segundo cubre la vuelta de la suspensión, donde solo con el reloj seguía mostrando ayer.
++    property int openCount: 0
++    Connections {
++        target: GlobalStates
++        function onSidebarRightOpenChanged() {
++            if (GlobalStates.sidebarRightOpen) openCount++;
++        }
 +    }
++    property var viewingDate: CalendarLayout.getDateInXMonthsTime(monthShift, [DateTime.date, openCount])
      property var calendarLayout: CalendarLayout.getCalendarLayout(viewingDate, monthShift === 0)
 +    onViewingDateChanged: Holidays.ensureYear(viewingDate.getFullYear())
 +    Component.onCompleted: Holidays.ensureYear(viewingDate.getFullYear())
      width: calendarColumn.width
      implicitHeight: calendarColumn.height + 10 * 2
  
-@@ -57,6 +65,26 @@ Item {
+@@ -57,6 +69,26 @@ Item {
                  Layout.fillWidth: true
                  Layout.fillHeight: false
              }
@@ -51,7 +55,7 @@ index 002a9e31..74b7b2f1 100644
              CalendarHeaderButton {
                  forceCircle: true
                  downAction: () => {
-@@ -114,6 +142,7 @@ Item {
+@@ -114,6 +146,7 @@ Item {
                      delegate: CalendarDayButton {
                          day: calendarLayout[modelData][index].day
                          isToday: calendarLayout[modelData][index].today

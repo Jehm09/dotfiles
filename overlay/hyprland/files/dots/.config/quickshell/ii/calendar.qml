@@ -31,8 +31,11 @@ ApplicationWindow {
     color: Appearance.m3colors.m3background
 
     readonly property var calLocale: Qt.locale(Config.options.calendar.locale)
+    // "Hoy" con la fecha del reloj y cada vez que la ventana se activa (tras suspender, el reloj solo no alcanzaba).
+    property int activations: 0
+    onActiveChanged: if (active) activations++
     readonly property date today: {
-        DateTime.date;
+        const refresh = [DateTime.date, root.activations];
         const now = new Date();
         return new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }
