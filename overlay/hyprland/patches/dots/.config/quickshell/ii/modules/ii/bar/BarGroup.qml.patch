@@ -1,0 +1,21 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarGroup.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarGroup.qml
+index 35769e40..88ed20b9 100644
+--- a/dots/.config/quickshell/ii/modules/ii/bar/BarGroup.qml
++++ b/dots/.config/quickshell/ii/modules/ii/bar/BarGroup.qml
+@@ -1,4 +1,5 @@
+ import qs.modules.common
++import qs.modules.common.functions
+ import QtQuick
+ import QtQuick.Layouts
+ 
+@@ -19,7 +20,9 @@ Item {
+             leftMargin: root.vertical ? 4 : 0
+             rightMargin: root.vertical ? 4 : 0
+         }
+-        color: Config.options?.bar.borderless ? "transparent" : Appearance.colors.colLayer1
++        // colLayer1 con transparencia automática queda al 10% de opacidad y, con paletas muy oscuras, del mismo tono
++        // que la barra: la píldora era invisible. Una capa del color del texto se nota sobre cualquier fondo.
++        color: Config.options?.bar.borderless ? "transparent" : ColorUtils.transparentize(Appearance.colors.colOnLayer0, 0.9)
+         radius: Appearance.rounding.small
+     }
+ 
