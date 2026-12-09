@@ -1,0 +1,14 @@
+diff --git a/dots/.config/quickshell/ii/services/Brightness.qml b/dots/.config/quickshell/ii/services/Brightness.qml
+index 939bc37d..c10c2804 100644
+--- a/dots/.config/quickshell/ii/services/Brightness.qml
++++ b/dots/.config/quickshell/ii/services/Brightness.qml
+@@ -118,6 +118,9 @@ Singleton {
+             }
+         }
+         onMultipliedBrightnessChanged: {
++            // Al (re)detectar los monitores el brillo se LEE: escribirlo de vuelta pisaba lo que otro estuviera
++            // cambiando por DDC (ddcutil a mano, el propio monitor) con una lectura vieja o tomada a medias.
++            if (!monitor.ready) return;
+             if (monitor.animationEnabled) syncBrightness();
+             else setTimer.restart();
+         }

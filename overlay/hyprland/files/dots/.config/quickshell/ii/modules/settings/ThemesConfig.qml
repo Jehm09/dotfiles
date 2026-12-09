@@ -286,20 +286,12 @@ ContentPage {
                         anchors.centerIn: parent
                         width: 64
                         height: 40
-                        StyledImage {
+                        WallpaperPreview {
                             id: sourceImage
                             visible: !page.themeSource
                             anchors.fill: parent
-                            fillMode: Image.PreserveAspectCrop
+                            radius: Appearance.rounding.verysmall
                             source: page.themeSource ? "" : page.wallpaperThumb
-                            layer.enabled: true
-                            layer.effect: OpacityMask {
-                                maskSource: Rectangle {
-                                    width: sourceImage.width
-                                    height: sourceImage.height
-                                    radius: Appearance.rounding.verysmall
-                                }
-                            }
                         }
                         MaterialSymbol {
                             visible: page.themeSource
@@ -508,21 +500,10 @@ ContentPage {
             onClicked: page.selectWallpaperSource()
 
             contentItem: Item {
-                StyledImage {
+                WallpaperPreview {
                     id: wallpaperImage
                     anchors.fill: parent
-                    fillMode: Image.PreserveAspectCrop
                     source: page.wallpaperThumb
-                    sourceSize.width: 800
-                    cache: true
-                    layer.enabled: true
-                    layer.effect: OpacityMask {
-                        maskSource: Rectangle {
-                            width: wallpaperImage.width
-                            height: wallpaperImage.height
-                            radius: Appearance.rounding.small
-                        }
-                    }
                 }
                 Rectangle {
                     anchors.left: parent.left
@@ -639,7 +620,7 @@ ContentPage {
             wrapMode: Text.WordWrap
             color: Appearance.colors.colSubtext
             font.pixelSize: Appearance.font.pixelSize.small
-            text: Translation.tr("When colors change (light/dark, theme, wallpaper) the screen is frozen while everything updates and then revealed already changed.")
+            text: Translation.tr("When colors change (light/dark, theme, or a wallpaper the colors come from) the whole screen is frozen while everything updates and then revealed already changed. When only the wallpaper changes (a fixed theme), the same effect plays on the wallpaper alone.")
         }
 
         ConfigSelectionArray {
@@ -649,7 +630,13 @@ ContentPage {
             }
             options: [
                 { "value": "circle", "displayName": Translation.tr("Circle from the cursor"), "icon": "radio_button_unchecked" },
+                { "value": "center", "displayName": Translation.tr("Circle from the center"), "icon": "filter_center_focus" },
+                { "value": "wipe", "displayName": Translation.tr("Wipe"), "icon": "swipe_right" },
+                { "value": "wave", "displayName": Translation.tr("Wave"), "icon": "waves" },
                 { "value": "fade", "displayName": Translation.tr("Fade"), "icon": "gradient" },
+                { "value": "blur", "displayName": Translation.tr("Blur"), "icon": "lens_blur" },
+                { "value": "dissolve", "displayName": Translation.tr("Dissolve into pixels"), "icon": "blur_on" },
+                { "value": "glitch", "displayName": Translation.tr("Glitch"), "icon": "broken_image" },
                 { "value": "none", "displayName": Translation.tr("None"), "icon": "block" }
             ]
         }

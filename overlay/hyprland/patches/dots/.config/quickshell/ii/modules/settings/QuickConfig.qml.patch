@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml b/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
-index 75d956a8..406d7f84 100644
+index 75d956a8..cecae17d 100644
 --- a/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
 +++ b/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
 @@ -11,18 +11,6 @@ import qs.modules.common.functions
@@ -21,10 +21,15 @@ index 75d956a8..406d7f84 100644
      component SmallLightDarkPreferenceButton: RippleButton {
          id: smallLightDarkPreferenceButton
          required property bool dark
-@@ -68,11 +56,33 @@ ContentPage {
+@@ -65,57 +53,41 @@ ContentPage {
+             Layout.fillWidth: true
+ 
+             Item {
++                id: previewBox
                  implicitWidth: 340
                  implicitHeight: 200
                  
+-                StyledImage {
 +                // Miniatura del fondo (scripts/colors/wallpaper_preview.sh): el original puede pesar 10+ MB
 +                // y decodificarlo entero se veía como un instante en negro. Si falta o es de otro fondo,
 +                // se genera y mientras tanto se usa el original.
@@ -44,19 +49,25 @@ index 75d956a8..406d7f84 100644
 +                    command: [`${Directories.scriptPath}/colors/wallpaper_preview.sh`.replace("file://", ""), Config.options.background.wallpaperPath]
 +                }
 +
-                 StyledImage {
++                WallpaperPreview {
                      id: wallpaperPreview
                      anchors.fill: parent
-                     fillMode: Image.PreserveAspectCrop
+-                    fillMode: Image.PreserveAspectCrop
 -                    source: Config.options.background.wallpaperPath
+-                    cache: false
+-                    layer.enabled: true
+-                    layer.effect: OpacityMask {
+-                        maskSource: Rectangle {
+-                            width: 360
+-                            height: 200
+-                            radius: Appearance.rounding.normal
+-                        }
++                    radius: Appearance.rounding.normal
 +                    source: {
 +                        const [image, thumb] = (previewInfo.loaded ? previewInfo.text().trim() : "").split("\n");
 +                        return image === Config.options.background.wallpaperPath && thumb ? thumb : Config.options.background.wallpaperPath;
-+                    }
-                     cache: false
-                     layer.enabled: true
-                     layer.effect: OpacityMask {
-@@ -86,36 +96,6 @@ ContentPage {
+                     }
+                 }
              }
  
              ColumnLayout {
@@ -93,7 +104,7 @@ index 75d956a8..406d7f84 100644
                  RippleButtonWithIcon {
                      Layout.fillWidth: true
                      materialIcon: "wallpaper"
-@@ -123,7 +103,8 @@ ContentPage {
+@@ -123,7 +95,8 @@ ContentPage {
                          text: Translation.tr("Pick wallpaper image on your system")
                      }
                      onClicked: {
@@ -103,7 +114,7 @@ index 75d956a8..406d7f84 100644
                      }
                      mainContentComponent: Component {
                          RowLayout {
-@@ -170,52 +151,6 @@ ContentPage {
+@@ -170,52 +143,6 @@ ContentPage {
              }
          }
  
@@ -156,7 +167,7 @@ index 75d956a8..406d7f84 100644
          ConfigSwitch {
              buttonIcon: "ev_shadow"
              text: Translation.tr("Transparency")
-@@ -340,7 +275,7 @@ ContentPage {
+@@ -340,7 +267,7 @@ ContentPage {
              mainText: justCopied ? Translation.tr("Path copied") : Translation.tr("Copy path")
              onClicked: {
                  copyPathButton.justCopied = true

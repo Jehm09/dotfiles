@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
-index 7c52083a..3702ea63 100755
+index 7c52083a..75aca03b 100755
 --- a/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
 +++ b/dots/.config/quickshell/ii/scripts/colors/switchwall.sh
 @@ -4,11 +4,15 @@ QUICKSHELL_CONFIG_NAME="ii"
@@ -142,7 +142,34 @@ index 7c52083a..3702ea63 100755
  }
  
  create_restore_script() {
-@@ -155,31 +228,97 @@ set_thumbnail_path() {
+@@ -141,11 +214,22 @@ EOF
+     mv "$RESTORE_SCRIPT.tmp" "$RESTORE_SCRIPT"
+ }
+ 
++# Fondo nuevo con --output: cada monitor conectado queda fijado en el fondo que ya muestra y el elegido en el nuevo;
++# sin --output se borran los fijados. Todo en una sola escritura (y ya congelada la pantalla): el shell nunca ve un
++# estado a medias, que hacía asomar el fondo de otro monitor. Con --noswitch (claro/oscuro) los fijados no se tocan.
+ set_wallpaper_path() {
+-    local path="$1"
+-    if [ -f "$SHELL_CONFIG_FILE" ]; then
+-        jq --arg path "$path" '.background.wallpaperPath = $path' "$SHELL_CONFIG_FILE" > "$SHELL_CONFIG_FILE.tmp" && mv "$SHELL_CONFIG_FILE.tmp" "$SHELL_CONFIG_FILE"
+-    fi
++    local path="$1" outputs="[]"
++    [ -f "$SHELL_CONFIG_FILE" ] || return 0
++    [[ -n "$output_flag" ]] && outputs=$(hyprctl monitors -j | jq -c '[.[].name]')
++    jq --arg path "$path" --arg out "$output_flag" --argjson outs "$outputs" --arg keep "$noswitch_flag" '
++        (.background.monitorWallpapers // []) as $own
++        | .background.wallpaperPath as $old
++        | .background.wallpaperPath = $path
++        | if $keep != "" then .
++          elif $out == "" then .background.monitorWallpapers = []
++          else .background.monitorWallpapers = [$outs[] as $o | {output: $o, path: (
++              if $o == $out then $path else (($own | map(select(.output == $o)))[0].path // $old) end)}]
++          end' "$SHELL_CONFIG_FILE" > "$SHELL_CONFIG_FILE.tmp" && mv "$SHELL_CONFIG_FILE.tmp" "$SHELL_CONFIG_FILE"
+ }
+ 
+ set_thumbnail_path() {
+@@ -155,31 +239,134 @@ set_thumbnail_path() {
      fi
  }
  
@@ -229,10 +256,47 @@ index 7c52083a..3702ea63 100755
 +        ls -1t "$CACHE_DIR/scheme-type"/* 2>/dev/null | tail -n +61 | xargs -r -d '\n' rm -f --
 +    fi
 +    echo "$thumb"
++}
++
++# Los colores salen del fondo (matugen) salvo con tema fijo o el theming apagado.
++colors_follow_wallpaper() {
++    [[ $(jq -r '.appearance.wallpaperTheming.enableAppsAndShell' "$SHELL_CONFIG_FILE" 2>/dev/null) != "false" &&
++       $(jq -r '.appearance.palette.source // "wallpaper"' "$SHELL_CONFIG_FILE" 2>/dev/null) != "theme" ]]
++}
++
++# Con fondos distintos por monitor los colores salen de una imagen con un trozo de cada uno (en el orden en que
++# están los monitores): el tema combina con todos, no solo con el último elegido. Si no, la miniatura del fondo.
++colorgen_source() {
++    local img="$1" key out w n i
++    local -a paths=() parts=()
++    mapfile -t paths < <(jq -r --argjson mons "$(hyprctl monitors -j)" '
++        (.background.monitorWallpapers // []) as $own | .background.wallpaperPath as $g
++        | [$mons | sort_by(.x)[] | .name as $n | (($own | map(select(.output == $n)))[0].path // $g)]
++        | reduce .[] as $p ([]; if index([$p]) then . else . + [$p] end) | .[]' "$SHELL_CONFIG_FILE" 2>/dev/null)
++    n=${#paths[@]}
++    if (( n < 2 )); then colorgen_image "$img"; return; fi
++    for i in "${paths[@]}"; do
++        [[ -f "$i" ]] && ! is_video "$i" || { colorgen_image "$img"; return; }
++        key+="$i:$(stat -c %Y "$i");"
++    done
++    out="$CACHE_DIR/colorgen/composite-$(printf '%s' "$key" | sha1sum | cut -c1-16).png"
++    if [[ ! -f "$out" ]]; then
++        mkdir -p "$CACHE_DIR/colorgen"
++        w=$((1024 / n))
++        for i in "${paths[@]}"; do parts+=(\( "$i[0]" -resize "${w}x512^" -gravity center -extent "${w}x512" \)); done
++        magick "${parts[@]}" +append +repage "$out" 2>/dev/null || { colorgen_image "$img"; return; }
++    fi
++    echo "$out"
  }
  
  switch() {
-+    transition_freeze
++    # Solo cambiar de fondo sin que cambien los colores: lo anima el propio fondo (con el mismo estilo de transición),
++    # sin congelar la pantalla. Lo demás (colores del fondo, claro/oscuro, tema) usa la transición de colores.
++    if [[ -n "$noswitch_flag" || "$4" == "1" ]] || colors_follow_wallpaper; then
++        transition_freeze
++    elif [[ -n "${SWITCHWALL_SETTLE:-}" ]]; then
++        sleep "$SWITCHWALL_SETTLE" # que el selector termine de cerrarse antes de que el fondo empiece a fundirse
++    fi
      imgpath="$1"
      mode_flag="$2"
      type_flag="$3"
@@ -256,7 +320,7 @@ index 7c52083a..3702ea63 100755
  
      matugen_args=(--source-color-index 0)
  
-@@ -192,7 +331,8 @@ switch() {
+@@ -192,7 +379,8 @@ switch() {
              exit 0
          fi
  
@@ -266,16 +330,21 @@ index 7c52083a..3702ea63 100755
          kill_existing_mpvpaper
  
          if is_video "$imgpath"; then
-@@ -251,7 +391,7 @@ switch() {
+@@ -251,10 +439,10 @@ switch() {
                  exit 1
              fi
          else
 -            matugen_args+=(image "$imgpath")
-+            matugen_args+=(image "$(colorgen_image "$imgpath")")
-             generate_colors_material_args=(--path "$imgpath")
-             # Update wallpaper path in config
+-            generate_colors_material_args=(--path "$imgpath")
+-            # Update wallpaper path in config
++            # Update wallpaper path in config (antes de los colores: con fondos por monitor se mezclan todos)
              set_wallpaper_path "$imgpath"
-@@ -291,6 +431,10 @@ switch() {
++            matugen_args+=(image "$(colorgen_source "$imgpath")")
++            generate_colors_material_args=(--path "$imgpath")
+             remove_restore
+         fi
+     fi
+@@ -291,6 +479,10 @@ switch() {
              echo "App and shell theming disabled, skipping matugen and color generation"
              return
          fi
@@ -286,7 +355,7 @@ index 7c52083a..3702ea63 100755
      fi
  
      # Set harmony and related properties
-@@ -301,13 +445,78 @@ switch() {
+@@ -301,13 +493,78 @@ switch() {
          [[ "$harmony" != "null" && -n "$harmony" ]] && generate_colors_material_args+=(--harmony "$harmony")
          [[ "$harmonize_threshold" != "null" && -n "$harmonize_threshold" ]] && generate_colors_material_args+=(--harmonize_threshold "$harmonize_threshold")
          [[ "$term_fg_boost" != "null" && -n "$term_fg_boost" ]] && generate_colors_material_args+=(--term_fg_boost "$term_fg_boost")
@@ -365,7 +434,15 @@ index 7c52083a..3702ea63 100755
      "$SCRIPT_DIR"/applycolor.sh
  
      # Pass screen width, height, and wallpaper path to post_process
-@@ -335,11 +544,23 @@ main() {
+@@ -323,6 +580,7 @@ main() {
+     color_flag=""
+     color=""
+     noswitch_flag=""
++    output_flag=""
+ 
+     get_type_from_config() {
+         jq -r '.appearance.palette.type' "$SHELL_CONFIG_FILE" 2>/dev/null || echo "auto"
+@@ -335,11 +593,23 @@ main() {
          jq --arg color "$color" '.appearance.palette.accentColor = $color' "$SHELL_CONFIG_FILE" > "$SHELL_CONFIG_FILE.tmp" && mv "$SHELL_CONFIG_FILE.tmp" "$SHELL_CONFIG_FILE"
      }
  
@@ -391,7 +468,18 @@ index 7c52083a..3702ea63 100755
      }
  
      while [[ $# -gt 0 ]]; do
-@@ -395,7 +616,7 @@ main() {
+@@ -368,6 +638,10 @@ main() {
+                 imgpath="$2"
+                 shift 2
+                 ;;
++            --output)
++                output_flag="$2"
++                shift 2
++                ;;
+             --noswitch)
+                 noswitch_flag="1"
+                 imgpath=$(jq -r '.background.wallpaperPath' "$SHELL_CONFIG_FILE" 2>/dev/null || echo "")
+@@ -395,7 +669,7 @@ main() {
      fi
  
      # Validate type_flag (allow 'auto' as well)
@@ -400,7 +488,7 @@ index 7c52083a..3702ea63 100755
      valid_type=0
      for t in "${allowed_types[@]}"; do
          if [[ "$type_flag" == "$t" ]]; then
-@@ -412,6 +633,7 @@ main() {
+@@ -412,6 +686,7 @@ main() {
      if [[ -z "$imgpath" && -z "$color_flag" && -z "$noswitch_flag" ]]; then
          cd "$(xdg-user-dir PICTURES)/Wallpapers/showcase" 2>/dev/null || cd "$(xdg-user-dir PICTURES)/Wallpapers" 2>/dev/null || cd "$(xdg-user-dir PICTURES)" || return 1
          imgpath="$(kdialog --getopenfilename . --title 'Choose wallpaper')"

@@ -1,8 +1,8 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/mediaControls/MediaControls.qml b/dots/.config/quickshell/ii/modules/ii/mediaControls/MediaControls.qml
-index 3d98be7c..1e1602b8 100644
+index 3d98be7c..7b22d4b7 100644
 --- a/dots/.config/quickshell/ii/modules/ii/mediaControls/MediaControls.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/mediaControls/MediaControls.qml
-@@ -21,9 +21,53 @@ Scope {
+@@ -21,9 +21,58 @@ Scope {
      readonly property real osdWidth: Appearance.sizes.osdWidth
      readonly property real widgetWidth: Appearance.sizes.mediaControlsWidth
      readonly property real widgetHeight: Appearance.sizes.mediaControlsHeight
@@ -40,12 +40,17 @@ index 3d98be7c..1e1602b8 100644
 +    readonly property int shownIndex: browseIndex >= 0 && browseIndex < meaningfulPlayers.length ? browseIndex : activeIndex
 +    readonly property MprisPlayer shownPlayer: meaningfulPlayers[shownIndex] ?? null
 +
++    // Sentido del último paso con flechas o arrastre (±1): el carrusel es circular y con dos reproductores
++    // "anterior" y "siguiente" llevan al mismo, así que la animación necesita saber hacia dónde ir.
++    property int pendingStep: 0
++
 +    // Arrowing to a player makes it the active one, so the keybinds follow too.
 +    function showPlayerAt(index) {
 +        const n = meaningfulPlayers.length;
 +        if (n === 0)
 +            return;
 +        const wrapped = ((index % n) + n) % n;
++        pendingStep = index - shownIndex;
 +        browseIndex = wrapped;
 +        MprisController.setActivePlayer(meaningfulPlayers[wrapped]);
 +    }
@@ -56,7 +61,7 @@ index 3d98be7c..1e1602b8 100644
      function filterDuplicatePlayers(players) {
          let filtered = [];
          let used = new Set();
-@@ -37,7 +81,14 @@ Scope {
+@@ -37,7 +86,14 @@ Scope {
              // Find duplicates by trackTitle prefix
              for (let j = i + 1; j < players.length; ++j) {
                  let p2 = players[j];
@@ -72,7 +77,7 @@ index 3d98be7c..1e1602b8 100644
                      group.push(j);
                  }
              }
-@@ -86,7 +137,7 @@ Scope {
+@@ -86,7 +142,7 @@ Scope {
  
              exclusionMode: ExclusionMode.Ignore
              exclusiveZone: 0
@@ -81,7 +86,7 @@ index 3d98be7c..1e1602b8 100644
              implicitHeight: playerColumnLayout.implicitHeight
              color: "transparent"
              WlrLayershell.namespace: "quickshell:mediaControls"
-@@ -100,7 +151,7 @@ Scope {
+@@ -100,7 +156,7 @@ Scope {
              margins {
                  top: Config.options.bar.vertical ? ((panelWindow.screen.height / 2) - widgetHeight * 1.5) : Appearance.sizes.barHeight
                  bottom: Appearance.sizes.barHeight
@@ -90,7 +95,7 @@ index 3d98be7c..1e1602b8 100644
                  right: Appearance.sizes.barHeight
              }
  
-@@ -126,17 +177,90 @@ Scope {
+@@ -126,17 +182,137 @@ Scope {
                  anchors.fill: parent
                  spacing: -Appearance.sizes.elevationMargin // Shadow overlap okay
  
@@ -116,10 +121,9 @@ index 3d98be7c..1e1602b8 100644
 -                        implicitHeight: root.widgetHeight
 -                        radius: root.popupRounding
 +
-+                    // Carousel: every card sits in a strip, shifted so the current
-+                    // one is in view. Dragging moves the strip, so the neighbour
-+                    // slides in behind your finger instead of the card swapping
-+                    // contents all at once.
++                    // Carrusel circular (como una lista enlazada cerrada): cada tarjeta se ubica según su distancia a
++                    // la posición actual, dando la vuelta, así a la izquierda del primero está el último y a la derecha
++                    // del último el primero. Arrastrar mueve la posición: el vecino entra detrás del dedo.
 +                    Item {
 +                        id: viewport
 +                        Layout.preferredWidth: root.widgetWidth
@@ -127,32 +131,76 @@ index 3d98be7c..1e1602b8 100644
 +                        clip: true
 +
 +                        property real dragOffset: 0
++                        // Posición en tarjetas, sin acotar (solo crece o baja): restPos es donde termina de asentarse.
++                        // Sin binding a shownIndex: se moverían solos antes de que onShownIndexChanged calcule el paso
++                        property int restPos: 0
++                        property real scrollPos: 0
++                        Component.onCompleted: {
++                            restPos = root.shownIndex;
++                            scrollPos = root.shownIndex;
++                        }
++                        readonly property real effectivePos: scrollPos - dragOffset / root.widgetWidth
 +
-+                        Row {
-+                            spacing: 0
-+                            height: parent.height
-+                            x: -root.shownIndex * root.widgetWidth + viewport.dragOffset
++                        function animateTo(target) {
++                            restPos = target;
++                            scrollAnim.stop();
++                            scrollAnim.from = scrollPos;
++                            scrollAnim.to = target;
++                            scrollAnim.start();
++                        }
 +
-+                            Behavior on x {
-+                                enabled: !swipe.active
-+                                NumberAnimation {
-+                                    duration: 250
-+                                    easing.type: Easing.OutCubic
++                        NumberAnimation {
++                            id: scrollAnim
++                            target: viewport
++                            property: "scrollPos"
++                            duration: 250
++                            easing.type: Easing.OutCubic
++                        }
++
++                        Connections {
++                            target: root
++                            function onShownIndexChanged() {
++                                const n = root.meaningfulPlayers.length;
++                                let step = root.pendingStep;
++                                root.pendingStep = 0;
++                                if (n === 0)
++                                    return;
++                                if (step === 0) {
++                                    // Cambió por fuera (otro empezó a sonar): por el camino más corto
++                                    step = root.shownIndex - (((viewport.restPos % n) + n) % n);
++                                    if (step > n / 2) step -= n;
++                                    if (step < -n / 2) step += n;
 +                                }
++                                viewport.animateTo(viewport.restPos + step);
 +                            }
++                            function onMeaningfulPlayersChanged() {
++                                scrollAnim.stop();
++                                viewport.restPos = root.shownIndex;
++                                viewport.scrollPos = root.shownIndex;
++                            }
++                        }
 +
-+                            Repeater {
-+                                model: ScriptModel {
-+                                    values: root.meaningfulPlayers
++                        Repeater {
++                            model: ScriptModel {
++                                values: root.meaningfulPlayers
++                            }
++                            delegate: PlayerControl {
++                                id: card
++                                required property MprisPlayer modelData
++                                required property int index
++                                // Distancia a la posición actual dando la vuelta, en [-n/2, n/2)
++                                readonly property real offset: {
++                                    const n = root.meaningfulPlayers.length;
++                                    let rel = (((index - viewport.effectivePos) % n) + n) % n;
++                                    return rel >= n / 2 ? rel - n : rel;
 +                                }
-+                                delegate: PlayerControl {
-+                                    required property MprisPlayer modelData
-+                                    player: modelData
-+                                    visualizerPoints: root.visualizerPoints
-+                                    width: root.widgetWidth
-+                                    height: root.widgetHeight
-+                                    radius: root.popupRounding
-+                                }
++                                player: modelData
++                                visualizerPoints: root.visualizerPoints
++                                x: offset * root.widgetWidth
++                                visible: Math.abs(offset) < 1
++                                width: root.widgetWidth
++                                height: root.widgetHeight
++                                radius: root.popupRounding
 +                            }
 +                        }
 +
@@ -171,15 +219,19 @@ index 3d98be7c..1e1602b8 100644
 +                            }
 +
 +                            onActiveChanged: {
-+                                if (active)
++                                if (active) {
++                                    scrollAnim.stop();
 +                                    return;
++                                }
 +                                const dx = viewport.dragOffset;
++                                viewport.scrollPos = viewport.effectivePos;
 +                                viewport.dragOffset = 0;
 +                                // A third of the card: enough that nudging the
 +                                // seek bar cannot flip the player by accident.
-+                                if (Math.abs(dx) >= root.widgetWidth / 3) {
++                                if (Math.abs(dx) >= root.widgetWidth / 3)
 +                                    root.showPlayerAt(root.shownIndex + (dx < 0 ? 1 : -1));
-+                                }
++                                else
++                                    viewport.animateTo(viewport.restPos);
 +                            }
 +                        }
 +                    }

@@ -1,0 +1,184 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/background/Background.qml b/dots/.config/quickshell/ii/modules/ii/background/Background.qml
+index 7841fe1d..07eda373 100644
+--- a/dots/.config/quickshell/ii/modules/ii/background/Background.qml
++++ b/dots/.config/quickshell/ii/modules/ii/background/Background.qml
+@@ -17,6 +17,7 @@ import Quickshell.Hyprland
+ import qs.modules.ii.background.widgets
+ import qs.modules.ii.background.widgets.clock
+ import qs.modules.ii.background.widgets.weather
++import "../themeTransition/transitions.js" as Transitions
+ 
+ Variants {
+     id: root
+@@ -40,8 +41,9 @@ Variants {
+         property int workspaceChunkSize: Config?.options.bar.workspaces.shown ?? 10
+         property int totalWorkspaces: Math.ceil(lastWorkspaceId / workspaceChunkSize) * workspaceChunkSize
+         // Wallpaper
+-        property bool wallpaperIsVideo: Config.options.background.wallpaperPath.endsWith(".mp4") || Config.options.background.wallpaperPath.endsWith(".webm") || Config.options.background.wallpaperPath.endsWith(".mkv") || Config.options.background.wallpaperPath.endsWith(".avi") || Config.options.background.wallpaperPath.endsWith(".mov")
+-        property string wallpaperPath: wallpaperIsVideo ? Config.options.background.thumbnailPath : Config.options.background.wallpaperPath
++        property string sourceWallpaperPath: Wallpapers.wallpaperFor(modelData.name)
++        property bool wallpaperIsVideo: [".mp4", ".webm", ".mkv", ".avi", ".mov"].some(ext => sourceWallpaperPath.endsWith(ext))
++        property string wallpaperPath: wallpaperIsVideo ? Config.options.background.thumbnailPath : sourceWallpaperPath
+         property bool wallpaperSafetyTriggered: {
+             const enabled = Config.options.workSafety.enable.wallpaper;
+             const sensitiveWallpaper = (CF.StringUtils.stringListContainsSubstring(wallpaperPath.toLowerCase(), Config.options.workSafety.triggerCondition.fileKeywords));
+@@ -94,14 +96,59 @@ Variants {
+ 
+         onWallpaperPathChanged: {
+             bgRoot.updateZoomScale();
++            bgRoot.showWallpaper();
+             // Clock position gets updated after zoom scale is updated
+         }
+ 
++        // Cambio de fondo sin cambio de colores (tema fijo o theming apagado): la transición general
++        // (appearance.themeTransition) se aplica solo al fondo. Una captura del anterior queda encima y se va cuando
++        // el nuevo ya cargó. Si los colores salen del fondo lo anima ThemeTransition (switchwall congela la pantalla).
++        readonly property string transitionStyle: Config.options.appearance.themeTransition ?? "circle"
++        readonly property bool animateWallpaper: transitionStyle !== "none"
++            && (Config.options.appearance.palette.source === "theme"
++                || !Config.options.appearance.wallpaperTheming.enableAppsAndShell)
++        property string shownWallpaperPath: ""
++        property var previousWallpaperGrab: null // la URL de la captura vive mientras viva este objeto
++        Component.onCompleted: shownWallpaperPath = wallpaperPath
++        function showWallpaper() {
++            if (!animateWallpaper || shownWallpaperPath === "" || wallpaper.status !== Image.Ready || blurLoader.active) {
++                shownWallpaperPath = wallpaperPath;
++                return;
++            }
++            previousWallpaper.x = wallpaper.x;
++            previousWallpaper.y = wallpaper.y;
++            previousWallpaper.width = wallpaper.width;
++            previousWallpaper.height = wallpaper.height;
++            if (transitionStyle === "circle") cursorProc.running = true;
++            const grabbing = wallpaper.grabToImage(result => {
++                bgRoot.previousWallpaperGrab = result;
++                previousWallpaper.source = result.url;
++                previousFade.stop();
++                previousWallpaper.progress = 0;
++                bgRoot.shownWallpaperPath = bgRoot.wallpaperPath;
++            });
++            if (!grabbing) shownWallpaperPath = wallpaperPath;
++        }
++
+         // Wallpaper zoom scale
+         function updateZoomScale() {
+             getWallpaperSizeProc.path = bgRoot.wallpaperPath;
+             getWallpaperSizeProc.running = true;
+         }
++        // Centro del círculo: el cursor (coordenadas de Hyprland) pasado a las del fondo anterior.
++        Process {
++            id: cursorProc
++            command: ["hyprctl", "cursorpos", "-j"]
++            stdout: StdioCollector {
++                onStreamFinished: {
++                    try {
++                        const pos = JSON.parse(text);
++                        previousWallpaper.center = Qt.point(pos.x - bgRoot.screen.x - previousWallpaper.x, pos.y - bgRoot.screen.y - previousWallpaper.y);
++                    } catch (e) {}
++                }
++            }
++        }
++
+         Process {
+             id: getWallpaperSizeProc
+             property string path: bgRoot.wallpaperPath
+@@ -131,7 +178,8 @@ Variants {
+             StyledImage {
+                 id: wallpaper
+                 visible: opacity > 0 && !blurLoader.active
+-                opacity: (status === Image.Ready && !bgRoot.wallpaperIsVideo) ? 1 : 0
++                // Debajo de la captura del anterior no se apaga mientras carga (si no, el fundido pasaba por negro)
++                opacity: ((status === Image.Ready || previousWallpaper.active) && !bgRoot.wallpaperIsVideo) ? 1 : 0
+                 cache: false
+                 smooth: false
+ 
+@@ -180,7 +228,10 @@ Variants {
+                     return - bgRoot.parallaxTotalPixelsY * usedFractionY;
+                 }
+ 
+-                source: bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.wallpaperPath
++                source: bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.shownWallpaperPath
++                onStatusChanged: {
++                    if (status === Image.Ready && previousWallpaper.active && !previousFade.running) previousFade.start();
++                }
+                 fillMode: Image.PreserveAspectCrop
+                 Behavior on x {
+                     NumberAnimation {
+@@ -198,6 +249,61 @@ Variants {
+                 height: bgRoot.scaledWallpaperHeight
+             }
+ 
++            Image {
++                id: previousWallpaper
++                readonly property bool active: source.toString() !== ""
++                readonly property string style: bgRoot.transitionStyle
++                property real progress: 0 // 0 = el fondo anterior entero, 1 = ya se fue
++                // Centro del círculo: el cursor (lo pone cursorProc) o, con "center", el de la pantalla
++                property point center: Qt.point(width / 2, height / 2)
++                readonly property point effectiveCenter: style === "center"
++                    ? Qt.point(bgRoot.screen.width / 2 - x, bgRoot.screen.height / 2 - y) : center
++                readonly property real maxRadius: {
++                    const c = effectiveCenter;
++                    return Math.max(Math.hypot(c.x, c.y), Math.hypot(width - c.x, c.y), Math.hypot(c.x, height - c.y), Math.hypot(width - c.x, height - c.y));
++                }
++                visible: active && !blurLoader.active
++                opacity: style === "fade" ? 1 - progress : 1
++                layer.enabled: active && style !== "fade"
++                layer.effect: ShaderEffect {
++                    // Mismos shaders que la transición de colores
++                    property real progress: previousWallpaper.progress
++                    property real cell: 24
++                    property real feather: 1.5
++                    property point center: previousWallpaper.effectiveCenter
++                    property real revealRadius: -feather + progress * (previousWallpaper.maxRadius + 2 * feather)
++                    property size resolution: Qt.size(width, height)
++                    // Barrido y onda cruzan todas las pantallas: posición de esta captura dentro del conjunto
++                    readonly property var bounds: Transitions.screensBounds(Quickshell.screens)
++                    property size offset: Qt.size(bgRoot.screen.x - bounds.x + previousWallpaper.x, bgRoot.screen.y - bounds.y + previousWallpaper.y)
++                    property size extent: Qt.size(bounds.width, bounds.height)
++                    fragmentShader: Qt.resolvedUrl("../themeTransition/" + Transitions.shaderFor(previousWallpaper.style))
++                }
++                asynchronous: false // tiene que estar en pantalla en el mismo cuadro en que el nuevo empieza a cargar
++                cache: false
++                smooth: false
++                fillMode: Image.Stretch
++                SequentialAnimation {
++                    id: previousFade
++                    PauseAnimation { duration: 120 } // el nuevo recalcula tamaño/zoom justo después de cargar
++                    NumberAnimation {
++                        target: previousWallpaper
++                        property: "progress"
++                        to: 1
++                        // Igual que ThemeTransition: el fundido dura ~60 % y el círculo arranca y termina suave
++                        duration: Math.round((Config.options.appearance.themeTransitionDuration ?? 650) * (previousWallpaper.style === "fade" ? 0.6 : 1))
++                        easing.type: Transitions.usesRadius(previousWallpaper.style) ? Easing.InOutCubic : Easing.InOutQuad
++                    }
++                    ScriptAction {
++                        script: {
++                            previousWallpaper.source = "";
++                            previousWallpaper.center = Qt.point(previousWallpaper.width / 2, previousWallpaper.height / 2);
++                            bgRoot.previousWallpaperGrab = null;
++                        }
++                    }
++                }
++            }
++
+             Loader {
+                 id: blurLoader
+                 active: Config.options.lock.blur.enable && (GlobalStates.screenLocked || scaleAnim.running)
+@@ -262,6 +368,7 @@ Variants {
+                         scaledScreenWidth: bgRoot.screen.width
+                         scaledScreenHeight: bgRoot.screen.height
+                         wallpaperScale: 1
++                        wallpaperPath: bgRoot.wallpaperPath
+                     }
+                 }
+ 
+@@ -273,6 +380,7 @@ Variants {
+                         scaledScreenWidth: bgRoot.screen.width
+                         scaledScreenHeight: bgRoot.screen.height
+                         wallpaperScale: 1
++                        wallpaperPath: bgRoot.wallpaperPath
+                         wallpaperSafetyTriggered: bgRoot.wallpaperSafetyTriggered
+                     }
+                 }

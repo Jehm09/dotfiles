@@ -1,8 +1,31 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperSelectorContent.qml b/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperSelectorContent.qml
-index baea12bd..a2474d3b 100644
+index baea12bd..9cb6b1af 100644
 --- a/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperSelectorContent.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperSelectorContent.qml
-@@ -198,14 +198,7 @@ MouseArea {
+@@ -9,6 +9,7 @@ import QtQuick.Layouts
+ import Qt5Compat.GraphicalEffects
+ import Quickshell
+ import Quickshell.Io
++import Quickshell.Hyprland
+ 
+ MouseArea {
+     id: root
+@@ -108,6 +109,14 @@ MouseArea {
+         }
+     }
+ 
++    // Con fondos distintos arranca apuntando al monitor donde se abrió; con el mismo en todos, a "All monitors".
++    Component.onCompleted: {
++        const shown = Quickshell.screens.map(screen => Wallpapers.wallpaperFor(screen.name));
++        const differ = shown.some(path => path !== shown[0]);
++        Wallpapers.targetOutput = differ ? (Hyprland.focusedMonitor?.name ?? "") : "";
++    }
++    Component.onDestruction: Wallpapers.targetOutput = ""
++
+     implicitHeight: mainLayout.implicitHeight
+     implicitWidth: mainLayout.implicitWidth
+ 
+@@ -198,43 +207,44 @@ MouseArea {
                                  icon: "wallpaper",
                                  name: "Wallpapers",
                                  path: `${Directories.pictures}/Wallpapers`
@@ -14,7 +37,77 @@ index baea12bd..a2474d3b 100644
 -                                        path: `${Directories.pictures}/homework`
 -                                    }
 -                                ] : []),]
+-                        delegate: RippleButton {
+-                            id: quickDirButton
 +                            }]
-                         delegate: RippleButton {
-                             id: quickDirButton
++                        delegate: WallpaperSideButton {
                              required property var modelData
+                             anchors {
+                                 left: parent.left
+                                 right: parent.right
+                             }
+-                            onClicked: Wallpapers.setDirectory(quickDirButton.modelData.path)
++                            symbol: modelData.icon
++                            label: modelData.name
++                            onClicked: Wallpapers.setDirectory(modelData.path)
+                             enabled: modelData.icon.length > 0
+                             toggled: Wallpapers.directory === Qt.resolvedUrl(modelData.path)
+-                            colBackgroundToggled: Appearance.colors.colSecondaryContainer
+-                            colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
+-                            colRippleToggled: Appearance.colors.colSecondaryContainerActive
+-                            buttonRadius: height / 2
+-                            implicitHeight: 38
+-
+-                            contentItem: RowLayout {
+-                                MaterialSymbol {
+-                                    color: quickDirButton.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
+-                                    iconSize: Appearance.font.pixelSize.larger
+-                                    text: quickDirButton.modelData.icon
+-                                    fill: quickDirButton.toggled ? 1 : 0
+-                                }
+-                                StyledText {
+-                                    Layout.fillWidth: true
+-                                    horizontalAlignment: Text.AlignLeft
+-                                    color: quickDirButton.toggled ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1
+-                                    text: quickDirButton.modelData.name
+-                                }
++                        }
++                    }
++
++                    // Con varios monitores: a cuál va el fondo elegido
++                    ColumnLayout {
++                        visible: Quickshell.screens.length > 1
++                        Layout.margins: 4
++                        Layout.fillWidth: true
++                        spacing: 0
++
++                        StyledText {
++                            Layout.margins: 8
++                            font.pixelSize: Appearance.font.pixelSize.small
++                            color: Appearance.colors.colSubtext
++                            text: Translation.tr("Apply to")
++                        }
++                        Repeater {
++                            model: [{ output: "", icon: "select_all", name: Translation.tr("All monitors") }]
++                                .concat(Quickshell.screens.map(screen => ({ output: screen.name, icon: "monitor", name: screen.model || screen.name })))
++                            delegate: WallpaperSideButton {
++                                required property var modelData
++                                Layout.fillWidth: true
++                                symbol: modelData.icon
++                                label: modelData.name
++                                onClicked: Wallpapers.targetOutput = modelData.output
++                                toggled: Wallpapers.targetOutput === modelData.output
+                             }
+                         }
+                     }
+@@ -321,8 +331,8 @@ MouseArea {
+                             fileModelData: modelData
+                             width: grid.cellWidth
+                             height: grid.cellHeight
+-                            colBackground: (index === grid?.currentIndex || containsMouse) ? Appearance.colors.colPrimary : (fileModelData.filePath === Config.options.background.wallpaperPath) ? Appearance.colors.colSecondaryContainer : ColorUtils.transparentize(Appearance.colors.colPrimaryContainer)
+-                            colText: (index === grid.currentIndex || containsMouse) ? Appearance.colors.colOnPrimary : (fileModelData.filePath === Config.options.background.wallpaperPath) ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer0
++                            colBackground: (index === grid?.currentIndex || containsMouse) ? Appearance.colors.colPrimary : (fileModelData.filePath === Wallpapers.wallpaperFor(Wallpapers.targetOutput)) ? Appearance.colors.colSecondaryContainer : ColorUtils.transparentize(Appearance.colors.colPrimaryContainer)
++                            colText: (index === grid.currentIndex || containsMouse) ? Appearance.colors.colOnPrimary : (fileModelData.filePath === Wallpapers.wallpaperFor(Wallpapers.targetOutput)) ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer0
+ 
+                             onEntered: {
+                                 grid.currentIndex = index;

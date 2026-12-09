@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/common/Config.qml b/dots/.config/quickshell/ii/modules/common/Config.qml
-index 5fcd1bbd..bcf4f5a0 100644
+index 5fcd1bbd..e25a06e4 100644
 --- a/dots/.config/quickshell/ii/modules/common/Config.qml
 +++ b/dots/.config/quickshell/ii/modules/common/Config.qml
 @@ -78,34 +78,11 @@ Singleton {
@@ -39,7 +39,7 @@ index 5fcd1bbd..bcf4f5a0 100644
                  property int fakeScreenRounding: 2 // 0: None | 1: Always | 2: When not fullscreen
                  property JsonObject fonts: JsonObject {
                      property string main: "Google Sans Flex"
-@@ -131,12 +108,23 @@ Singleton {
+@@ -131,12 +108,24 @@ Singleton {
                          property real harmonizeThreshold: 100
                          property real termFgBoost: 0.35
                          property bool forceDarkMode: false
@@ -58,13 +58,14 @@ index 5fcd1bbd..bcf4f5a0 100644
 +                        property string light: "catppuccin-latte"
 +                    }
                  }
-+                // Al cambiar colores (claro/oscuro, tema, fondo): circle | fade | none
++                // Al cambiar colores (claro/oscuro, tema, fondo): circle | center | wipe | wave | fade | blur | dissolve | glitch | none.
++                // Si solo cambia el fondo (tema fijo) se anima solo el fondo con el mismo estilo.
 +                property string themeTransition: "circle"
 +                property int themeTransitionDuration: 650 // ms del círculo; el fundido usa ~60 %
              }
  
              property JsonObject audio: JsonObject {
-@@ -150,15 +138,15 @@ Singleton {
+@@ -150,15 +139,15 @@ Singleton {
              }
  
              property JsonObject apps: JsonObject {
@@ -85,7 +86,16 @@ index 5fcd1bbd..bcf4f5a0 100644
              }
  
              property JsonObject background: JsonObject {
-@@ -237,16 +225,26 @@ Singleton {
+@@ -212,6 +201,8 @@ Singleton {
+                 }
+                 property string wallpaperPath: ""
+                 property string thumbnailPath: ""
++                // [{ output, path }]: fondo propio de un monitor (selector → "Apply to"); el resto usa wallpaperPath
++                property list<var> monitorWallpapers: []
+                 property bool hideWhenFullscreen: true
+                 property JsonObject parallax: JsonObject {
+                     property bool vertical: false
+@@ -237,16 +228,26 @@ Singleton {
                  property int cornerStyle: 0 // 0: Hug | 1: Float | 2: Plain rectangle
                  property bool floatStyleShadow: true // Show shadow behind bar when cornerStyle == 1 (Float)
                  property bool borderless: false // true for no grouping of items
@@ -113,7 +123,7 @@ index 5fcd1bbd..bcf4f5a0 100644
                  }
                  property list<string> screenList: [] // List of names, like "eDP-1", find out with 'hyprctl monitors' command
                  property JsonObject utilButtons: JsonObject {
-@@ -294,6 +292,17 @@ Singleton {
+@@ -294,6 +295,17 @@ Singleton {
  
              property JsonObject calendar: JsonObject {
                  property string locale: "en-GB"
@@ -131,7 +141,7 @@ index 5fcd1bbd..bcf4f5a0 100644
              }
  
              property JsonObject cheatsheet: JsonObject {
-@@ -301,7 +310,7 @@ Singleton {
+@@ -301,7 +313,7 @@ Singleton {
                  // 0: 󰖳  | 1: 󰌽 | 2: 󰘳 | 3:  | 4: 󰨡
                  // 5:  | 6:  | 7: 󰣇 | 8:  | 9: 
                  // 10:  | 11:  | 12:  | 13:  | 14: 󱄛
@@ -140,7 +150,7 @@ index 5fcd1bbd..bcf4f5a0 100644
                  property bool useMacSymbol: false
                  property bool splitButtons: false
                  property bool useMouseSymbol: false
-@@ -334,6 +343,19 @@ Singleton {
+@@ -334,6 +346,19 @@ Singleton {
                  property list<string> ignoredAppRegexes: []
              }
  
@@ -160,7 +170,7 @@ index 5fcd1bbd..bcf4f5a0 100644
              property JsonObject interactions: JsonObject {
                  property JsonObject scrolling: JsonObject {
                      property bool fasterTouchpadScroll: false // Enable faster scrolling with touchpad
-@@ -347,7 +369,7 @@ Singleton {
+@@ -347,7 +372,7 @@ Singleton {
              }
  
              property JsonObject language: JsonObject {
@@ -169,7 +179,7 @@ index 5fcd1bbd..bcf4f5a0 100644
                  property JsonObject translator: JsonObject {
                      property string engine: "auto" // Run `trans -list-engines` for available engines. auto should use google
                      property string targetLanguage: "auto" // Run `trans -list-all` for available languages
-@@ -459,6 +481,8 @@ Singleton {
+@@ -459,6 +484,8 @@ Singleton {
              property JsonObject resources: JsonObject {
                  property int updateInterval: 3000
                  property int historyLength: 60
@@ -178,7 +188,7 @@ index 5fcd1bbd..bcf4f5a0 100644
              }
  
              property JsonObject tray: JsonObject {
-@@ -478,7 +502,7 @@ Singleton {
+@@ -478,7 +505,7 @@ Singleton {
                  property int nonAppResultDelay: 30 // This prevents lagging when typing
                  property string engineBaseUrl: "https://www.google.com/search?q="
                  property list<string> excludedSites: ["quora.com", "facebook.com"]
@@ -187,7 +197,7 @@ index 5fcd1bbd..bcf4f5a0 100644
                  property JsonObject prefix: JsonObject {
                      property bool showDefaultActionsWithoutPrefix: true
                      property string action: "/"
-@@ -497,21 +521,6 @@ Singleton {
+@@ -497,21 +524,6 @@ Singleton {
  
              property JsonObject sidebar: JsonObject {
                  property bool keepRightSidebarLoaded: true
@@ -209,7 +219,7 @@ index 5fcd1bbd..bcf4f5a0 100644
                  property JsonObject cornerOpen: JsonObject {
                      property bool enable: true
                      property bool bottom: false
-@@ -549,6 +558,8 @@ Singleton {
+@@ -549,6 +561,8 @@ Singleton {
  
              property JsonObject screenRecord: JsonObject {
                  property string savePath: Directories.videos.replace("file://","") // strip "file://"
@@ -218,7 +228,7 @@ index 5fcd1bbd..bcf4f5a0 100644
              }
  
              property JsonObject screenSnip: JsonObject {
-@@ -607,27 +618,6 @@ Singleton {
+@@ -607,27 +621,6 @@ Singleton {
                      property list<string> linkKeywords: ["hentai", "porn", "sukebei", "hitomi.la", "rule34", "gelbooru", "fanbox", "dlsite"]
                  }
              }

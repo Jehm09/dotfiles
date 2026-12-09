@@ -1,14 +1,28 @@
 diff --git a/dots/.config/quickshell/ii/services/Wallpapers.qml b/dots/.config/quickshell/ii/services/Wallpapers.qml
-index a871187b..31929f06 100644
+index a871187b..dea89ec4 100644
 --- a/dots/.config/quickshell/ii/services/Wallpapers.qml
 +++ b/dots/.config/quickshell/ii/services/Wallpapers.qml
-@@ -41,7 +41,8 @@ Singleton {
+@@ -39,9 +39,21 @@ Singleton {
+         Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light"]);
+     }
  
-     function apply(path, darkMode = Appearance.m3colors.darkmode) {
+-    function apply(path, darkMode = Appearance.m3colors.darkmode) {
++    // Monitor al que va el próximo fondo ("" = todos). Lo fija el selector mientras está abierto.
++    property string targetOutput: ""
++
++    function wallpaperFor(output) {
++        const own = Config.options.background.monitorWallpapers.find(entry => entry.output === output);
++        return own?.path ?? Config.options.background.wallpaperPath;
++    }
++
++    // Los colores siguen siempre al último fondo elegido. Con un monitor de destino, switchwall fija a cada monitor
++    // en su fondo y al elegido en el nuevo, en la misma escritura que wallpaperPath (ver set_wallpaper_path).
++    function apply(path, darkMode = Appearance.m3colors.darkmode, output = root.targetOutput) {
          if (!path || path.length === 0) return;
 -        Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light", "--image", path]);
 +        // El selector se cierra al elegir: switchwall espera su animación antes de la captura (SWITCHWALL_SETTLE).
-+        Quickshell.execDetached(["env", "SWITCHWALL_SETTLE=0.3", Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light", "--image", path]);
++        Quickshell.execDetached(["env", "SWITCHWALL_SETTLE=0.3", Directories.wallpaperSwitchScriptPath,
++            "--mode", darkMode ? "dark" : "light", "--image", path].concat(output ? ["--output", output] : []));
          root.changed()
      }
  

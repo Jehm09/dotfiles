@@ -59,13 +59,22 @@ records() {
             (if $solo then 0 else (.x // 0) end),
             (if $solo then 0 else (.y // 0) end),
             (.scale // 1),
-            (if $on then "true" else "false" end) ]
+            (if $on then "true" else "false" end),
+            (if .hdr == true then "true" else "false" end),
+            (.sdrBrightness // 1),
+            (.sdrSaturation // 1) ]
         | @tsv' "$CONFIG_JSON"
 }
 
 # Modo para hl.monitor. Sin resolución guardada (solo se cambió la escala, p. ej. la pantalla de un
 # portátil) quedaba "0x0@0": Hyprland lo rechaza en silencio y con él se perdía también la escala.
 mode_of() { [[ "$1" == 0 || "$2" == 0 ]] && echo preferred || echo "${1}x${2}@${3}"; }
+
+# HDR (Settings → Display): cm "hdr" + 10 bits y el brillo/saturación del contenido normal. Apagado no se
+# escribe nada: los valores por defecto de Hyprland son sRGB y 8 bits.
+hdr_fields_of() {   # hdr_fields_of <hdr> <sdrbrightness> <sdrsaturation>
+    [[ "$1" == true ]] && echo ", cm = \"hdr\", bitdepth = 10, sdrbrightness = $2, sdrsaturation = $3"
+}
 
 # Una sola pasada de jq: el mismo set de registros alimenta el .lua y el dispatch.
 mapfile -t RECORDS < <(records)
@@ -83,12 +92,12 @@ live_enabled() { grep -qxF "$1" <<<"$LIVE_ON"; }
     echo "-- NO EDITAR A MANO: cualquier cambio se sobreescribe al guardar display."
     echo ""
     for rec in "${RECORDS[@]}"; do
-        IFS=$'\t' read -r sel name w h hz x y scale enabled <<<"$rec"
+        IFS=$'\t' read -r sel name w h hz x y scale enabled hdr sdrb sdrs <<<"$rec"
         [[ -z "$sel" ]] && continue
         if [[ "$enabled" == "false" ]]; then
             echo "hl.monitor({ output = \"${sel}\", disabled = true })"
         else
-            echo "hl.monitor({ output = \"${sel}\", mode = \"$(mode_of "$w" "$h" "$hz")\", position = \"${x}x${y}\", scale = ${scale} })"
+            echo "hl.monitor({ output = \"${sel}\", mode = \"$(mode_of "$w" "$h" "$hz")\", position = \"${x}x${y}\", scale = ${scale}$(hdr_fields_of "$hdr" "$sdrb" "$sdrs") })"
         fi
     done
     echo ""
@@ -105,7 +114,7 @@ diff_gt() {
 
 # needs_change -> retorna 0 (true) si hay que aplicar dispatch.
 needs_change() {
-    local name="$1" w="$2" h="$3" hz="$4" x="$5" y="$6" scale="$7" want_enabled="$8"
+    local name="$1" w="$2" h="$3" hz="$4" x="$5" y="$6" scale="$7" want_enabled="$8" hdr="${9:-false}" sdrb="${10:-1}"
     local mon
     mon=$(echo "$CURRENT" | jq -c --arg n "$name" '.[] | select(.name == $n)')
     [[ -z "$mon" || "$mon" == "null" ]] && return 0
@@ -133,11 +142,18 @@ needs_change() {
     fi
     [[ "$cur_x" != "$x" || "$cur_y" != "$y" ]] && return 0
     diff_gt "$cur_scale" "$scale" 0.001 && return 0
+    # HDR: Hyprland informa el preset de color y el brillo de SDR de cada monitor.
+    local cur_cm cur_sdrb
+    cur_cm=$(echo "$mon" | jq -r '.colorManagementPreset // "srgb"')
+    cur_sdrb=$(echo "$mon" | jq -r '.sdrBrightness // 1')
+    [[ "$hdr" == true && "$cur_cm" != hdr ]] && return 0
+    [[ "$hdr" != true && "$cur_cm" == hdr ]] && return 0
+    [[ "$hdr" == true ]] && diff_gt "$cur_sdrb" "$sdrb" 0.001 && return 0
     return 1
 }
 
 dispatch() {
-    local sel="$1" w="$2" h="$3" hz="$4" x="$5" y="$6" scale="$7" enabled="$8"
+    local sel="$1" w="$2" h="$3" hz="$4" x="$5" y="$6" scale="$7" enabled="$8" hdr="${9:-false}" sdrb="${10:-1}" sdrs="${11:-1}"
     if [[ "$enabled" == "false" ]]; then
         hyprctl eval "hl.monitor({output = \"$sel\", disabled = true})" >/dev/null 2>&1
         return
@@ -146,7 +162,7 @@ dispatch() {
     scale_f=$(awk -v s="$scale" 'BEGIN { printf "%.6f", s }')
     # disabled = false explícito para reactivar monitores previamente disabled.
     hyprctl eval \
-        "hl.monitor({output = \"$sel\", mode = \"$(mode_of "$w" "$h" "$hz")\", position = \"${x}x${y}\", scale = $scale_f, disabled = false})" \
+        "hl.monitor({output = \"$sel\", mode = \"$(mode_of "$w" "$h" "$hz")\", position = \"${x}x${y}\", scale = $scale_f$(hdr_fields_of "$hdr" "$sdrb" "$sdrs"), disabled = false})" \
         >/dev/null 2>&1
 }
 
@@ -155,17 +171,17 @@ dispatch() {
 # encender los nuevos. Así, al salir del modo monitor único, el que estaba en
 # 0,0 se corre antes de que otro ocupe el origen y nunca quedan superpuestos.
 apply_phase() {
-    local phase="$1" rec sel name w h hz x y scale enabled
+    local phase="$1" rec sel name w h hz x y scale enabled hdr sdrb sdrs
     for rec in "${RECORDS[@]}"; do
-        IFS=$'\t' read -r sel name w h hz x y scale enabled <<<"$rec"
+        IFS=$'\t' read -r sel name w h hz x y scale enabled hdr sdrb sdrs <<<"$rec"
         [[ -z "$sel" ]] && continue
         case "$phase" in
             disable) [[ "$enabled" == "false" ]] || continue ;;
             move)    { [[ "$enabled" == "false" ]] || ! live_enabled "$name"; } && continue ;;
             enable)  { [[ "$enabled" == "false" ]] || live_enabled "$name"; } && continue ;;
         esac
-        needs_change "$name" "$w" "$h" "$hz" "$x" "$y" "$scale" "$enabled" || continue
-        dispatch "$sel" "$w" "$h" "$hz" "$x" "$y" "$scale" "$enabled"
+        needs_change "$name" "$w" "$h" "$hz" "$x" "$y" "$scale" "$enabled" "$hdr" "$sdrb" || continue
+        dispatch "$sel" "$w" "$h" "$hz" "$x" "$y" "$scale" "$enabled" "$hdr" "$sdrb" "$sdrs"
     done
 }
 

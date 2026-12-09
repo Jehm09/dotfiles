@@ -513,6 +513,47 @@ ContentPage {
                             }
                         }
                     }
+
+                    // HDR (Hyprland: cm "hdr" + 10 bits). Experimental en Hyprland; el contenido normal (SDR) se ve
+                    // apagado en HDR, por eso el brillo de SDR al lado. Se guarda en display.monitors[].hdr.
+                    ConfigSwitch {
+                        id: hdrSwitch
+                        readonly property bool saved: root.monitorConfig(monitorCard.modelData.name)?.hdr ?? false
+                        buttonIcon: "hdr_on"
+                        text: Translation.tr("HDR (experimental)")
+                        checked: saved
+                        enabled: root.monitorEnabled(monitorCard.modelData)
+                        onCheckedChanged: {
+                            if (checked === saved) return;
+                            root.upsertMonitor(monitorCard.modelData.name, { hdr: checked });
+                        }
+                        StyledToolTip {
+                            text: Translation.tr("Only for HDR monitors. Uses 10-bit color and the HDR transfer; if the picture looks wrong, turn it off.")
+                        }
+                    }
+                    ConfigSlider {
+                        id: sdrBrightnessSlider
+                        visible: hdrSwitch.checked
+                        buttonIcon: "brightness_6"
+                        text: Translation.tr("Normal content brightness in HDR")
+                        textWidth: 220
+                        from: 100
+                        to: 200
+                        stepSize: 5
+                        usePercentTooltip: false
+                        value: (root.monitorConfig(monitorCard.modelData.name)?.sdrBrightness ?? 1) * 100
+                        // Se guarda al dejar de mover: cada guardado aplica los monitores.
+                        onValueChanged: sdrBrightnessSave.restart()
+                        Timer {
+                            id: sdrBrightnessSave
+                            interval: 500
+                            onTriggered: {
+                                const v = Math.round(sdrBrightnessSlider.value) / 100;
+                                if (Math.abs(v - (root.monitorConfig(monitorCard.modelData.name)?.sdrBrightness ?? 1)) < 0.001) return;
+                                root.upsertMonitor(monitorCard.modelData.name, { sdrBrightness: v });
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -656,6 +697,12 @@ ContentPage {
         readonly property int canvasWidth: Math.max(1, canvas.width)
         readonly property int canvasHeight: Math.max(1, canvas.height)
         readonly property int snapThresholdPx: 30
+        // "attached": al soltar queda tocando al vecino (sin huecos ni encimarse) y conserva la altura donde se
+        // soltó; "free": queda donde se suelta. La alineación de bordes solo actúa muy cerca: el umbral en px del
+        // lienzo (30) equivalía a ~700 px reales y no dejaba poner un monitor 631 px más abajo que el otro.
+        property string arrangeMode: "attached"
+        readonly property int alignThresholdPx: 10
+        readonly property int alignThresholdMaxReal: 48
         readonly property real minZoom: 0.25
         readonly property real maxZoom: 4.0
         property real zoomMultiplier: 1.0
@@ -742,55 +789,42 @@ ContentPage {
             }
 
             function snapToNeighbors(name, x, y) {
+                if (editor.arrangeMode === "free") return { x: x, y: y };
                 const monitors = editor.activeMonitors();
                 const self = monitors.find(m => m.name === name);
                 if (!self) return { x: x, y: y };
-                const scale = editor.computeScale();
-                const threshold = editor.snapThresholdPx / Math.max(scale, 0.0001);
-
-                let bestDx = null, bestDy = null;
-                function considerX(d, target) {
-                    if (Math.abs(d) < threshold && (bestDx === null || Math.abs(d) < Math.abs(bestDx.d))) {
-                        bestDx = { d: d, target: target };
-                    }
-                }
-                function considerY(d, target) {
-                    if (Math.abs(d) < threshold && (bestDy === null || Math.abs(d) < Math.abs(bestDy.d))) {
-                        bestDy = { d: d, target: target };
-                    }
-                }
-
                 const ss = editor.effectiveSize(self);
-                const myLeft = x, myRight = x + ss.w;
-                const myTop = y, myBottom = y + ss.h;
+                const align = Math.min(editor.alignThresholdPx / Math.max(editor.computeScale(), 0.0001),
+                                       editor.alignThresholdMaxReal);
+                // Alinear con un valor de referencia solo si quedó muy cerca.
+                const near = (v, targets) => {
+                    for (const t of targets) if (Math.abs(v - t) <= align) return t;
+                    return v;
+                };
+                // Dentro del vecino en el otro eje: que se toquen aunque sea un poco (si no, el cursor no pasa).
+                const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-                // Origin walls: snap to x=0 and y=0 (left and top edges of the origin).
-                considerX(0 - myLeft, 0);
-                considerY(0 - myTop, 0);
-
-                for (let i = 0; i < monitors.length; i++) {
-                    const other = monitors[i];
+                let best = null;
+                for (const other of monitors) {
                     if (other.name === name) continue;
                     const op = editor.getPos(other.name);
                     const os = editor.effectiveSize(other);
-                    const oLeft = op.x, oRight = op.x + os.w;
-                    const oTop = op.y, oBottom = op.y + os.h;
-
-                    considerX(oRight - myLeft, oRight);                     // my-left to other-right
-                    considerX(oLeft - myRight, oLeft - ss.w);                // my-right to other-left
-                    considerX(oLeft - myLeft, oLeft);                        // align lefts
-                    considerX(oRight - myRight, oRight - ss.w);              // align rights
-
-                    considerY(oBottom - myTop, oBottom);
-                    considerY(oTop - myBottom, oTop - ss.h);
-                    considerY(oTop - myTop, oTop);
-                    considerY(oBottom - myBottom, oBottom - ss.h);
+                    const oL = op.x, oR = op.x + os.w, oT = op.y, oB = op.y + os.h;
+                    const ys = [oT, oB - ss.h, oT + (os.h - ss.h) / 2];
+                    const xs = [oL, oR - ss.w, oL + (os.w - ss.w) / 2];
+                    const candidates = [
+                        { x: oR, y: near(clamp(y, oT - ss.h + 1, oB - 1), ys) },          // a la derecha
+                        { x: oL - ss.w, y: near(clamp(y, oT - ss.h + 1, oB - 1), ys) },   // a la izquierda
+                        { x: near(clamp(x, oL - ss.w + 1, oR - 1), xs), y: oB },          // debajo
+                        { x: near(clamp(x, oL - ss.w + 1, oR - 1), xs), y: oT - ss.h }    // encima
+                    ];
+                    for (const c of candidates) {
+                        if (c.x < 0 || c.y < 0) continue;
+                        const d = Math.hypot(c.x - x, c.y - y);
+                        if (best === null || d < best.d) best = { x: c.x, y: c.y, d: d };
+                    }
                 }
-
-                return {
-                    x: bestDx !== null ? bestDx.target : x,
-                    y: bestDy !== null ? bestDy.target : y
-                };
+                return best ? { x: best.x, y: best.y } : { x: near(x, [0]), y: near(y, [0]) };
             }
 
             function applyLayout() {
@@ -841,7 +875,9 @@ ContentPage {
                         Layout.fillWidth: true
                         text: root.singleMonitorMode
                             ? Translation.tr("Only one active monitor: it is fixed at (0, 0). Its saved position returns when you enable another one.")
-                            : Translation.tr("Drag monitors to arrange. Edges snap to neighbors.")
+                            : editor.arrangeMode === "free"
+                                ? Translation.tr("Free: each monitor stays exactly where you drop it. Use X / Y for exact positions.")
+                                : Translation.tr("Attached: a dropped monitor sticks to its neighbor, keeping the height you dropped it at.")
                         color: Appearance.colors.colOnSecondaryContainer
                         font.weight: Font.Medium
                         wrapMode: Text.WordWrap
@@ -898,6 +934,17 @@ ContentPage {
                         }
                         onClicked: editor.zoomIn()
                         StyledToolTip { text: Translation.tr("Zoom in") }
+                    }
+
+                    ConfigSelectionArray {
+                        Layout.fillWidth: false
+                        Layout.leftMargin: 8
+                        currentValue: editor.arrangeMode
+                        onSelected: newValue => editor.arrangeMode = newValue
+                        options: [
+                            { displayName: Translation.tr("Attached"), icon: "join", value: "attached" },
+                            { displayName: Translation.tr("Free"), icon: "open_with", value: "free" }
+                        ]
                     }
 
                     Item { Layout.fillWidth: true }
@@ -1112,6 +1159,33 @@ ContentPage {
                             color: Appearance.colors.colOnSecondaryContainer
                             elide: Text.ElideRight
                         }
+                        // Posición exacta (px lógicos): para lo que no se logra arrastrando, p. ej. 631 px más abajo.
+                        StyledText {
+                            visible: selectionPanel.selected !== null && !root.singleMonitorMode
+                            text: "X"
+                            color: Appearance.colors.colOnSecondaryContainer
+                        }
+                        StyledSpinBox {
+                            visible: selectionPanel.selected !== null && !root.singleMonitorMode
+                            editable: true
+                            from: 0
+                            to: 32000
+                            value: { editor.positionsRevision; return selectionPanel.selected ? Math.round(editor.getPos(selectionPanel.selected.name).x) : 0; }
+                            onValueModified: if (selectionPanel.selected) editor.setPos(selectionPanel.selected.name, value, editor.getPos(selectionPanel.selected.name).y)
+                        }
+                        StyledText {
+                            visible: selectionPanel.selected !== null && !root.singleMonitorMode
+                            text: "Y"
+                            color: Appearance.colors.colOnSecondaryContainer
+                        }
+                        StyledSpinBox {
+                            visible: selectionPanel.selected !== null && !root.singleMonitorMode
+                            editable: true
+                            from: 0
+                            to: 32000
+                            value: { editor.positionsRevision; return selectionPanel.selected ? Math.round(editor.getPos(selectionPanel.selected.name).y) : 0; }
+                            onValueModified: if (selectionPanel.selected) editor.setPos(selectionPanel.selected.name, editor.getPos(selectionPanel.selected.name).x, value)
+                        }
                         StyledText {
                             visible: selectionPanel.selected !== null
                             text: Translation.tr("Scale")
@@ -1158,7 +1232,7 @@ ContentPage {
                 StyledText {
                     Layout.fillWidth: true
                     Layout.leftMargin: 4
-                    text: Translation.tr("Drag against the (0, 0) walls or other monitors — edges snap automatically. Use +/- to zoom the editor. Click a monitor to change its scale: higher scale = smaller virtual size.")
+                    text: Translation.tr("Attached keeps monitors touching (the cursor can only cross between monitors that touch); Free leaves them where you drop them. Click a monitor to type its exact X / Y or change its scale: higher scale = smaller virtual size. Use +/- to zoom the editor.")
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     color: Appearance.colors.colSubtext
                     wrapMode: Text.WordWrap

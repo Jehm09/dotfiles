@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import "transitions.js" as Transitions
 
 /**
  * Transición al cambiar colores (claro/oscuro, tema, fondo). switchwall.sh llama a `freeze` antes
@@ -15,7 +16,9 @@ import Quickshell.Hyprland
  * La animación corre en el hilo de render (UniformAnimator / OpacityAnimator + shader): el shell
  * está repintando todos sus colores justo en ese momento y una animación del hilo principal se
  * trababa al arrancar.
- * Estilo en Settings → Themes (appearance.themeTransition: circle | fade | none).
+ * Estilo en Settings → Themes (appearance.themeTransition: circle | center | fade | dissolve | wipe | wave | blur |
+ * glitch | none; los shaders están en transitions.js). Cuando cambia solo el
+ * fondo (los colores no salen de él) el mismo estilo lo anima Background, sin congelar la pantalla.
  */
 Scope {
     id: root
@@ -140,9 +143,27 @@ Scope {
                     // Negativo = nada revelado todavía.
                     property real revealRadius: -feather
                     property real feather: 1.5
-                    property point center: Qt.point(root.originX - screenLoader.modelData.x, root.originY - screenLoader.modelData.y)
+                    // "center": desde el centro de cada pantalla; "circle": desde el cursor (una sola onda para todas)
+                    property point center: root.style === "center" ? Qt.point(width / 2, height / 2)
+                        : Qt.point(root.originX - screenLoader.modelData.x, root.originY - screenLoader.modelData.y)
                     property size resolution: Qt.size(width, height)
-                    fragmentShader: Qt.resolvedUrl("circle_reveal.frag.qsb")
+                    // Estilos con progress 0→1 (disolver, barrido, onda, desenfoque, glitch)
+                    property real progress: 0
+                    property real cell: 24
+                    readonly property var bounds: Transitions.screensBounds(Quickshell.screens)
+                    property size offset: Qt.size(screenLoader.modelData.x - bounds.x, screenLoader.modelData.y - bounds.y)
+                    property size extent: Qt.size(bounds.width, bounds.height)
+                    fragmentShader: Qt.resolvedUrl(Transitions.shaderFor(root.style))
+                }
+
+                UniformAnimator {
+                    id: progressAnimator
+                    target: revealEffect
+                    uniform: "progress"
+                    from: 0
+                    to: 1
+                    duration: root.duration
+                    easing.type: Easing.InOutQuad
                 }
 
                 UniformAnimator {
@@ -150,7 +171,7 @@ Scope {
                     target: revealEffect
                     uniform: "revealRadius"
                     from: -revealEffect.feather
-                    to: root.maxRadius + revealEffect.feather
+                    to: (root.style === "center" ? Math.hypot(revealEffect.width, revealEffect.height) / 2 : root.maxRadius) + revealEffect.feather
                     duration: root.duration
                     // Arranca y termina suave: con OutCubic casi todo el círculo se abría en los primeros
                     // ~100 ms y entre temas parecidos no se notaba.
@@ -171,7 +192,8 @@ Scope {
                     function onPhaseChanged() {
                         if (root.phase !== "revealing") return;
                         if (root.style === "fade") fadeAnimator.start();
-                        else circleAnimator.start();
+                        else if (Transitions.usesRadius(root.style)) circleAnimator.start();
+                        else progressAnimator.start();
                     }
                 }
             }
