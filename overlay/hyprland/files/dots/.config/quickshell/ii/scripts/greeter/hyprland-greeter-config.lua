@@ -126,38 +126,102 @@ local function matches(output, want)
         or want:find(output.serial_hex, 1, true) ~= nil
 end
 
--- Connector of the first wanted monitor that is connected, plus all connected
--- outputs. nil means "wherever Hyprland puts it", the safe way to fail: a login
--- on the wrong screen beats no login.
-local function greeter_monitor()
-    local outputs = connected_outputs()
-    for _, want in ipairs(wanted_outputs()) do
-        for _, o in ipairs(outputs) do
-            if matches(o, want) then return o.name, outputs end
+-- Settings → Lock & login, copiado sin sudo por scripts/greeter/sync-greeter.sh del shell:
+--   greeter=sysc|quickshell  — quickshell es la misma pantalla que el bloqueo (ii/greeter.qml)
+--   monitors=main|all        — all enciende todos los monitores habilitados en Display (los de WANT_FILE)
+local SETTINGS_FILE = "/var/lib/greeter/shared/greeter.conf"
+local QS_GREETER = "/usr/share/dotfiles-greeter/ii/greeter.qml"
+local QS_ENV = "cd /var/lib/greeter && env HOME=/var/lib/greeter"
+    .. " XDG_CACHE_HOME=/var/lib/greeter/.cache"
+    .. " XDG_CONFIG_HOME=/var/lib/greeter/shared/config"
+    .. " XDG_STATE_HOME=/var/lib/greeter/shared/state"
+
+local function greeter_settings()
+    local settings = { greeter = "sysc", monitors = "main", layout = {} }
+    local f = io.open(SETTINGS_FILE, "r")
+    if not f then return settings end
+    for line in f:lines() do
+        local position, desc = line:match("^%s*layout%s*=%s*(%d+x%d+)%s+(.-)%s*$")
+        if position then
+            table.insert(settings.layout, { position = position, desc = desc })
+        else
+            local key, value = line:match("^%s*(%w+)%s*=%s*(%S*)%s*$")
+            if key then settings[key] = value end
         end
     end
-    return nil, outputs
+    f:close()
+    return settings
 end
 
-local GREETER_MONITOR, OUTPUTS = greeter_monitor()
+local function file_exists(path)
+    local f = io.open(path, "r")
+    if f then f:close() end
+    return f ~= nil
+end
+
+local SETTINGS = greeter_settings()
+
+-- Connected wanted monitors, most wanted first (the first is the main one), plus
+-- all connected outputs. An empty list means "wherever Hyprland puts it", the
+-- safe way to fail: a login on the wrong screen beats no login.
+local function greeter_monitors()
+    local outputs = connected_outputs()
+    local chosen, taken = {}, {}
+    for _, want in ipairs(wanted_outputs()) do
+        for _, o in ipairs(outputs) do
+            if not taken[o.name] and matches(o, want) then
+                table.insert(chosen, o.name)
+                taken[o.name] = true
+            end
+        end
+    end
+    return chosen, outputs
+end
+
+local LIT, OUTPUTS = greeter_monitors()
+if SETTINGS.monitors ~= "all" then LIT = { LIT[1] } end
+local GREETER_MONITOR = LIT[1]
 
 if GREETER_MONITOR then
-    hl.monitor({ output = GREETER_MONITOR, mode = "preferred", position = "0x0", scale = "auto" })
+    -- Alone: at 0x0. Several: where Settings → Display puts them (the layout lines), so moving the mouse
+    -- between them works as in the session; without a layout line, to the right.
+    local lit = {}
+    for _, name in ipairs(LIT) do
+        lit[name] = true
+        local position = #LIT == 1 and "0x0" or "auto-right"
+        if #LIT > 1 then
+            for _, o in ipairs(OUTPUTS) do
+                if o.name == name then
+                    for _, entry in ipairs(SETTINGS.layout) do
+                        if matches(o, entry.desc) then position = entry.position end
+                    end
+                end
+            end
+        end
+        hl.monitor({ output = name, mode = "preferred", position = position, scale = "auto" })
+    end
+    -- Outputs not wanted (disabled in Display, like the TV) stay off: see the crash above.
     for _, o in ipairs(OUTPUTS) do
-        if o.name ~= GREETER_MONITOR then hl.monitor({ output = o.name, disabled = true }) end
+        if not lit[o.name] then hl.monitor({ output = o.name, disabled = true }) end
     end
 else
     hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 end
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd(GREETER_ENV .. " /usr/local/bin/sysc-greet --wallpaper-daemon")
-
     -- sysc-greet treats the FOCUSED output as its primary, so focus matters as
-    -- much as where kitty opens.
-    local greeter = GREETER_ENV
-        .. " kitty --start-as=fullscreen --config=/etc/greetd/kitty.conf /usr/local/bin/sysc-greet"
-        .. " && hyprctl dispatch 'hl.dsp.exit()'"
+    -- much as where kitty opens. On the other lit outputs it draws its own
+    -- background (secondary backgrounds, Hyprland >= 0.55).
+    local sysc = "(" .. GREETER_ENV .. " /usr/local/bin/sysc-greet --wallpaper-daemon &"
+        .. " " .. GREETER_ENV .. " kitty --start-as=fullscreen --config=/etc/greetd/kitty.conf /usr/local/bin/sysc-greet)"
+    local greeter = sysc
+    if SETTINGS.greeter == "quickshell" and file_exists(QS_GREETER) and file_exists("/usr/bin/qs") then
+        -- If Quickshell fails (exits with an error) fall back to sysc-greet: never end up without a login.
+        -- GREETER_MAIN: the monitor with the password field (greeter.qml).
+        greeter = "(" .. QS_ENV .. " GREETER_MAIN=" .. (GREETER_MONITOR or "") .. " /usr/bin/qs -p " .. QS_GREETER .. ") || " .. sysc
+    end
+    greeter = greeter .. " && hyprctl dispatch 'hl.dsp.exit()'"
+
     if GREETER_MONITOR then
         hl.dispatch(hl.dsp.focus({ monitor = GREETER_MONITOR }))
         hl.exec_cmd(greeter, { monitor = GREETER_MONITOR })

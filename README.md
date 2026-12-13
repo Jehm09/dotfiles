@@ -192,7 +192,7 @@ is missing.
 | File | What it sets |
 |---|---|
 | `/etc/greetd/config.toml` | the greetd session command |
-| `/etc/greetd/hyprland-greeter-config.lua` | the greeter's Hyprland config (from `cmd/greeter/`) |
+| `/etc/greetd/hyprland-greeter-config.lua` | the greeter's Hyprland config (from the shell overlay: `quickshell/ii/scripts/greeter/`) |
 | `/etc/greetd/greeter-output` | the monitors it prefers |
 
 ## Boot menu rescue entry

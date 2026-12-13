@@ -73,6 +73,11 @@ Item {
             component: "InterfaceConfig.qml"
         },
         {
+            name: Translation.tr("Lock & login"),
+            icon: "lock",
+            component: "LockConfig.qml"
+        },
+        {
             name: Translation.tr("Services"),
             icon: "settings",
             component: "ServicesConfig.qml"

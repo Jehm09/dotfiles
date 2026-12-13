@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Login screen: greetd + sysc-greet (Hyprland variant). The greeter runs under
-# its own Hyprland (cmd/greeter/hyprland-greeter-config.lua), the same
+# its own Hyprland (quickshell ii: scripts/greeter/hyprland-greeter-config.lua), the same
 # compositor as the session.
 #
 # seatd BREAKS IT. libseat prefers seatd when its socket exists and does not
@@ -83,13 +83,26 @@ _require_rescue() {
 # writing "DP-5" into a file once is how the login screen ended up on a TV that
 # is normally off, after nvidia-open renumbered DP-4/DP-5 into DP-2/DP-3.
 # Hyprland reports the same description, so the greeter config
-# (cmd/greeter/hyprland-greeter-config.lua) matches it directly at every start
+# (scripts/greeter/hyprland-greeter-config.lua in the shell) matches it directly at every start
 # and opens the login on the first one connected. The other outputs stay lit
 # with the wallpaper.
 GREETD_OUTPUT_FILE=/etc/greetd/greeter-output
 # Teclado de la pantalla de login (layout=/variant=). Queda tuyo para que Settings → General → Language lo
 # actualice sin sudo, igual que greeter-output.
 GREETD_KEYBOARD_FILE=/etc/greetd/greeter-keyboard
+
+# Pantalla de inicio igual al bloqueo (Settings → Lock & login → greeter Quickshell). El greeter corre como
+# `greeter` y no puede leer $HOME: se le copia el shell ii (solo lectura) y una carpeta de joe donde
+# scripts/greeter/sync-greeter.sh deja greeter.conf, config, colores y fondos, sin sudo.
+GREETER_QS_DIR=/usr/share/dotfiles-greeter/ii
+GREETER_SHARED_DIR=/var/lib/greeter/shared
+GREETER_QS_SOURCE="$HOME/.config/quickshell/ii"
+GREETER_SYNC="$GREETER_QS_SOURCE/scripts/greeter/sync-greeter.sh"
+# Lo privilegiado (copia del shell, fuentes, carpeta compartida, Lua) lo hace un solo script, que Settings también
+# corre con pkexec.
+GREETER_INSTALL="$GREETER_QS_SOURCE/scripts/greeter/install-greeter.sh"
+# La config de Hyprland del greeter vive en el overlay del shell: se lee del repo para no depender del clon.
+GREETER_LUA="$DOTFILES_DIR/overlay/hyprland/files/dots/.config/quickshell/ii/scripts/greeter/hyprland-greeter-config.lua"
 
 # Left behind by the Cagebreak variant, which needed a wrapper to turn the
 # description into a connector name. Removed on apply.
@@ -99,7 +112,7 @@ _LEGACY_GREETER_FILES=(
 )
 
 _install_greeter_config() {
-    sudo install -Dm644 "$DOTFILES_DIR/cmd/greeter/hyprland-greeter-config.lua" "$HYPRLAND_GREETER_CONF"
+    sudo install -Dm644 "$GREETER_LUA" "$HYPRLAND_GREETER_CONF"
     sudo rm -f "${_LEGACY_GREETER_FILES[@]}"
 }
 
@@ -204,6 +217,17 @@ _greetd_follow_display_order() {
     fi
 }
 
+_greeter_quickshell() {
+    step "Quickshell greeter"
+    if [[ ! -f "$GREETER_QS_SOURCE/greeter.qml" ]]; then
+        warn "No $GREETER_QS_SOURCE/greeter.qml — only sysc-greet is available"
+        return 0
+    fi
+    sudo "$GREETER_INSTALL" "$USER"
+    [[ -x "$GREETER_SYNC" ]] && "$GREETER_SYNC"
+    success "settings shared in $GREETER_SHARED_DIR ($(awk -F= '$1=="greeter" {print $2}' "$GREETER_SHARED_DIR/greeter.conf" 2>/dev/null || echo sysc))"
+}
+
 # Connector names as the kernel reports them: DP-5, HDMI-A-2, eDP-1...
 # Same names as in Hyprland's monitors.lua.
 _connected_outputs() {
@@ -267,6 +291,7 @@ _greetd_configure() {
         _greetd_follow_display_order
     fi
     _greetd_keyboard
+    _greeter_quickshell
 
     # Matches what the sysc-greet-hyprland package writes on install
     # (https://github.com/Nomadcxx/sysc-greet). start-hyprland is Hyprland's
@@ -454,6 +479,20 @@ cmd_check() {
         done < <(grep -vE '^[[:space:]]*(#|$)' "$GREETD_OUTPUT_FILE")
         [[ $any -eq 1 ]] || \
             warn "nothing in $GREETD_OUTPUT_FILE is connected — the greeter falls back to the first output"
+    fi
+
+    step "Quickshell greeter"
+    if [[ ! -f "$GREETER_QS_DIR/greeter.qml" ]]; then
+        info "not installed — 'setup greeter apply' copies it (sysc-greet is used meanwhile)"
+    elif ! diff -rq "$(readlink -f "$GREETER_QS_SOURCE")" "$GREETER_QS_DIR" &>/dev/null; then
+        warn "the copy in $GREETER_QS_DIR is older than the shell — run 'setup greeter apply'"
+    else
+        success "copy in $GREETER_QS_DIR up to date"
+    fi
+    if [[ -O "$GREETER_SHARED_DIR" ]]; then
+        success "shared settings: $(grep -vE '^#' "$GREETER_SHARED_DIR/greeter.conf" 2>/dev/null | tr '\n' ' ')"
+    else
+        warn "$GREETER_SHARED_DIR is missing or not yours — 'setup greeter apply' creates it"
     fi
 
     for f in "${_LEGACY_GREETER_FILES[@]}"; do

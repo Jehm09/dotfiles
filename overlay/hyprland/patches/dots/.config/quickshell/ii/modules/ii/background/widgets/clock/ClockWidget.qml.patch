@@ -1,0 +1,13 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/background/widgets/clock/ClockWidget.qml b/dots/.config/quickshell/ii/modules/ii/background/widgets/clock/ClockWidget.qml
+index 754b6d1b..85b8da3c 100644
+--- a/dots/.config/quickshell/ii/modules/ii/background/widgets/clock/ClockWidget.qml
++++ b/dots/.config/quickshell/ii/modules/ii/background/widgets/clock/ClockWidget.qml
+@@ -119,7 +119,7 @@ AbstractBackgroundWidget {
+                 }
+                 ClockStatusText {
+                     id: lockStatusText
+-                    shown: GlobalStates.screenLocked && Config.options.lock.showLockedText
++                    shown: GlobalStates.screenLocked && !GlobalStates.greeterMode && Config.options.lock.showLockedText
+                     statusIcon: "lock"
+                     statusText: Translation.tr("Locked")
+                 }

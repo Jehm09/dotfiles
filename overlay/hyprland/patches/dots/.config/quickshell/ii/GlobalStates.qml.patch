@@ -1,9 +1,12 @@
 diff --git a/dots/.config/quickshell/ii/GlobalStates.qml b/dots/.config/quickshell/ii/GlobalStates.qml
-index bfb531e6..ba680220 100644
+index bfb531e6..1a8f7fb2 100644
 --- a/dots/.config/quickshell/ii/GlobalStates.qml
 +++ b/dots/.config/quickshell/ii/GlobalStates.qml
-@@ -24,7 +24,6 @@ Singleton {
+@@ -22,9 +22,9 @@ Singleton {
+     property bool regionSelectorOpen: false
+     property bool searchOpen: false
      property bool screenLocked: false
++    property bool greeterMode: false // corriendo como pantalla de inicio (greeter.qml), no como bloqueo
      property bool screenLockContainsCharacters: false
      property bool screenUnlockFailed: false
 -    property bool screenTranslatorOpen: false
