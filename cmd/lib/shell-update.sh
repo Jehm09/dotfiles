@@ -189,7 +189,16 @@ _check_session() {
     sleep 3
     _bar_running || _fail_msg "The bar stopped running with the new end-4 code."
     if _bar_log | tail -n +"$((_qs_log_mark + 1))" | grep -q "Failed to load configuration"; then
-        _fail_msg "The bar failed to load the new end-4 code (see: qs log -c ii)."
+        # Hot reload does not pick up module directories that did not exist when the bar started ("module
+        # qs.modules.ii.x is not installed"), and the clone goes through half-built states while it is rebuilt.
+        # A fresh start is the real test: only fail if the restarted bar cannot load either.
+        warn "The bar did not hot-reload the new code — restarting it to load it from scratch"
+        run_restart_bar
+        sleep 5
+        _bar_running || _fail_msg "The bar does not start with the new end-4 code (see: qs log -c ii)."
+        if _bar_log | grep -q "Failed to load configuration"; then
+            _fail_msg "The bar failed to load the new end-4 code (see: qs log -c ii)."
+        fi
     fi
     success "Hyprland config loads cleanly and the bar is up"
 }
