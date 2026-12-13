@@ -1,5 +1,5 @@
 diff --git a/dots/.config/hypr/hypridle.conf b/dots/.config/hypr/hypridle.conf
-index 36f8b62b..8b304850 100644
+index 36f8b62b..1eeb121f 100644
 --- a/dots/.config/hypr/hypridle.conf
 +++ b/dots/.config/hypr/hypridle.conf
 @@ -5,12 +5,14 @@ $suspend_cmd = systemctl suspend || loginctl suspend
@@ -7,9 +7,9 @@ index 36f8b62b..8b304850 100644
      lock_cmd = $lock_cmd
      before_sleep_cmd = loginctl lock-session
 -    after_sleep_cmd = hyprctl dispatch 'hl.dsp.global("quickshell:lockFocus")'
-+    # dpms on primero: al volver de suspender Hyprland no repintaba las pantallas hasta mover el mouse y el
-+    # bloqueo quedaba congelado en la imagen de antes de dormir.
-+    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = "enable" })'; hyprctl dispatch 'hl.dsp.global("quickshell:lockFocus")'
++    # Al volver de suspender Hyprland no repinta hasta mover el mouse (el bloqueo queda congelado con la hora de
++    # antes de dormir; dpms on solo no bastó): resume-repaint.sh mueve el cursor por cada monitor para forzarlo.
++    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = "enable" })'; hyprctl dispatch 'hl.dsp.global("quickshell:lockFocus")'; ~/.config/hypr/hyprland/scripts/resume-repaint.sh &
      inhibit_sleep = 3
  }
  
