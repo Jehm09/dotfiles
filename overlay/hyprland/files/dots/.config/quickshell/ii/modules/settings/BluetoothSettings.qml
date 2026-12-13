@@ -645,6 +645,40 @@ ColumnLayout {
                     }
                 }
 
+                // Audífonos/parlantes: volumen fijo con el que arrancan al conectarse (lo aplica services/Audio.qml).
+                ColumnLayout {
+                    id: defaultVolumeSection
+                    visible: settingsPopup.kind.startsWith("audio")
+                    readonly property string address: (settingsPopup.device?.address ?? "").toUpperCase()
+                    readonly property real volume: Audio.bluetoothDefaultVolume(address)
+                    Layout.fillWidth: true
+                    spacing: 2
+                    ConfigSwitch {
+                        buttonIcon: "volume_up"
+                        text: Translation.tr("Start at a fixed volume when it connects")
+                        checked: defaultVolumeSection.volume >= 0
+                        onCheckedChanged: {
+                            if (checked === (defaultVolumeSection.volume >= 0)) return;
+                            const current = Audio.bluetoothAddress(Audio.sink) === defaultVolumeSection.address ? Audio.value : 0.4;
+                            Audio.setBluetoothDefaultVolume(defaultVolumeSection.address, checked ? Math.round(current * 100) / 100 : -1);
+                        }
+                    }
+                    ConfigSlider {
+                        visible: defaultVolumeSection.volume >= 0
+                        buttonIcon: "tune"
+                        text: Translation.tr("Volume")
+                        from: 0
+                        to: 1
+                        stepSize: 0.01
+                        value: Math.max(0, defaultVolumeSection.volume)
+                        onValueChanged: {
+                            const volume = Math.round(value * 100) / 100;
+                            if (defaultVolumeSection.volume >= 0 && Math.abs(volume - defaultVolumeSection.volume) > 0.001)
+                                Audio.setBluetoothDefaultVolume(defaultVolumeSection.address, volume);
+                        }
+                    }
+                }
+
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8

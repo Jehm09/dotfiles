@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/services/Audio.qml b/dots/.config/quickshell/ii/services/Audio.qml
-index 68ebc3ae..2b23c454 100644
+index 68ebc3ae..57adceab 100644
 --- a/dots/.config/quickshell/ii/services/Audio.qml
 +++ b/dots/.config/quickshell/ii/services/Audio.qml
 @@ -32,7 +32,9 @@ Singleton {
@@ -13,3 +13,77 @@ index 68ebc3ae..2b23c454 100644
          })
      }
      function devices(isSink) {
+@@ -69,6 +71,19 @@ Singleton {
+         Audio.sink.audio.volume -= step;
+     }
+ 
++    // Salidas Bluetooth: el nodo de PipeWire se llama bluez_output.AA_BB_CC_DD_EE_FF.N
++    function bluetoothAddress(node) {
++        const match = /^bluez_output\.([0-9A-Fa-f]{2}(?:_[0-9A-Fa-f]{2}){5})/.exec(node?.name ?? "");
++        return match ? match[1].replace(/_/g, ":").toUpperCase() : "";
++    }
++    function bluetoothDefaultVolume(address) {
++        return Config.options.audio.bluetoothDefaultVolumes.find(entry => entry.address === address)?.volume ?? -1;
++    }
++    function setBluetoothDefaultVolume(address, volume) {
++        const others = Config.options.audio.bluetoothDefaultVolumes.filter(entry => entry.address !== address);
++        Config.options.audio.bluetoothDefaultVolumes = volume < 0 ? others : [...others, { address, volume }];
++    }
++
+     function setDefaultSink(node) {
+         Pipewire.preferredDefaultAudioSink = node;
+     }
+@@ -82,7 +97,42 @@ Singleton {
+         objects: [sink, source]
+     }
+ 
++    // Al cambiar de salida (p. ej. conectar audífonos) el nuevo nodo informa primero 0 y luego su volumen real:
++    // sin reiniciar la referencia la protección lo tomaba como subida brusca y lo dejaba en 0.
++    property var seenSinkIds: ({}) // salidas ya vistas: el volumen por defecto va solo al conectarse
++    property bool startupSettle: true // al arrancar/recargar el shell no se pisa el volumen actual
++    Component.onCompleted: sinkSettleTimer.restart()
++    onSinkChanged: {
++        volumeGuard.lastReady = false;
++        sinkSettleTimer.restart();
++    }
++    Timer {
++        id: sinkSettleTimer
++        interval: 1000
++        onTriggered: {
++            if (!root.sink) return;
++            if (!root.sink.ready) {
++                restart();
++                return;
++            }
++            volumeGuard.lastVolume = root.sink.audio.volume;
++            volumeGuard.lastReady = true;
++            // Volumen por defecto solo la primera vez que aparece el nodo (cada conexión crea uno nuevo).
++            if (root.startupSettle) {
++                root.startupSettle = false;
++                root.outputDevices.forEach(node => root.seenSinkIds[node.id] = true);
++            }
++            if (root.seenSinkIds[root.sink.id]) return;
++            root.seenSinkIds[root.sink.id] = true;
++            const volume = root.bluetoothDefaultVolume(root.bluetoothAddress(root.sink));
++            if (volume < 0) return;
++            volumeGuard.lastVolume = volume;
++            root.sink.audio.volume = volume;
++        }
++    }
++
+     Connections { // Protection against sudden volume changes
++        id: volumeGuard
+         target: sink?.audio ?? null
+         property bool lastReady: false
+         property real lastVolume: 0
+@@ -95,9 +145,8 @@ Singleton {
+                 lastVolume = 0;
+                 return;
+             }
+-            if (!lastReady) {
++            if (!lastReady || sinkSettleTimer.running) {
+                 lastVolume = newVolume;
+-                lastReady = true;
+                 return;
+             }
+             const maxAllowedIncrease = Config.options.audio.protection.maxAllowedIncrease / 100; 
