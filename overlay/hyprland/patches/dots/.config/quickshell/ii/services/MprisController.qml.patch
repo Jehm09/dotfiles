@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/services/MprisController.qml b/dots/.config/quickshell/ii/services/MprisController.qml
-index 7faed227..4677a25e 100644
+index 7faed227..80d5fb78 100644
 --- a/dots/.config/quickshell/ii/services/MprisController.qml
 +++ b/dots/.config/quickshell/ii/services/MprisController.qml
 @@ -18,7 +18,14 @@ Singleton {
@@ -18,9 +18,21 @@ index 7faed227..4677a25e 100644
  	signal trackChanged(reverse: bool);
  
  	property bool __reverse: false;
-@@ -29,6 +36,12 @@ Singleton {
+@@ -28,7 +35,24 @@ Singleton {
+ 	readonly property bool hasActivePlasmaIntegration: Mpris.players.values.some(
  		p => p.dbusName?.startsWith('org.mpris.MediaPlayer2.plasma-browser-integration')
  	)
++	// Las transmisiones en vivo reportan como duración un "infinito" (~2.500 millones de horas); más de una semana
++	// no es un archivo real.
++	function isLive(player) {
++		return (player?.length ?? 0) > 7 * 24 * 3600;
++	}
++	// Progreso 0-1 para barras/círculos: lleno si es en vivo, 0 si el reproductor no informa duración.
++	function progressOf(player) {
++		if (isLive(player)) return 1;
++		const length = player?.length ?? 0;
++		return length > 0 ? player.position / length : 0;
++	}
  	function isRealPlayer(player) {
 +        // Chromium keeps its MPRIS bus after the media is gone: Stopped, no
 +        // metadata, CanPlay and CanPause both false. Nothing behind it, so it is
@@ -31,7 +43,7 @@ index 7faed227..4677a25e 100644
          if (!Config.options.media.filterDuplicatePlayers) {
              return true;
          }
-@@ -50,7 +63,7 @@ Singleton {
+@@ -50,7 +74,7 @@ Singleton {
  			target: modelData;
  
  			Component.onCompleted: {
@@ -40,7 +52,7 @@ index 7faed227..4677a25e 100644
  					root.trackedPlayer = modelData;
  				}
  			}
-@@ -64,14 +77,19 @@ Singleton {
+@@ -64,14 +88,19 @@ Singleton {
  						}
  					}
  

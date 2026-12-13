@@ -1,0 +1,13 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/bar/Media.qml b/dots/.config/quickshell/ii/modules/ii/bar/Media.qml
+index 63295d8d..94446cc5 100644
+--- a/dots/.config/quickshell/ii/modules/ii/bar/Media.qml
++++ b/dots/.config/quickshell/ii/modules/ii/bar/Media.qml
+@@ -52,7 +52,7 @@ Item {
+             id: mediaCircProg
+             Layout.alignment: Qt.AlignVCenter
+             lineWidth: Appearance.rounding.unsharpen
+-            value: activePlayer?.position / activePlayer?.length
++            value: MprisController.progressOf(activePlayer)
+             implicitSize: 20
+             colPrimary: Appearance.colors.colOnSecondaryContainer
+             enableAnimation: false

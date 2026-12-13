@@ -1,0 +1,13 @@
+diff --git a/dots/.config/quickshell/ii/modules/ii/verticalBar/VerticalMedia.qml b/dots/.config/quickshell/ii/modules/ii/verticalBar/VerticalMedia.qml
+index 4db432b2..2c953eb9 100644
+--- a/dots/.config/quickshell/ii/modules/ii/verticalBar/VerticalMedia.qml
++++ b/dots/.config/quickshell/ii/modules/ii/verticalBar/VerticalMedia.qml
+@@ -47,7 +47,7 @@ MouseArea {
+         implicitSize: 20
+ 
+         lineWidth: Appearance.rounding.unsharpen
+-        value: activePlayer?.position / activePlayer?.length
++        value: MprisController.progressOf(activePlayer)
+         colPrimary: Appearance.colors.colOnSecondaryContainer
+         enableAnimation: false
+ 
