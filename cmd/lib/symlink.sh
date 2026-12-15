@@ -28,7 +28,7 @@ _usage() {
 
 Usage: setup dotfiles [--dry-run] [--unlink]
 
-Links dots/common (kitty, fish, fastfetch, yazi, mpv, starship, fontconfig,
+Links dots/common (kitty, fish, fastfetch, yazi, mpv, starship, fontconfig, atuin,
 MangoHud, browser/editor flags), dots/hyprland, and the graphical side from the
 upstream clone: hypr, quickshell, fuzzel, matugen, Kvantum, wlogout
 (see setup upstream).
