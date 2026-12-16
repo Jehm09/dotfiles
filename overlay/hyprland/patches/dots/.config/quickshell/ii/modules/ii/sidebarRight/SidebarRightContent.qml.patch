@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/SidebarRightContent.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/SidebarRightContent.qml
-index 412912ed..37e82b0c 100644
+index 412912ed..8dc3f19c 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/SidebarRightContent.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/SidebarRightContent.qml
 @@ -21,7 +21,6 @@ Item {
@@ -33,6 +33,15 @@ index 412912ed..37e82b0c 100644
          active: shown
          onActiveChanged: {
              if (active) {
+@@ -261,7 +267,7 @@ Item {
+                 buttonIcon: "edit"
+                 onClicked: root.editMode = !root.editMode
+                 StyledToolTip {
+-                    text: Translation.tr("Edit quick toggles") + (root.editMode ? Translation.tr("\nLMB to enable/disable\nRMB to toggle size\nScroll to swap position") : "")
++                    text: Translation.tr("Edit quick toggles") + (root.editMode ? Translation.tr("\nLMB to enable/disable\nRMB to toggle size\nDrag (or scroll) to move") : "")
+                 }
+             }
+             QuickToggleButton {
 @@ -280,7 +286,7 @@ Item {
                  buttonIcon: "settings"
                  onClicked: {

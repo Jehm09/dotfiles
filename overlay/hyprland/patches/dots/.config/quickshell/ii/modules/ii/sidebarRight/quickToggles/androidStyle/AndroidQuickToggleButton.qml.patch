@@ -1,8 +1,8 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/androidStyle/AndroidQuickToggleButton.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/androidStyle/AndroidQuickToggleButton.qml
-index 3245f042..eee6614b 100644
+index 3245f042..b5aae506 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/androidStyle/AndroidQuickToggleButton.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/androidStyle/AndroidQuickToggleButton.qml
-@@ -46,10 +46,24 @@ GroupButton {
+@@ -46,10 +46,56 @@ GroupButton {
      Behavior on baseHeight {
          animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
      }
@@ -18,28 +18,67 @@ index 3245f042..eee6614b 100644
 +    }
 +    Behavior on cellY {
 +        animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
-     }
++    }
 +    // Sin ButtonGroup que encoja a los vecinos: el rebote al presionar crece hacia ambos lados y
 +    // solo ocupa el espacio entre botones.
 +    clickedWidth: baseWidth + cellSpacing
-+    x: cellX - (width - baseWidth) / 2
-+    y: cellY
++
++    // Arrastre en modo edición: mientras se arrastra el botón sigue al puntero (dragVisual*); al
++    // soltar, el desfase respecto a su celda nueva (dragOffset*) se anima a 0 para que aterrice.
++    property var panel: null
++    property bool dragging: false
++    property real dragStartX: 0
++    property real dragStartY: 0
++    property real dragVisualX: 0
++    property real dragVisualY: 0
++    property real dragOffsetX: 0
++    property real dragOffsetY: 0
++    Behavior on dragOffsetX {
++        enabled: !root.dragging
++        animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
++    }
++    Behavior on dragOffsetY {
++        enabled: !root.dragging
++        animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
++    }
++    readonly property real restingX: cellX - (width - baseWidth) / 2
++    x: dragging ? dragVisualX : restingX + dragOffsetX
++    y: dragging ? dragVisualY : cellY + dragOffsetY
++    z: dragging ? 10 : 0
++
++    onEditModeChanged: if (!editMode) { dragging = false; dragOffsetX = 0; dragOffsetY = 0; }
++
++    function finishDrag() {
++        dragOffsetX = dragVisualX - restingX;
++        dragOffsetY = dragVisualY - cellY;
++        panel.commitDrag();
++        dragging = false;
++        dragOffsetX = 0;
++        dragOffsetY = 0;
+     }
 +
 +    opacity: (used || editMode) ? 1 : 0
 +    visible: opacity > 0
      Behavior on opacity {
          animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
      }
-@@ -186,32 +200,34 @@ GroupButton {
+@@ -182,55 +228,74 @@ GroupButton {
+         id: editModeInteraction
+         visible: root.editMode
+         anchors.fill: parent
+-        cursorShape: Qt.PointingHandCursor
++        cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
          hoverEnabled: true
++        preventStealing: true
          acceptedButtons: Qt.AllButtons
- 
++        property point pressPoint
++
 +        // La posición se busca por tipo en la lista actual, no con buttonIndex, que puede
 +        // quedar desfasado mientras la lista se reordena.
 +        function currentIndex(toggleList) {
 +            return toggleList.findIndex(toggle => toggle && toggle.type === root.buttonData.type);
 +        }
-+
+ 
          function toggleEnabled() {
 -            const index = root.buttonIndex;
              const toggleList = Config.options.sidebar.quickToggles.android.toggles;
@@ -77,9 +116,42 @@ index 3245f042..eee6614b 100644
              const temp = toggleList[index];
              toggleList[index] = toggleList[targetIndex];
              toggleList[targetIndex] = temp;
-@@ -228,9 +244,6 @@ GroupButton {
-             toggleSize();
          }
+ 
+-        onReleased: (event) => {
+-            if (event.button === Qt.LeftButton)
+-                toggleEnabled();
+-        }
+         onPressed: (event) => {
+             if (event.button === Qt.RightButton) toggleSize();
++            pressPoint = mapToItem(root.parent, event.x, event.y);
+         }
+-        onPressAndHold: (event) => { // Also toggle size
+-            toggleSize();
++        onPositionChanged: (event) => {
++            if (!(pressedButtons & Qt.LeftButton) || !root.panel) return;
++            const point = mapToItem(root.parent, event.x, event.y);
++            const dx = point.x - pressPoint.x;
++            const dy = point.y - pressPoint.y;
++            if (!root.dragging) {
++                if (Math.abs(dx) + Math.abs(dy) < 8) return; // un clic con temblor no es arrastre
++                root.dragStartX = root.x;
++                root.dragStartY = root.y;
++                root.dragVisualX = root.x;
++                root.dragVisualY = root.y;
++                root.dragging = true;
++                root.panel.dragType = root.buttonData.type;
++            }
++            root.dragVisualX = root.dragStartX + dx;
++            root.dragVisualY = root.dragStartY + dy;
++            root.panel.dragTarget = root.panel.dropIndexAt(root.dragVisualX + root.width / 2, root.dragVisualY + root.height / 2);
+         }
++        onReleased: (event) => {
++            if (event.button !== Qt.LeftButton) return;
++            if (root.dragging) root.finishDrag();
++            else toggleEnabled();
++        }
++        onCanceled: if (root.dragging) root.finishDrag()
          onWheel: (event) => {
 -            const index = root.buttonIndex;
 -            const toggleList = Config.options.sidebar.quickToggles.android.toggles;

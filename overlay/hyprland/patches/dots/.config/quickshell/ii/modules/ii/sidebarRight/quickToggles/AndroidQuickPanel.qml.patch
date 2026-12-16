@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/AndroidQuickPanel.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/AndroidQuickPanel.qml
-index 8457b3cd..81a5e8f8 100644
+index 8457b3cd..ebf047dd 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/AndroidQuickPanel.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/quickToggles/AndroidQuickPanel.qml
 @@ -14,7 +14,7 @@ AbstractQuickPanel {
@@ -11,7 +11,57 @@ index 8457b3cd..81a5e8f8 100644
      Behavior on implicitHeight {
          animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
      }
-@@ -59,104 +59,72 @@ AbstractQuickPanel {
+@@ -31,7 +31,48 @@ AbstractQuickPanel {
+     // Toggles
+     readonly property list<string> availableToggleTypes: ["network", "bluetooth", "idleInhibitor", "easyEffects", "nightLight", "darkMode", "cloudflareWarp", "gameMode", "screenSnip", "colorPicker", "onScreenKeyboard", "mic", "audio", "notifications", "powerProfile","musicRecognition", "antiFlashbang"]
+     readonly property int columns: Config.options.sidebar.quickToggles.android.columns
+-    readonly property list<var> toggles: Config.ready ? Config.options.sidebar.quickToggles.android.toggles : []
++    readonly property list<var> configToggles: Config.ready ? Config.options.sidebar.quickToggles.android.toggles : []
++    // Mientras se arrastra, la grilla muestra la lista como quedaría al soltar (los demás se apartan)
++    property string dragType: ""
++    property int dragTarget: -1
++    onEditModeChanged: if (!editMode) { dragType = ""; dragTarget = -1; }
++    function withoutType(list, type) { return list.filter(toggle => toggle && toggle.type !== type) }
++    readonly property list<var> toggles: {
++        if (dragType === "") return configToggles;
++        const list = withoutType(configToggles, dragType);
++        if (dragTarget >= 0) {
++            const current = configToggles.find(toggle => toggle && toggle.type === dragType);
++            list.splice(Math.min(dragTarget, list.length), 0, { type: dragType, size: current?.size ?? 1 });
++        }
++        return list;
++    }
++
++    // Posición de inserción para un punto (coordenadas de la grilla), calculada sobre la lista sin
++    // el elemento arrastrado para que no oscile; -1 = zona de disponibles (quitarlo).
++    function dropIndexAt(pointX, pointY) {
++        if (pointY > root.separatorY) return -1;
++        const list = withoutType(configToggles, dragType);
++        const rows = toggleRowsForList(list);
++        const row = Math.max(0, Math.floor(pointY / root.rowPitch));
++        if (row >= rows.length) return list.length;
++        let index = 0;
++        for (let i = 0; i < row; i++) index += rows[i].length;
++        let column = 0;
++        for (const toggle of rows[row]) {
++            if (pointX < (column + toggle.size / 2) * root.columnPitch) return index;
++            index++;
++            column += toggle.size;
++        }
++        return index;
++    }
++
++    function commitDrag() {
++        if (dragType === "") return;
++        const finalList = toggles.slice();
++        Config.options.sidebar.quickToggles.android.toggles = finalList;
++        dragType = "";
++        dragTarget = -1;
++    }
+     readonly property list<var> toggleRows: toggleRowsForList(toggles)
+     readonly property list<var> unusedToggles: {
+         const types = availableToggleTypes.filter(type => !toggles.some(toggle => (toggle && toggle.type === type)))
+@@ -59,104 +100,73 @@ AbstractQuickPanel {
          return rows;
      }
  
@@ -133,6 +183,7 @@ index 8457b3cd..81a5e8f8 100644
 +            delegate: AndroidToggleDelegateChooser {
 +                startingIndex: 0
 +                placement: root.placement
++                panel: root
 +                editMode: root.editMode
 +                baseCellWidth: root.baseCellWidth
 +                baseCellHeight: root.baseCellHeight
