@@ -72,7 +72,7 @@ the steps.
 │   [*] hooks     6. system   pacman hooks from hooks/enabled│
 │   [*] dotfiles  7. config   ~/.config — kitty, fish, …     │
 │   [*] shell     8. config   fish as the login shell        │
-│   [*] hwfix     9. hardware Logitech mouse fix + initramfs │
+│   [*] hwfix     9. hardware udev rules + Logitech fix      │
 │                                                            │
 │              <Ok>              <Cancel>                    │
 └────────────────────────────────────────────────────────────┘
@@ -106,7 +106,7 @@ nothing: Hyprland is the only desktop.
 | `hooks` | Hooks from `packages/hooks/enabled/` |
 | `dotfiles` | Symlinks into `~/.config` |
 | `shell` | Sets fish as the login shell |
-| `hwfix` | Logitech mouse blacklist + initramfs rebuild |
+| `hwfix` | udev rules from `packages/udev/`, Logitech mouse blacklist + initramfs rebuild |
 
 ### Dotfiles only
 
@@ -629,22 +629,21 @@ built by `setup post` from `packages/requirements.txt` into
 
 ## Peripherals
 
-Input hardware that needs something done on the Linux side before it behaves.
-`setup` does not install any of it: which fixes a machine needs depends on what
-is plugged into it, so they are written up rather than automated.
+Hardware that needs something done on the Linux side before it behaves.
+`setup post` (step 9, `hwfix`) and `setup update` install every fix: the udev
+rules in [packages/udev/](packages/udev/) and the Logitech blacklist in
+[packages/modprobe/](packages/modprobe/). Each rule matches only its own
+hardware, so on a machine without it the rule does nothing.
 
-[docs/peripherals.md](docs/peripherals.md) is the page to read, and
-[docs/udev/](docs/udev/) holds the rules it installs:
+[docs/peripherals.md](docs/peripherals.md) explains each one, how to check it,
+and when to remove it:
 
 | Problem | Fix |
 |---|---|
 | VIA/Vial cannot reach a programmable keyboard | hidraw access rule — and the filename trap that makes it silently do nothing |
 | Logitech scroll wheel goes analog after a kernel update | `hid_logitech_hidpp` blacklist, and when to drop it again |
 | DualSense touchpad drags the desktop cursor | `LIBINPUT_IGNORE_DEVICE` rule, one line per transport |
-
-The Logitech blacklist is the exception that *is* automated, as step 9 of
-`setup post`. It is documented anyway, because it is tied to one mouse and one
-kernel regression and should be removed when either changes.
+| ASUS X870E freezes when the USB4 controller wakes up | keep the ASM4242 out of runtime power management |
 
 ## Credits
 

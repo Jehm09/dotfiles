@@ -5,7 +5,7 @@
 # Un 92-via.rules matchea el dispositivo y no hace nada.
 #
 # Una linea por vendor. El ID sale de `lsusb` (la primera mitad del campo ID).
-# Instalar con:  sudo install -m 0644 70-via.rules /etc/udev/rules.d/
+# La instala `setup post` (paso hwfix) y `setup update`.
 
 # NuPhy (Halo65 V2 — por cable es 19f5:3315, el dongle 19f5:3247 no sirve para VIA)
 KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f5", TAG+="uaccess"

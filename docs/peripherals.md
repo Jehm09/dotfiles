@@ -4,11 +4,11 @@ Hardware that needs something done on the Linux side before it behaves:
 keyboards whose configurator cannot reach them, mice whose scroll wheel breaks
 after a kernel update, controllers that steer the cursor when they should not.
 
-Most of this is not run by `setup`: it is per-machine, it depends on what is
-actually plugged in, and it is a one-off, so it lives here as a recipe rather
-than as a step in the installer. The one exception is the Logitech scroll wheel
-fix below, which `setup post` does install — it is documented here anyway,
-because the day you change mouse it is the thing to undo.
+The fixes themselves are installed by `setup`: the udev rules in
+[packages/udev/](../packages/udev/) and the Logitech blacklist go in with
+`setup post` (step 9, `hwfix`) and again on every `setup update`. This page
+explains why each one exists, how to check it worked, and what to undo the day
+the hardware changes.
 
 ## Configurable keyboards (QMK, VIA, Vial)
 
@@ -41,21 +41,12 @@ not a group Arch puts you in.
 
 ### Installing it
 
-[udev/70-via.rules](udev/70-via.rules) is the rule as it runs on this machine:
+[packages/udev/70-via.rules](../packages/udev/70-via.rules) is the rule as it
+runs on this machine. `setup post` (step `hwfix`) and `setup update` install it.
 
-```bash
-sudo install -m 0644 docs/udev/70-via.rules /etc/udev/rules.d/
-sudo udevadm control --reload-rules
-sudo udevadm trigger --subsystem-match=hidraw
-```
-
-Then **unplug and replug the keyboard**. Rules are applied when a device
-enumerates; reloading them does not retroactively fix a device that is already
-connected.
-
-This is a one-off per machine, not something to re-run — the file stays in
-`/etc` across reboots and upgrades. `setup` does not install it, so on a fresh
-machine this is the step to remember.
+After it is installed the first time, **unplug and replug the keyboard**. Rules
+are applied when a device enumerates; reloading them does not retroactively fix
+a device that is already connected.
 
 The file carries one line per vendor, currently NuPhy (`19f5`), MonsGeek
 (`3151`) and YUNZII (`056d`). To cover another keyboard, add a line with its
@@ -265,14 +256,8 @@ kernel exposes the touchpad as its own input device, and libinput binds it as a
 pointer like any trackpad.
 
 **Fix.** Tell libinput to skip that one device —
-[udev/71-dualsense-ignore-mouse.rules](udev/71-dualsense-ignore-mouse.rules):
-
-```bash
-sudo install -m 0644 docs/udev/71-dualsense-ignore-mouse.rules /etc/udev/rules.d/
-sudo udevadm control --reload-rules
-```
-
-Then reconnect the controller. Nothing else changes: the rule only sets a
+[packages/udev/71-dualsense-ignore-mouse.rules](../packages/udev/71-dualsense-ignore-mouse.rules),
+installed by `setup`. Reconnect the controller after the first install. Nothing else changes: the rule only sets a
 property that libinput reads, so the kernel driver stays bound, the gamepad
 keeps working, and anything reading `/dev/input/event*` or hidraw directly —
 Steam, SDL — never notices.
@@ -316,13 +301,9 @@ attached, runtime power management suspends it. When something wakes it, it
 sometimes never answers, and the system stalls while the kernel waits for it.
 
 **Fix.** Keep its PCI functions always powered —
-[udev/80-asm4242-no-runtime-pm.rules](udev/80-asm4242-no-runtime-pm.rules):
-
-```bash
-sudo install -m 0644 docs/udev/80-asm4242-no-runtime-pm.rules /etc/udev/rules.d/
-sudo udevadm control --reload-rules
-sudo udevadm trigger --subsystem-match=pci --attr-match=vendor=0x1b21
-```
+[packages/udev/80-asm4242-no-runtime-pm.rules](../packages/udev/80-asm4242-no-runtime-pm.rules),
+installed by `setup`. It matches on any event but `remove`: `udevadm trigger`
+sends `change`, and a rule limited to `add` would only apply after a reboot.
 
 Check: `cat /sys/bus/pci/devices/0000:11:00.0/power/control` should print `on`.
 The cost is a few watts of idle power. A BIOS update may fix the root cause;
@@ -330,17 +311,19 @@ if the freeze stops after one, the rule can go.
 
 ## Keeping this machine's rules
 
-Hand-written udev rules are kept in [udev/](udev/) and installed to
-`/etc/udev/rules.d/` by hand — `setup` does not touch them, because which ones
-a machine needs depends on what is plugged into it.
+Hand-written udev rules are kept in [packages/udev/](../packages/udev/).
+`setup post` (step `hwfix`) and `setup update` copy every one of them to
+`/etc/udev/rules.d/`, then reload and trigger udev. All of them go in on every
+machine: each rule matches only its own hardware (by vendor/device ID or device
+name), so on a machine without that hardware it does nothing.
 
 | File | For |
 |---|---|
-| [udev/70-via.rules](udev/70-via.rules) | hidraw access for QMK/VIA keyboards |
-| [udev/71-dualsense-ignore-mouse.rules](udev/71-dualsense-ignore-mouse.rules) | stops the DualSense touchpad acting as a pointer |
-| [udev/80-asm4242-no-runtime-pm.rules](udev/80-asm4242-no-runtime-pm.rules) | ASUS X870E: keeps the USB4 controller powered (freeze fix) |
+| [70-via.rules](../packages/udev/70-via.rules) | hidraw access for QMK/VIA keyboards |
+| [71-dualsense-ignore-mouse.rules](../packages/udev/71-dualsense-ignore-mouse.rules) | stops the DualSense touchpad acting as a pointer |
+| [80-asm4242-no-runtime-pm.rules](../packages/udev/80-asm4242-no-runtime-pm.rules) | ASUS X870E: keeps the USB4 controller powered (freeze fix) |
 
-On a new install, read this page and install only the ones that apply to the
-hardware actually on that desk. When you add or change a rule on a machine,
-copy it back here — `/etc` is not backed up anywhere, and a rule that exists
-only there is lost with the install.
+To add one, drop the `.rules` file in `packages/udev/` and run
+`setup post --only hwfix`. Write it so it matches only the device it is for. Do
+not edit `/etc/udev/rules.d/` directly: `/etc` is not backed up anywhere, and a
+rule that exists only there is lost with the install.

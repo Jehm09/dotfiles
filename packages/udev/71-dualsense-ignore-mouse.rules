@@ -4,7 +4,7 @@
 # funcionando y lo que lee evdev/hidraw directo (Steam, SDL) no se entera.
 #
 # Hacen falta las dos lineas: el nombre del dispositivo cambia segun el transporte.
-# Instalar con:  sudo install -m 0644 71-dualsense-ignore-mouse.rules /etc/udev/rules.d/
+# La instala `setup post` (paso hwfix) y `setup update`.
 
 # USB
 ATTRS{name}=="Sony Interactive Entertainment DualSense Wireless Controller Touchpad", ENV{LIBINPUT_IGNORE_DEVICE}="1"

@@ -17,7 +17,7 @@
 #   6   hooks      install packages/hooks/enabled/ to /etc/pacman.d/hooks
 #   7   dotfiles   symlink ~/.config — dots/common + dots/hyprland
 #   8   shell      set fish as the login shell
-#   9   hwfix      Logitech mouse module blacklist + initramfs rebuild
+#   9   hwfix      udev rules from packages/udev + Logitech mouse blacklist + initramfs
 #
 # Usage:
 #   setup post                        Pick steps in a menu
@@ -58,7 +58,7 @@ declare -A STEP_DESC=(
     [hooks]="6. system   pacman hooks from hooks/enabled/"
     [dotfiles]="7. config   ~/.config — kitty, fish, fastfetch, hypr, quickshell"
     [shell]="8. config   fish as the login shell"
-    [hwfix]="9. hardware Logitech mouse fix + initramfs"
+    [hwfix]="9. hardware udev rules, Logitech mouse fix + initramfs"
 )
 
 # One label format for both the menu and --help, so they cannot drift.
@@ -473,10 +473,28 @@ if [[ $_do_shell == true ]]; then
 fi
 
 # ------------------------------------------------------------------
-# 9. Hardware fixes (Logitech mouse scroll wheel)
+# 9. Hardware fixes (udev rules, Logitech mouse scroll wheel)
 # ------------------------------------------------------------------
 if [[ $_do_hwfix == true ]]; then
-    step "Hardware fixes (Logitech mouse)"
+    step "Hardware fixes (udev rules, Logitech mouse)"
+
+    # Cada regla solo matchea su propio hardware (por vendor/device o nombre), así que se instalan
+    # todas: en un equipo sin ese dispositivo no hacen nada.
+    _udev_changed=false
+    for _rule in "$REPO_ROOT"/packages/udev/*.rules; do
+        _rule_dst="/etc/udev/rules.d/$(basename "$_rule")"
+        sudo cmp -s "$_rule" "$_rule_dst" 2>/dev/null && continue
+        info "Installing udev rule $(basename "$_rule")..."
+        sudo install -m 0644 "$_rule" "$_rule_dst"
+        _udev_changed=true
+    done
+    if [[ $_udev_changed == true ]]; then
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger
+        success "udev rules installed and applied"
+    else
+        info "udev rules already installed"
+    fi
 
     _modprobe_src="$REPO_ROOT/packages/modprobe/blacklist-hid-logitech-hidpp.conf"
     _modprobe_dst="/etc/modprobe.d/blacklist-hid-logitech-hidpp.conf"

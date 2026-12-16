@@ -119,8 +119,8 @@ cmd_shell() {
 }
 
 cmd_dotfiles() {
-    step "5. Dotfile symlinks"
-    "$SETUP" post --only dotfiles
+    step "5. Dotfile symlinks and hardware fixes"
+    "$SETUP" post --only dotfiles,hwfix
 }
 
 # ------------------------------------------------------------------
