@@ -1,0 +1,4 @@
+# ASMedia ASM4242 (USB4 de la ASUS X870E): mantenerlo siempre encendido.
+# Con runtime PM se suspende sin nada conectado y a veces no vuelve ("not ready ... after
+# resume; giving up"); mientras el kernel lo espera, el equipo entero se congela.
+ACTION!="remove", SUBSYSTEM=="pci", ATTR{vendor}=="0x1b21", ATTR{device}=="0x2421|0x2423|0x2425|0x2426", ATTR{power/control}="on"

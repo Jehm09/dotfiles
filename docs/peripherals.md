@@ -297,6 +297,37 @@ The same `LIBINPUT_IGNORE_DEVICE="1"` trick applies to anything else that
 should not be steering the cursor — other controllers' touchpads, IR receivers,
 the HID interface some monitors expose.
 
+## Motherboard
+
+### ASUS X870E: freeze when the USB4 controller wakes up
+
+**Symptom.** The whole machine freezes (seen while gaming), with nothing
+plugged into the USB4/Thunderbolt ports. The journal of that boot ends with:
+
+```
+pcieport 0000:11:00.0: not ready 1023ms after resume; waiting
+...
+pcieport 0000:11:00.0: not ready 65535ms after resume; giving up
+sched: DL replenish lagged too much
+```
+
+`11:00.0` is the ASMedia ASM4242, the board's USB4 controller. With nothing
+attached, runtime power management suspends it. When something wakes it, it
+sometimes never answers, and the system stalls while the kernel waits for it.
+
+**Fix.** Keep its PCI functions always powered —
+[udev/80-asm4242-no-runtime-pm.rules](udev/80-asm4242-no-runtime-pm.rules):
+
+```bash
+sudo install -m 0644 docs/udev/80-asm4242-no-runtime-pm.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=pci --attr-match=vendor=0x1b21
+```
+
+Check: `cat /sys/bus/pci/devices/0000:11:00.0/power/control` should print `on`.
+The cost is a few watts of idle power. A BIOS update may fix the root cause;
+if the freeze stops after one, the rule can go.
+
 ## Keeping this machine's rules
 
 Hand-written udev rules are kept in [udev/](udev/) and installed to
@@ -307,6 +338,7 @@ a machine needs depends on what is plugged into it.
 |---|---|
 | [udev/70-via.rules](udev/70-via.rules) | hidraw access for QMK/VIA keyboards |
 | [udev/71-dualsense-ignore-mouse.rules](udev/71-dualsense-ignore-mouse.rules) | stops the DualSense touchpad acting as a pointer |
+| [udev/80-asm4242-no-runtime-pm.rules](udev/80-asm4242-no-runtime-pm.rules) | ASUS X870E: keeps the USB4 controller powered (freeze fix) |
 
 On a new install, read this page and install only the ones that apply to the
 hardware actually on that desk. When you add or change a rule on a machine,
