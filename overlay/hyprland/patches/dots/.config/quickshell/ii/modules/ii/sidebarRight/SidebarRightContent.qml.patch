@@ -1,5 +1,5 @@
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarRight/SidebarRightContent.qml b/dots/.config/quickshell/ii/modules/ii/sidebarRight/SidebarRightContent.qml
-index 412912ed..97d36756 100644
+index 412912ed..37e82b0c 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarRight/SidebarRightContent.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarRight/SidebarRightContent.qml
 @@ -21,7 +21,6 @@ Item {
@@ -10,7 +10,30 @@ index 412912ed..97d36756 100644
      property bool showAudioOutputDialog: false
      property bool showAudioInputDialog: false
      property bool showBluetoothDialog: false
-@@ -280,7 +279,7 @@ Item {
+@@ -37,6 +36,8 @@ Item {
+                 root.showBluetoothDialog = false;
+                 root.showAudioOutputDialog = false;
+                 root.showAudioInputDialog = false;
++                root.showNightLightDialog = false;
++                root.editMode = false;
+             }
+         }
+     }
+@@ -160,7 +161,12 @@ Item {
+         readonly property bool shown: root[shownPropertyString]
+         anchors.fill: parent
+ 
+-        onShownChanged: if (shown) toggleDialogLoader.active = true;
++        // Asignar active rompe su binding, así que al pasar shown a false (p. ej. al cerrar el
++        // sidebar) hay que ocultar el diálogo a mano; al terminar de ocultarse se descarga.
++        onShownChanged: {
++            if (shown) toggleDialogLoader.active = true;
++            else if (toggleDialogLoader.item) toggleDialogLoader.item.show = false;
++        }
+         active: shown
+         onActiveChanged: {
+             if (active) {
+@@ -280,7 +286,7 @@ Item {
                  buttonIcon: "settings"
                  onClicked: {
                      GlobalStates.sidebarRightOpen = false;
