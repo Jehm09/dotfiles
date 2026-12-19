@@ -1,0 +1,28 @@
+import QtQuick
+import qs.common
+import qs.common.widgets
+import qs.services
+
+// Campana con el número de notificaciones; resaltada si hay alguna.
+BarButton {
+    id: root
+    onClicked: GlobalState.sidebarOpen = !GlobalState.sidebarOpen
+    readonly property bool has: Notifs.count > 0
+    baseColor: has ? Theme.primaryContainer : "transparent"
+    padding: Theme.s(7)
+    spacing: Theme.s(5)
+    Icon { text: root.has ? "notifications_unread" : "notifications"; fill: root.has; size: Theme.s(16); color: root.has ? Theme.onPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+    Label { visible: root.has; text: Notifs.count; color: Theme.onPrimaryContainer; font.weight: Font.DemiBold; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
+
+    // Rebote corto cuando llega una nueva
+    property int lastCount: 0
+    Connections {
+        target: Notifs
+        function onCountChanged() { if (Notifs.count > root.lastCount) bump.restart(); root.lastCount = Notifs.count; }
+    }
+    SequentialAnimation {
+        id: bump
+        Anim { target: root; property: "scale"; to: 1.12; duration: 120 }
+        Anim { target: root; property: "scale"; to: 1; duration: 280 }
+    }
+}

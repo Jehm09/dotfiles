@@ -1,0 +1,36 @@
+# scripts
+
+Todo lo que el shell y Hyprland ejecutan por fuera de QML, agrupado por tema (no por lenguaje).
+Solo está lo que algo usa; si un script deja de llamarse desde ningún lado, se borra.
+
+| Carpeta | Qué hace | Lo llama |
+|---|---|---|
+| `apps/` | `launch_first_available.sh` (la primera app instalada de una lista), `launch_browser.sh`, `open-in-editor.sh` | `hypr/config/variables.lua`, Settings → Themes |
+| `calendar/` | `calendar_sync.py` (eventos de Evolution → JSON), `notify.sh` (aviso con "abrir"/"unirse") | `services/CalendarEvents` |
+| `colors/` | `switchwall.sh` (cambiar fondo y regenerar colores), matugen/temas fijos (`themes/`), y cómo se aplican a terminal, VS Code, KDE/Qt | Settings → Themes/Background, `services/Wallpapers` |
+| `gaming/` | `mangohud-toggle.sh` | Super+Shift+G |
+| `greeter/` | instalar y sincronizar el greeter de greetd | `setup` (`cmd/lib/greeter.sh`) |
+| `hyprland/` | `hyprconfigurator.py`: cambia valores en `hypr/config/overrides.lua` (modo juego) | `services/Toggles` |
+| `idle/` | `resume-repaint.sh` (repinta al volver de suspensión) | `hypr/hypridle.conf` |
+| `images/` | `ocr-region.sh`, `lens-search.sh`, `snip_to_search.sh` (recorte → OCR / Google Lens) | `services/RegionTools`, Super+Shift+A |
+| `keyring/` | desbloquear y leer secretos del keyring | bloqueo, festivos del calendario |
+| `media/` | `recognize-music.sh` (qué canción suena) | sidebar → Recognize |
+| `search/` | `fuzzel-emoji.sh` (lista de emojis; también la usa la búsqueda `:`) | `services/Search`, atajo de emoji |
+| `session/` | `start_geoclue_agent.sh` (ubicación para clima/luz nocturna) | `hypr/config/autostart.lua` |
+| `settings/` | `open.sh`: puente para que el Super+I de end-4 abra este Settings (solo durante la transición) | atajo de end-4 |
+| `videos/` | `record.sh` (grabar pantalla o región) | `services/RegionTools`, Ctrl+Alt+R |
+
+Lo que corre muchas veces o todo el tiempo va en Rust, en `../tools/shellctl` (un solo binario que habla
+directo con el socket de Hyprland):
+
+| Comando | Qué hace | Lo llama |
+|---|---|---|
+| `shellctl ws` | workspaces por monitor: slot anterior/siguiente (circular), tecla N, mover ventana; `--dry-run` muestra sin hacer | Super+rueda, Super+1…5, rueda en la barra |
+| `shellctl display watch` | demonio: al guardarse Settings → Display aplica solo lo que cambió (monitores, orden, workspaces) | `hypr/config/autostart.lua` |
+| `shellctl display apply-monitors` / `apply-workspaces [--reset-focus]` | escriben `~/.config/hypr/monitors.lua` / `workspaces.lua` y lo aplican ya; `--dry-run` muestra sin hacer | `display watch` (o a mano) |
+| `shellctl display primary` | primario de XWayland = primero de `display.order` (Steam y juegos X11 abren ahí) | `hypr/hyprland.lua` (al arrancar y al conectar monitores) |
+| `shellctl display sync-greeter` | `display.order` → `/etc/greetd/greeter-output` (si el archivo es tuyo) | `apply-monitors` |
+| `shellctl idle` | demonio: pausa hypridle con una ventana en pantalla completa o "Keep awake", y lo reinicia si cambia `hypridle.conf` | `hypr/config/autostart.lua` |
+
+`videos/`, `images/`, `colors/` y `settings/` conservan sus rutas porque los atajos de end-4 las
+llaman por `$qsConfig` mientras corre `./dev`.

@@ -1,0 +1,36 @@
+import QtQuick
+import qs.common
+import qs.common.widgets
+
+// Slider con su valor al lado. value/from/to en unidades reales; suffix para mostrar ("%", "px"…).
+Row {
+    id: root
+    property real value
+    property real from: 0
+    property real to: 1
+    property real stepSize: 0
+    property string suffix: ""
+    property real displayFactor: 1
+    property int decimals: 0
+    signal moved(real value)
+    spacing: Theme.s(10)
+
+    Slider {
+        width: Theme.s(200)
+        anchors.verticalCenter: parent.verticalCenter
+        showBubble: false
+        value: (root.value - root.from) / (root.to - root.from)
+        onMoved: v => {
+            let x = root.from + v * (root.to - root.from);
+            if (root.stepSize > 0) x = Math.round(x / root.stepSize) * root.stepSize;
+            root.moved(x);
+        }
+    }
+    Label {
+        width: Theme.s(48)
+        anchors.verticalCenter: parent.verticalCenter
+        horizontalAlignment: Text.AlignRight
+        text: (root.value * root.displayFactor).toFixed(root.decimals) + root.suffix
+        color: Theme.textHi
+    }
+}

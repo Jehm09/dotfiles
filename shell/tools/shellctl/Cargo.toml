@@ -1,0 +1,17 @@
+[package]
+name = "shellctl"
+version = "0.1.0"
+edition = "2024"
+description = "Comandos rápidos del shell (workspaces, monitores, idle) hablando directo con Hyprland"
+publish = false
+
+[dependencies]
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

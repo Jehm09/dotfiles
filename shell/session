@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Sesión de Hyprland con el shell propio y su árbol de hypr/ (sin tocar ~/.config/hypr ni el shell de end-4).
+#   ./session           desde una TTY (Ctrl+Alt+F3, login, ./session): sesión completa
+#   ./session --nested  dentro del Hyprland actual, como ventana (sin servidor de notificaciones:
+#                       ya lo tiene el shell actual en el mismo D-Bus)
+set -euo pipefail
+DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export SHELL_DIR="$DIR" SHELL_HYPR_DIR="$DIR/hypr"
+# shellctl (tools/shellctl, Rust del paquete `rust` de pacman): cargo solo recompila si cambió algo
+cargo build --release --quiet --manifest-path "$DIR/tools/shellctl/Cargo.toml" \
+    || { echo "No se pudo compilar shellctl (¿está instalado el paquete rust?)" >&2; exit 1; }
+
+if [[ "${1:-}" == "--nested" ]]; then
+    export SHELL_DEV_ALONGSIDE=1
+    exec Hyprland -c "$SHELL_HYPR_DIR/hyprland.lua"
+fi
+
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+    echo "Ya hay una sesión gráfica: usa --nested o córrelo desde una TTY." >&2
+    exit 1
+fi
+exec start-hyprland -- -c "$SHELL_HYPR_DIR/hyprland.lua"

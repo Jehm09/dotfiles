@@ -1,0 +1,95 @@
+import QtQuick
+import Quickshell
+import Quickshell.Networking
+import qs.common
+import qs.common.widgets
+
+// Redes Wi-Fi: la conectada arriba, luego por señal. Las desconocidas con clave piden la clave ahí mismo.
+DetailPage {
+    id: root
+    title: "Wi-Fi"
+    readonly property var dev: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    enabledState: Networking.wifiEnabled
+    busy: dev?.scannerEnabled ?? false
+    onToggleEnabled: Networking.wifiEnabled = !Networking.wifiEnabled
+    property string asking: ""          // red a la que se le está pidiendo la clave
+
+    // Escanear solo mientras la página está a la vista
+    onVisibleChanged: if (dev) dev.scannerEnabled = visible && Networking.wifiEnabled
+
+    readonly property var networks: (dev?.networks.values ?? []).filter(n => n.name)
+        .sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
+
+    ListView {
+        id: list
+        anchors.fill: parent
+        clip: true
+        spacing: Theme.s(2)
+        model: root.networks
+        delegate: Rectangle {
+            id: row
+            required property var modelData
+            readonly property bool secured: modelData.security !== WifiSecurityType.Open && modelData.security !== WifiSecurityType.Owe
+            readonly property bool asking: root.asking === modelData.name
+            width: list.width
+            height: Theme.s(44) + (asking ? Theme.s(44) : 0)
+            radius: Theme.radiusControl
+            color: modelData.connected ? Theme.primaryContainer : hov.hovered ? Theme.layer3 : "transparent"
+            Behavior on height { Anim { duration: 250 } }
+            clip: true
+            HoverHandler { id: hov }
+
+            Item {
+                width: parent.width; height: Theme.s(44)
+                Icon {
+                    id: sig
+                    x: Theme.s(10); anchors.verticalCenter: parent.verticalCenter
+                    readonly property real s: row.modelData.signalStrength
+                    text: s > 0.75 ? "network_wifi" : s > 0.5 ? "network_wifi_3_bar" : s > 0.25 ? "network_wifi_2_bar" : "network_wifi_1_bar"
+                    fill: true
+                    color: row.modelData.connected ? Theme.onPrimaryContainer : Theme.text
+                }
+                Column {
+                    anchors { left: sig.right; leftMargin: Theme.s(10); right: lock.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
+                    Label { width: parent.width; text: row.modelData.name; color: row.modelData.connected ? Theme.onPrimaryContainer : Theme.text; font.weight: row.modelData.connected ? Font.Medium : Font.Normal }
+                    Label {
+                        visible: text !== ""; width: parent.width; font.pixelSize: Theme.s(11)
+                        color: row.modelData.connected ? Theme.onPrimaryContainer : Theme.textDim
+                        text: row.modelData.connected ? "Connected" : row.modelData.stateChanging ? "Connecting…" : row.modelData.known ? "Saved" : ""
+                    }
+                }
+                Icon { id: lock; anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                    visible: row.secured; text: "lock"; size: Theme.s(15); color: Theme.textDim }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        const n = row.modelData;
+                        if (n.connected) n.disconnect();
+                        else if (n.known || !row.secured) n.connect();
+                        else { root.asking = n.name; pass.forceActiveFocus(); }
+                    }
+                }
+            }
+            Rectangle {
+                visible: row.asking
+                y: Theme.s(44); x: Theme.s(10)
+                width: parent.width - Theme.s(20); height: Theme.s(34)
+                radius: Theme.radiusControl
+                color: Theme.layer2
+                border.width: 1; border.color: pass.activeFocus ? Theme.primary : Theme.outlineDim
+                TextInput {
+                    id: pass
+                    anchors { fill: parent; leftMargin: Theme.s(10); rightMargin: Theme.s(10) }
+                    verticalAlignment: TextInput.AlignVCenter
+                    echoMode: TextInput.Password
+                    color: Theme.text
+                    font.family: Theme.font; font.pixelSize: Theme.textSize
+                    onAccepted: { row.modelData.connectWithPsk(text); text = ""; root.asking = ""; }
+                    Keys.onEscapePressed: { text = ""; root.asking = ""; }
+                    Label { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: "Password, then Enter"; color: Theme.outline }
+                }
+            }
+        }
+        Label { anchors.centerIn: parent; visible: list.count === 0; text: Networking.wifiEnabled ? "Searching…" : "Wi-Fi is off"; color: Theme.outline }
+    }
+}

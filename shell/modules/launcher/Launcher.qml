@@ -1,0 +1,331 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Widgets
+import qs.common
+import qs.common.widgets
+import qs.services
+
+// Búsqueda (soltar Super): barra de búsqueda arriba y, debajo, los workspaces si no se escribió nada
+// o los resultados si sí. Misma estructura que la de end-4, con la forma del resto del shell.
+Scope {
+    FocusedScreen { id: fs; shown: Search.open }
+
+    LazyLoader {
+        active: fs.alive
+
+        PanelWindow {
+            id: win
+            // Abierto y ya creado (para que las animaciones de entrada corran al crearse)
+            property bool ready: false
+            readonly property bool open: Search.open && ready
+            Component.onCompleted: { ready = true; init(); }
+            screen: fs.screen
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "shell:launcher"
+            WlrLayershell.keyboardFocus: Search.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            color: "transparent"
+
+            function init() {
+                Hyprland.refreshToplevels();
+                Hyprland.refreshMonitors();
+                list.currentIndex = 0;
+                input.forceActiveFocus();
+            }
+
+            Connections {
+                target: Search
+                function onOpenChanged() { if (Search.open) win.init(); }
+                function onResultsChanged() { list.currentIndex = 0; }
+            }
+
+            // Velo: oscurece un poco el escritorio; clic afuera cierra
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.rgba(0, 0, 0, win.open ? 0.25 : 0)
+                Behavior on color { ColorAnim { duration: 200 } }
+                MouseArea { anchors.fill: parent; onClicked: Search.open = false }
+            }
+
+            Column {
+                id: content
+                anchors.horizontalCenter: parent.horizontalCenter
+                // Settings → Interface → Position: 0 bajo la barra … ~0.4 centrada
+                y: Theme.s(Config.options.bar.height) + Theme.s(24)
+                    + (win.height - Theme.s(Config.options.bar.height)) * Config.options.launcher.position * 0.6
+                    + (win.open || Theme.reduceMotion ? 0 : -Theme.s(16))
+                spacing: Theme.s(10)
+                opacity: win.open ? 1 : 0
+                scale: win.open || Theme.reduceMotion ? 1 : 0.97
+                Behavior on opacity { NumberAnimation { duration: win.open ? 200 : 140 } }
+                Behavior on y { Anim { duration: 300 } }
+                Behavior on scale { Anim { duration: 300 } }
+
+                // ---------- barra de búsqueda ----------
+                Rectangle {
+                    id: pill
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Theme.s(620)
+                    height: Theme.s(50)
+                    radius: Theme.radiusCard
+                    color: Theme.layer1
+                    border.width: 1
+                    border.color: Theme.line
+                    MouseArea { anchors.fill: parent; onClicked: input.forceActiveFocus() }
+
+                    Icon {
+                        id: searchIcon
+                        x: Theme.s(16); anchors.verticalCenter: parent.verticalCenter
+                        text: ({ clipboard: "content_paste", emoji: "mood", math: "calculate", command: "terminal", web: "travel_explore" })[Search.mode] ?? "search"
+                        color: Theme.primary
+                        size: Theme.s(20)
+                    }
+                    TextInput {
+                        id: input
+                        anchors { left: searchIcon.right; leftMargin: Theme.s(12); right: tools.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
+                        color: Theme.textHi
+                        selectionColor: Theme.primary
+                        selectedTextColor: Theme.onPrimary
+                        font.family: Theme.font
+                        font.pixelSize: Theme.s(16)
+                        clip: true
+                        text: Search.query
+                        onTextEdited: Search.query = text
+                        focus: true
+
+                        Keys.onPressed: e => {
+                            const n = list.count;
+                            if (e.key === Qt.Key_Escape) { Search.open = false; }
+                            else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (e.key === Qt.Key_N && e.modifiers & Qt.ControlModifier)) {
+                                if (n) list.currentIndex = (list.currentIndex + 1) % n;
+                            } else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (e.key === Qt.Key_P && e.modifiers & Qt.ControlModifier)) {
+                                if (n) list.currentIndex = (list.currentIndex - 1 + n) % n;
+                            } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
+                                win.activate(list.currentIndex, e.modifiers & Qt.ShiftModifier);
+                            } else if (e.key === Qt.Key_Delete && e.modifiers & Qt.ShiftModifier && Search.mode === "clipboard") {
+                                const r = Search.results[list.currentIndex];
+                                if (r) Search.deleteClip(r.clip);
+                            } else return;
+                            e.accepted = true;
+                        }
+                    }
+                    Label {
+                        anchors { left: input.left; verticalCenter: parent.verticalCenter }
+                        visible: input.text.length === 0
+                        text: "Search, calculate or run"
+                        color: Theme.textDim
+                        font.pixelSize: Theme.s(16)
+                    }
+                    Label {
+                        anchors { left: input.left; verticalCenter: parent.verticalCenter }
+                        visible: Search.mode !== "" && Search.term.length === 0
+                        leftPadding: Theme.s(14)
+                        text: ({ clipboard: "Clipboard history · Shift+Del removes", emoji: "Emoji", math: "Calculate", command: "Run a command", web: "Search the web" })[Search.mode] ?? ""
+                        color: Theme.textDim
+                        font.pixelSize: Theme.s(16)
+                    }
+
+                    Row {
+                        id: tools
+                        anchors { right: parent.right; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
+                        spacing: Theme.s(2)
+                        BarButton {
+                            implicitWidth: Theme.s(36); implicitHeight: Theme.s(36)
+                            Icon { text: "image_search"; color: Theme.textDim; size: Theme.s(20) }
+                            tooltip: "Search a region of the screen (Google Lens)"
+                            onClicked: { Search.open = false; RegionTools.search(); }
+                        }
+                        BarButton {
+                            implicitWidth: Theme.s(36); implicitHeight: Theme.s(36)
+                            active: Toggles.recognizing
+                            Icon { text: "music_note"; color: Toggles.recognizing ? Theme.primary : Theme.textDim; size: Theme.s(20); fill: Toggles.recognizing }
+                            tooltip: "Recognize the music playing"
+                            onClicked: Toggles.toggleRecognize()
+                        }
+                    }
+                }
+
+                // ---------- workspaces (sin texto) ----------
+                // Solo existe mientras la búsqueda está abierta: las vistas previas capturan las ventanas al crearse
+                Loader {
+                    active: Search.open
+                    visible: Search.query.length === 0
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    sourceComponent: Overview {
+                        screen: win.screen
+                        onDone: Search.open = false
+                    }
+                }
+
+                // ---------- resultados ----------
+                Rectangle {
+                    id: resultsCard
+                    visible: Search.query.length > 0
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: pill.width
+                    height: Math.min(list.contentHeight, win.height * 0.6) + Theme.s(12)
+                    radius: Theme.radiusCard
+                    color: Theme.layer1
+                    border.width: 1
+                    border.color: Theme.line
+                    clip: true
+                    Behavior on height { Anim { duration: 200 } }
+
+                    Label {
+                        anchors.centerIn: parent
+                        visible: list.count === 0
+                        text: Search.mode === "clipboard" ? "Clipboard is empty" : "No results"
+                        color: Theme.textDim
+                    }
+
+                    ListView {
+                        id: list
+                        anchors { fill: parent; margins: Theme.s(6) }
+                        model: Search.results
+                        boundsBehavior: Flickable.StopAtBounds
+                        highlightMoveDuration: 140
+                        highlightResizeDuration: 0
+                        highlight: Rectangle { radius: Theme.radiusControl; color: Theme.layer3 }
+                        delegate: ResultItem {
+                            width: list.width
+                            current: ListView.isCurrentItem
+                            onHovered: list.currentIndex = index
+                            onActivated: win.activate(index, false)
+                        }
+                    }
+                }
+                // Pie del portapapeles
+                Row {
+                    visible: Search.mode === "clipboard" && list.count > 0
+                    anchors.right: parent.right
+                    BarButton {
+                        implicitHeight: Theme.s(30)
+                        padding: Theme.s(10)
+                        Icon { text: "delete_sweep"; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                        Label { text: "Clear history"; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                        onClicked: Search.clearClipboard()
+                    }
+                }
+            }
+
+            function activate(i, alt) {
+                const r = Search.results[i];
+                if (!r) return;
+                if (alt && r.terminal) r.terminal(); else r.run();
+                Search.open = false;
+            }
+
+            component ResultItem: Item {
+                id: item
+                required property var modelData
+                required property int index
+                property bool current: false
+                signal hovered()
+                signal activated()
+                readonly property bool isImage: modelData.kind === "clipboard" && modelData.clip.image
+                height: isImage ? Theme.s(76) : Theme.s(52)
+
+                Item {
+                    id: iconBox
+                    x: Theme.s(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: item.isImage ? Theme.s(88) : Theme.s(36)
+                    height: item.isImage ? Theme.s(64) : Theme.s(36)
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.radiusControl
+                        visible: item.modelData.kind !== "app" && item.modelData.kind !== "emoji"
+                        color: item.current ? Theme.primaryContainer : Theme.layer2
+                        Behavior on color { ColorAnim { duration: 120 } }
+                    }
+                    AppIcon {
+                        visible: item.modelData.kind === "app"
+                        anchors.centerIn: parent
+                        size: Theme.s(32)
+                        source: item.modelData.entry ? Quickshell.iconPath(item.modelData.entry.icon, true) : ""
+                    }
+                    Text {
+                        visible: item.modelData.kind === "emoji"
+                        anchors.centerIn: parent
+                        text: item.modelData.emoji ?? ""
+                        font.pixelSize: Theme.s(26)
+                    }
+                    Icon {
+                        visible: item.modelData.icon !== "" && !thumb.visible
+                        anchors.centerIn: parent
+                        text: item.modelData.icon
+                        color: item.current ? Theme.onPrimaryContainer : Theme.textDim
+                        size: Theme.s(20)
+                    }
+                    // Miniatura de una imagen del portapapeles (se decodifica una vez a /tmp)
+                    ClippingRectangle {
+                        id: thumb
+                        anchors.fill: parent
+                        radius: Theme.radiusControl
+                        color: "transparent"
+                        visible: item.isImage && img.status === Image.Ready
+                        Image { id: img; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.height: Theme.s(128) }
+                    }
+                    Process {
+                        running: item.isImage
+                        command: ["bash", "-c", "d=\"${XDG_RUNTIME_DIR:-/tmp}/shell-clipboard\"; mkdir -p \"$d\"; f=\"$d/$2.$3\"; [ -s \"$f\" ] || printf '%s' \"$1\" | cliphist decode > \"$f\"; echo \"$f\"",
+                            "_", item.modelData.clip?.line ?? "", item.modelData.clip?.id ?? "", item.modelData.clip?.ext ?? ""]
+                        stdout: StdioCollector { onStreamFinished: img.source = "file://" + text.trim() }
+                    }
+                }
+
+                Column {
+                    anchors { left: iconBox.right; leftMargin: Theme.s(12); right: actionPill.left; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                    spacing: Theme.s(1)
+                    Label {
+                        width: parent.width
+                        text: item.modelData.name.replace(/\s+/g, " ")
+                        color: Theme.textHi
+                        font.pixelSize: Theme.s(14)
+                        font.weight: item.modelData.kind === "math" ? Font.DemiBold : Font.Normal
+                        maximumLineCount: 1
+                    }
+                    Label {
+                        visible: text !== ""
+                        width: parent.width
+                        text: item.modelData.desc
+                        color: Theme.textDim
+                        font.pixelSize: Theme.s(12)
+                    }
+                }
+
+                Rectangle {
+                    id: actionPill
+                    anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                    width: actionRow.width + Theme.s(16); height: Theme.s(26)
+                    radius: Theme.radiusSmall
+                    color: item.current ? Theme.primary : "transparent"
+                    opacity: item.current || mouse.containsMouse ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                    Row {
+                        id: actionRow
+                        anchors.centerIn: parent
+                        spacing: Theme.s(4)
+                        Label { text: item.modelData.action; color: item.current ? Theme.onPrimary : Theme.textDim; font.pixelSize: Theme.s(12); font.weight: Font.Medium }
+                        Icon { text: "keyboard_return"; size: Theme.s(14); color: item.current ? Theme.onPrimary : Theme.textDim; visible: item.current }
+                    }
+                }
+
+                MouseArea {
+                    id: mouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: item.hovered()
+                    onClicked: item.activated()
+                }
+            }
+        }
+    }
+}

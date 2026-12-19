@@ -1,0 +1,82 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import qs.common
+import qs.services
+
+// Atajos globales e IPC que no son de un panel concreto. Mismos nombres que el shell de end-4, así
+// keybinds.lua no cambia. Además fuerza a crear los servicios que registran sus propios atajos
+// (los singletons de QML solo existen cuando algo los usa).
+Scope {
+    id: root
+    Component.onCompleted: {
+        [RegionTools.active, Search.open, Media.player, Minimized.park, Toggles.gameMode, Osd.visible, HyprAnimations.file];
+        applyWindowRules();
+    }
+
+    // Settings flota grande y centrada aunque el Hyprland en uso no traiga la regla (p. ej. con ./dev).
+    // Una recarga de config (cambio de colores, guardar un .lua) borra lo aplicado con eval: se reaplica.
+    // Ventanas propias del shell: flotantes, centradas y con tamaño fijo relativo al monitor
+    readonly property var shellWindows: [["Shell Settings", 0.62, 0.8], ["Shell Calendar", 0.6, 0.72]]
+    function applyWindowRules() {
+        Quickshell.execDetached(["hyprctl", "eval", shellWindows.map(([title, w, h]) =>
+            `hl.window_rule({ match = { title = "^(${title})$" }, float = true }) `
+            + `hl.window_rule({ match = { title = "^(${title})$" }, size = { "(monitor_w*${w})", "(monitor_h*${h})" } }) `
+            + `hl.window_rule({ match = { title = "^(${title})$" }, center = true })`).join(" ")]);
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) { if (event.name === "configreloaded") applyRulesLater.restart(); }
+    }
+    Timer { id: applyRulesLater; interval: 300; onTriggered: root.applyWindowRules() }
+
+    IpcHandler {
+        target: "shell"
+        // keybinds.lua: "qs ... ipc call shell alive || <alternativa sin shell>"
+        function alive(): void {}
+        function reload(): void { Quickshell.reload(true); }
+    }
+    IpcHandler {
+        target: "settings"
+        function toggle(): void { GlobalState.settingsOpen = !GlobalState.settingsOpen; }
+        function open(page: string): void { GlobalState.openSettings(page); }
+        function close(): void { GlobalState.settingsOpen = false; }
+    }
+    IpcHandler {
+        target: "bar"
+        function toggle(): void { GlobalState.barVisible = !GlobalState.barVisible; }
+    }
+    IpcHandler {
+        target: "media"
+        function toggle(): void { GlobalState.mediaOpen = !GlobalState.mediaOpen; }
+        function open(): void { GlobalState.mediaOpen = true; }
+        function close(): void { GlobalState.mediaOpen = false; }
+    }
+    IpcHandler {
+        target: "session"
+        function toggle(): void { GlobalState.sessionOpen = !GlobalState.sessionOpen; }
+        function open(): void { GlobalState.sessionOpen = true; }
+        function close(): void { GlobalState.sessionOpen = false; }
+    }
+
+    GlobalShortcut { name: "barToggle"; description: "Toggle bar"; onPressed: GlobalState.barVisible = !GlobalState.barVisible }
+    GlobalShortcut { name: "mediaControlsToggle"; description: "Toggle media controls"; onPressed: GlobalState.mediaOpen = !GlobalState.mediaOpen }
+    GlobalShortcut { name: "sessionToggle"; description: "Toggle session menu"; onPressed: GlobalState.sessionOpen = !GlobalState.sessionOpen }
+    GlobalShortcut { name: "toggleLightDark"; description: "Toggle light/dark mode"; onPressed: Toggles.toggleDarkMode() }
+    GlobalShortcut { name: "cheatsheetToggle"; description: "Keybinds"; onPressed: GlobalState.openSettings("keybinds") }
+    GlobalShortcut { name: "wallpaperSelectorToggle"; description: "Change wallpaper"; onPressed: GlobalState.openSettings("background") }
+    GlobalShortcut { name: "wallpaperSelectorRandom"; description: "Random wallpaper"; onPressed: Wallpapers.random() }
+    // Super mantenido: la barra muestra los números de los workspaces
+    GlobalShortcut {
+        name: "workspaceNumber"
+        description: "Show workspace numbers while Super is held"
+        onPressed: numberDelay.restart()
+        onReleased: { numberDelay.stop(); if (GlobalState.superHeld) GlobalState.superPeekEnd = Date.now(); GlobalState.superHeld = false; }
+    }
+    Timer { id: numberDelay; interval: 300; onTriggered: GlobalState.superHeld = true }
+
+    // Al arrancar este shell pasa a ser el tray: Discord y otras apps de Electron no se vuelven a
+    // registrar solas, así que se buscan y se registran (tools/shellctl/src/tray.rs)
+    Timer { interval: 3000; running: true; onTriggered: Quickshell.execDetached([Paths.shellctl, "tray", "rescan"]) }
+}

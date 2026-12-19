@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="3840" height="2160">
+  <!-- Fondo por defecto del shell (el del mockup 08 de Settings). Lo renderiza services/Wallpapers.qml a PNG -->
+  <defs>
+    <radialGradient id="g1" cx="70%" cy="30%" r="70%"><stop offset="0" stop-color="#2a2f5a"/><stop offset=".55" stop-color="#14162b"/><stop offset="1" stop-color="#0a0a0d"/></radialGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f74" stop-opacity=".0"/><stop offset="1" stop-color="#1b1d36" stop-opacity=".9"/></linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#g1)"/>
+  <circle cx="1460" cy="330" r="120" fill="#4a5490" opacity=".35"/>
+  <path d="M0 820 Q 380 700 760 800 T 1500 760 T 1920 800 V1080 H0Z" fill="url(#g2)"/>
+  <path d="M0 900 Q 480 820 980 900 T 1920 880 V1080 H0Z" fill="#101124" opacity=".9"/>
+</svg>

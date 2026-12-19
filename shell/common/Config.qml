@@ -1,0 +1,208 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Configuración del shell. Vive fuera del repo (cada equipo la suya); si no existe se crea con
+// estos valores por defecto.
+Singleton {
+    id: root
+    readonly property alias options: adapter
+    readonly property string path: Quickshell.env("HOME") + "/.config/settings/shell/config.json"
+
+    FileView {
+        id: file
+        path: root.path
+        watchChanges: true
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); }
+
+        JsonAdapter {
+            id: adapter
+
+            property JsonObject appearance: JsonObject {
+                // Tamaño de toda la interfaz. 1.0 es el tamaño base; en monitores 2K grandes se ve
+                // mejor más grande.
+                property real scale: 1.2
+                // Esquinas del shell: "sharp" | "desktop" | "round"
+                property string corners: "desktop"
+                // Opacidad de barra, sidebar y menús (0.5 – 1)
+                property real opacity: 0.95
+                // Esquinas redondeadas en los bordes de los monitores
+                property bool screenCorners: false
+                // Claro de día y oscuro de noche: amanecer/atardecer del clima, o estas horas sin clima
+                property bool autoMode: false
+                property string lightFrom: "07:00"
+                property string darkFrom: "19:00"
+                property int screenCornerRadius: 18
+                property string font: "Google Sans Flex"
+                property string fontMono: "JetBrainsMono Nerd Font"
+                // Últimos temas usados, el más reciente primero (Appearance → Color muestra 5)
+                property list<string> recentThemes: []
+            }
+
+            property JsonObject bar: JsonObject {
+                // Módulos por zona, en orden. Quitar uno de la lista lo oculta.
+                property list<string> left: ["start", "workspaces", "app"]
+                property list<string> center: ["resources", "clock", "media"]
+                property list<string> right: ["tray", "updates", "status", "notifications"]
+                // Módulos apagados: siguen en su zona (conservan la posición) pero no se dibujan
+                property list<string> hidden: []
+                property int height: 38
+                property int workspacesShown: 5
+                // Ícono de la app principal de cada workspace: "color" | "mono"
+                property string workspaceIcons: "color"
+                // Al mantener Super: "corner" = el ícono baja a la esquina y se ve el número; "hide" = solo el número
+                property string superIcons: "corner"
+                // "arch" | "spark" | "dot" | "grid" | ruta a una imagen
+                property string startIcon: "arch"
+                // Clic izquierdo / derecho del botón de inicio: "menu" | "launcher" | "overview" | "sidebar" | "none"
+                property string startLeft: "menu"
+                property string startRight: "launcher"
+                // Nombre de la app: "class" | "classTitle"
+                property string appName: "classTitle"
+                property bool autoHide: false
+                // "chip" | "icon" | "off"
+                property string mediaMode: "chip"
+                property bool resourcesShowValues: true
+                // Mic y audio solo cuando están silenciados (false: siempre a la vista)
+                property bool statusOnlyWhenMuted: true
+                // "hug" (esquinas invertidas) | "flat" | "floating"
+                property string style: "hug"
+                property int cornerRadius: 14
+                // Zonas de la barra donde un clic libre abre el sidebar y la rueda cambia el volumen:
+                // "left" (todo lo que no es centro ni derecha) | "center" | "right"
+                property list<string> sidebarZones: ["right"]
+            }
+
+            property JsonObject background: JsonObject {
+                // Carpeta de fondos; vacío = la del fondo actual
+                property string wallpaperDir: ""
+                property JsonObject clock: JsonObject {
+                    property bool enable: true
+                    // "cookie" (reloj de agujas ondulado) | "digital"
+                    property string style: "cookie"
+                    property bool showSeconds: true
+                    property int sides: 10
+                    // Monitor donde va: "" = el principal (primero de Display → Orden), "all" = en todos, o un nombre
+                    property string screen: ""
+                    // Posición por monitor { "DP-2": [x, y] }, se guarda al arrastrarlo. Sin entrada: x/y de abajo
+                    // (-1 = arriba a la derecha)
+                    property var positions: ({})
+                    property real x: -1
+                    property real y: -1
+                }
+            }
+
+            property JsonObject lock: JsonObject {
+                property bool fingerprint: true
+                property bool unlockKeyring: true
+                property bool blur: true
+            }
+
+            // Overlay de widgets (Super+G). Dónde está cada widget va aparte, en ~/.local/state/shell/overlay.json
+            property JsonObject overlay: JsonObject {
+                property bool darken: true
+                property bool zoomIn: true
+                // Opacidad de los widgets fijados que dejan pasar los clics, con el overlay cerrado
+                property real clickthroughOpacity: 0.8
+                // Código de mira estilo Valorant
+                property string crosshair: "0;P;d;1;0l;10;0o;2;1b;0"
+                property string image: ""
+                property real imageScale: 0.5
+            }
+
+            property JsonObject launcher: JsonObject {
+                // Altura de la búsqueda: 0 = pegada bajo la barra, 1 = centrada en la pantalla
+                property real position: 0.22
+                property string webSearch: "https://www.google.com/search?q="
+                property string terminal: "kitty"
+                property int maxResults: 8
+            }
+
+            // Animaciones de Hyprland (Settings → Animations). Se escriben a
+            // ~/.local/state/shell/hypr-animations.lua, que hyprland.lua carga al final.
+            property JsonObject animations: JsonObject {
+                property bool enabled: true
+                // Punto de partida; elegir uno reescribe las duraciones de abajo: calm | default | snappy | off
+                property string preset: "default"
+                property string windowsIn: "popin"       // popin | slide | fade
+                property int windowsInMs: 300
+                property string windowsOut: "popin"
+                property int windowsOutMs: 200
+                property string windowsMove: "slide"     // slide | off
+                property int windowsMoveMs: 300
+                property string workspaces: "slide"      // slide | slidevert | fade | slidefade
+                property int workspacesMs: 700
+                property string scratchpad: "top"        // top | fade
+                // Curva común de Hyprland y del shell: nombre del preset ("custom" si se editó a mano) y sus puntos
+                property string curve: "emphasizedDecel"
+                property list<real> curvePoints: [0.05, 0.7, 0.1, 1]
+                property bool dimInactive: true
+                property real dimStrength: 0.05
+                // Velocidad de paneles y menús del shell en % (0 = sin animación)
+                property int panelsSpeed: 100
+                property bool reduceMotion: false
+            }
+
+            property JsonObject notifications: JsonObject {
+                // ms que se ve un popup normal (las críticas se quedan)
+                property int timeout: 5000
+            }
+
+            property JsonObject osd: JsonObject {
+                property int timeout: 1200
+            }
+
+            property JsonObject weather: JsonObject {
+                property string city: "Palmira"
+                property int refreshMinutes: 15
+            }
+
+            property JsonObject sound: JsonObject {
+                // Permitir volumen por encima de 100% (hasta 150%)
+                property bool overAmplify: false
+                // Cada salida recuerda su volumen y lo recupera al volver a ser la de por defecto
+                property bool perDeviceVolume: false
+                property var deviceVolumes: ({})
+            }
+
+            property JsonObject sidebar: JsonObject {
+                // Botones rápidos del sidebar, en orden (catálogo en services/Toggles.qml)
+                property list<string> tiles: ["wifi", "bluetooth", "idle", "volume", "mic", "darkMode", "dnd", "recognize", "power", "gameMode"]
+                // Los que van anchos (media fila, con nombre y estado); el resto va chico (solo ícono)
+                property list<string> wide: ["wifi", "bluetooth", "power", "gameMode"]
+                // Temperatura de la luz nocturna (K)
+                property int nightLightTemp: 4500
+                // Tarjeta de abajo (calendario/tareas/timer) chica: más lugar para las notificaciones
+                property bool bottomCompact: false
+            }
+
+            property JsonObject performance: JsonObject {
+                // Anillos de la barra (RAM siempre)
+                property bool showCpu: true
+                property bool showGpu: true
+                property bool showSwap: false
+                // Velocidad de bajada y subida de la red
+                property bool showNetwork: false
+                // % desde el que el anillo se pone rojo
+                property int warnCpu: 85
+                property int warnRam: 85
+                property int warnGpu: 85
+                property int pollMs: 3000
+            }
+
+            property JsonObject calendar: JsonObject {
+                // Eventos de las cuentas de Evolution (Google, etc.)
+                property bool notify: true
+                property int notifyMinutes: 10
+                property int syncMinutes: 10
+                // Festivos de festivos.com.co (la API key va en el keyring, no acá)
+                property bool holidays: true
+                property string holidaysApiUrl: ""
+                property int holidaysRefreshDays: 1
+            }
+        }
+    }
+}

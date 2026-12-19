@@ -1,0 +1,40 @@
+//@ pragma UseQApplication
+//@ pragma Env QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
+// La variable de arriba hace rápida la rueda en todo lo que se desplaza (Settings, listas), como en el
+// shell de end-4. Se lee al arrancar: cambiarla necesita reiniciar el shell, no alcanza con recargar.
+import QtQuick
+import Quickshell
+import qs.modules
+import qs.modules.background
+import qs.modules.calendar
+import qs.modules.bar
+import qs.modules.launcher
+import qs.modules.lock
+import qs.modules.media
+import qs.modules.notifications
+import qs.modules.osd
+import qs.modules.overlay
+import qs.modules.region
+import qs.modules.session
+import qs.modules.settings
+import qs.modules.sidebar
+import qs.modules.themeTransition
+
+ShellRoot {
+    Shortcuts {}
+    Background {}
+    ScreenCorners {}
+    Bar {}
+    NotificationPopups {}
+    Sidebar {}
+    Launcher {}
+    MediaPopup {}
+    Osd {}
+    Overlay {}
+    SessionMenu {}
+    SettingsWindow {}
+    CalendarWindow {}
+    RegionSelector {}
+    Lock {}
+    ThemeTransition {}
+}

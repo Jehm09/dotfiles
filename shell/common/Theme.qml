@@ -1,0 +1,91 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Colores, formas, tipografía y movimiento del shell.
+// La paleta sale de matugen (la misma que usa hoy el shell actual), así que sigue al fondo de pantalla.
+Singleton {
+    id: root
+
+    // --- color ---
+    readonly property color bg: palette.background
+    readonly property color layer1: palette.surface_container
+    readonly property color layer2: palette.surface_container_high
+    readonly property color layer3: palette.surface_container_highest
+    readonly property color layer4: Qt.lighter(palette.surface_container_highest, 1.25)
+    readonly property color text: palette.on_surface
+    readonly property color textHi: Qt.lighter(palette.on_surface, 1.12)
+    readonly property color textDim: palette.on_surface_variant
+    readonly property color outline: palette.outline
+    readonly property color outlineDim: palette.outline_variant
+    readonly property color line: Qt.rgba(text.r, text.g, text.b, 0.08)
+    readonly property color primary: palette.primary
+    readonly property color onPrimary: palette.on_primary
+    readonly property color primaryContainer: palette.primary_container
+    readonly property color onPrimaryContainer: palette.on_primary_container
+    readonly property color tertiary: palette.tertiary
+    readonly property color error: palette.error
+    readonly property color onError: palette.on_error
+    readonly property color secondary: palette.secondary
+    readonly property color secondaryContainer: palette.secondary_container
+
+    // --- escala de toda la interfaz (Settings → Appearance → Scale) ---
+    readonly property real scale: Math.max(0.75, Math.min(2, Config.options.appearance.scale))
+    function s(n) { return Math.round(n * scale); }
+
+    // --- forma: escritorio, ni Android ni Windows ---
+    readonly property real rounding: ({ sharp: 0.3, desktop: 1, round: 1.7 })[Config.options.appearance.corners] ?? 1
+    readonly property int radiusWindow: s(12 * rounding)
+    readonly property int radiusCard: s(10 * rounding)
+    readonly property int radiusControl: s(7 * rounding)
+    readonly property int radiusSmall: s(5 * rounding)
+    // Opacidad de los paneles (Settings → Appearance → Transparency)
+    readonly property real panelOpacity: Math.max(0.5, Math.min(1, Config.options.appearance.opacity))
+
+    // --- tipografía ---
+    readonly property string font: Config.options.appearance.font || "Google Sans Flex"
+    readonly property string fontMono: Config.options.appearance.fontMono || "JetBrainsMono Nerd Font"
+    readonly property string fontIcon: "Material Symbols Rounded"
+    readonly property int textSize: s(13)
+
+    // --- movimiento (mismas curvas que Hyprland) ---
+    // La curva principal es la de Settings → Animations; la velocidad de paneles escala las duraciones
+    readonly property list<real> curveDecel: [...Config.options.animations.curvePoints, 1, 1]
+    readonly property list<real> curveAccel: [0.3, 0, 0.8, 0.15, 1, 1]     // emphasizedAccel
+    readonly property list<real> curveStandard: [0.2, 0, 0, 1, 1, 1]
+    // 100% = normal, 200% = el doble de rápido, 0 = sin animación
+    readonly property real motion: Config.options.animations.panelsSpeed <= 0 ? 0 : 100 / Math.max(25, Config.options.animations.panelsSpeed)
+    // Settings → Animations → Reduce motion: los paneles solo aparecen con un fundido, sin moverse
+    readonly property bool reduceMotion: Config.options.animations.reduceMotion
+    readonly property int durFast: Math.round(150 * motion)
+    readonly property int durNormal: Math.round(280 * motion)
+    readonly property int durSlow: Math.round(400 * motion)
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.local/state/quickshell/user/generated/colors.json"
+        watchChanges: true
+        onFileChanged: reload()
+
+        JsonAdapter {
+            id: palette
+            property string background: "#0a0a0d"
+            property string surface_container: "#0f0f14"
+            property string surface_container_high: "#14141a"
+            property string surface_container_highest: "#191921"
+            property string on_surface: "#a9b1d6"
+            property string on_surface_variant: "#787c99"
+            property string outline: "#565f89"
+            property string outline_variant: "#202330"
+            property string primary: "#7aa2f7"
+            property string on_primary: "#050507"
+            property string primary_container: "#2c3853"
+            property string on_primary_container: "#92aae6"
+            property string tertiary: "#7dcfff"
+            property string error: "#f7768e"
+            property string on_error: "#1a0a0e"
+            property string secondary: "#bb9af7"
+            property string secondary_container: "#2e2a45"
+        }
+    }
+}

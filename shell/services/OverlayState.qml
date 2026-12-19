@@ -1,0 +1,76 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.common
+
+// Overlay de widgets (Super+G): si está abierto, en qué monitor, qué widgets hay y dónde.
+// Los fijados quedan a la vista con el overlay cerrado, en el último monitor donde se abrió.
+Singleton {
+    id: root
+    property bool open: false
+    property string screenName: ""
+
+    readonly property var catalog: [
+        { id: "crosshair", icon: "point_scan", title: "Crosshair" },
+        { id: "fpsLimiter", icon: "animation", title: "MangoHud FPS" },
+        { id: "floatingImage", icon: "imagesmode", title: "Floating image" },
+        { id: "recorder", icon: "screen_record", title: "Recorder" },
+        { id: "resources", icon: "browse_activity", title: "Resources" },
+        { id: "notes", icon: "note_stack", title: "Notes" },
+        { id: "volumeMixer", icon: "volume_up", title: "Volume mixer" }
+    ]
+    function info(id) { return catalog.find(w => w.id === id) ?? { id: id, icon: "widgets", title: id }; }
+
+    // Posición de arranque (fracción del monitor) y si deja pasar los clics al quedar fijado
+    readonly property var defaults: ({
+        crosshair: { fx: 0.5, fy: 0.5, clickthrough: true },
+        fpsLimiter: { fx: 0.82, fy: 0.42 },
+        floatingImage: { fx: 0.86, fy: 0.3 },
+        recorder: { fx: 0.04, fy: 0.08 },
+        resources: { fx: 0.8, fy: 0.68, clickthrough: true },
+        notes: { fx: 0.74, fy: 0.06, clickthrough: true },
+        volumeMixer: { fx: 0.04, fy: 0.32 }
+    })
+    readonly property var opened: Array.from(store.opened)
+    function isOpen(id) { return opened.includes(id); }
+    function entry(id) {
+        return Object.assign({ x: -1, y: -1, width: 0, height: 0, pinned: false, clickthrough: false, fx: 0.5, fy: 0.5 },
+            defaults[id], store.widgets[id] ?? {});
+    }
+    function update(id, values) {
+        store.widgets = Object.assign({}, store.widgets, { [id]: Object.assign({}, store.widgets[id] ?? {}, values) });
+    }
+    function toggleWidget(id) { store.opened = isOpen(id) ? opened.filter(w => w !== id) : opened.concat([id]); }
+    function closeWidget(id) { store.opened = opened.filter(w => w !== id); }
+
+    readonly property bool hasPinned: opened.some(id => entry(id).pinned)
+    // Lo que recibe clics con el overlay cerrado (widgets fijados sin "clics a través"): la máscara de la ventana
+    property var clickable: []
+    function setClickable(item, on) {
+        const others = clickable.filter(i => i !== item);
+        clickable = on ? others.concat([item]) : others;
+    }
+
+    signal requestCenter(string id)
+
+    function toggle() {
+        if (open) { open = false; return; }
+        screenName = Screens.focused?.name ?? screenName;
+        open = true;
+    }
+
+    FileView {
+        path: Paths.shellState + "/overlay.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); }
+        JsonAdapter {
+            id: store
+            property list<string> opened: ["crosshair", "recorder", "volumeMixer", "resources"]
+            // { id: { x, y, width, height, pinned, clickthrough } }
+            property var widgets: ({})
+        }
+    }
+}
