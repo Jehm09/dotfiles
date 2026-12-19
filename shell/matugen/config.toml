@@ -1,0 +1,47 @@
+# matugen del shell (antes ~/.config/matugen, del clon de end-4). Las rutas de las plantillas son relativas a
+# este archivo; shellctl colors / switchwall.sh lo pasan con -c.
+[config]
+version_check = false
+
+# Colores con significado (error, git, sintaxis, ANSI) armonizados con el fondo; los usan Zed y el esquema KDE.
+# Con un tema fijo (matugen json) los pone themes/build_theme.py desde los colores ANSI del tema.
+[config.custom_colors]
+red = "#e5484d"
+green = "#3fb950"
+yellow = "#d4a72c"
+blue = "#3b82f6"
+magenta = "#c678dd"
+cyan = "#22b8cf"
+
+[templates.m3colors]
+input_path = 'templates/colors.json'
+output_path = '~/.local/state/quickshell/user/generated/colors.json'
+
+[templates.hyprland]
+input_path = 'templates/hyprland/colors.lua'
+output_path = '~/.local/state/shell/hypr-colors.lua'
+
+[templates.fuzzel]
+input_path = 'templates/fuzzel/fuzzel_theme.ini'
+output_path = '~/.config/fuzzel/fuzzel_theme.ini'
+
+[templates.gtk3]
+input_path = 'templates/gtk-3.0/gtk.css'
+output_path = '~/.config/gtk-3.0/gtk.css'
+
+[templates.gtk4]
+input_path = 'templates/gtk-4.0/gtk.css'
+output_path = '~/.config/gtk-4.0/gtk.css'
+
+[templates.kde]
+input_path = 'templates/kde/MaterialYouShell.colors'
+output_path = '~/.local/share/color-schemes/MaterialYouShell.colors'
+
+# Color de acento de VS Code y derivados (code/material-code-set-color.sh)
+[templates.vscode]
+input_path = 'templates/vscode/color.txt'
+output_path = '~/.local/state/quickshell/user/generated/color.txt'
+
+[templates.zed]
+input_path = 'templates/zed/material-you.json'
+output_path = '~/.config/zed/themes/material-you.json'

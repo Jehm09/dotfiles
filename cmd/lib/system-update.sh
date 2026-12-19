@@ -24,8 +24,8 @@
 # Two passes: the official repos first (a failure there stops everything, the
 # power off/reboot included) and then the AUR, where a package that does not
 # build only warns — the old version stays installed and the run goes on.
-# After the upgrade the pinned quickshell is rebuilt if the new Qt broke it,
-# otherwise the bar would not come back after the reboot. With Secure Boot on,
+# After the upgrade it checks that quickshell still loads with the new Qt (Arch
+# rebuilds it together with Qt; a mismatch means a partial upgrade). With Secure Boot on,
 # a boot file left unsigned (GRUB, a new kernel) cancels the power off/reboot:
 # Linux would not boot again (docs/secure-boot.md).
 #
@@ -375,10 +375,7 @@ cmd_run() {
     if run_quickshell_loads; then
         success "quickshell still loads with the installed Qt"
     else
-        warn "The new Qt broke the installed quickshell — rebuilding it"
-        "$SETUP" upstream deps
-        # Rebooting starts it anyway.
-        [[ -z "$_then" ]] && run_restart_bar
+        warn "quickshell does not load with the installed Qt — the bar will not start until both match (pacman -Syu)"
     fi
 
     _phase "Check Secure Boot"

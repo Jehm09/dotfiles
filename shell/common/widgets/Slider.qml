@@ -1,16 +1,17 @@
 import QtQuick
 import qs.common
 
-// Slider horizontal de escritorio: riel delgado, perilla redonda y el valor en una burbuja al arrastrar.
+// Slider horizontal de escritorio: riel delgado y perilla redonda. El valor lo muestra quien lo usa, al lado
+// (una burbuja encima quedaba recortada por lo que hay arriba).
 Item {
     id: root
     property real value: 0            // 0–1
-    property bool showBubble: true
     signal moved(real value)
 
     implicitHeight: Theme.s(22)
     implicitWidth: Theme.s(160)
-    readonly property real shown: mouse.pressed ? dragValue : value
+    // Acotado: un valor fuera de rango (p. ej. 150 % al apagar la sobreamplificación) no saca la perilla del riel
+    readonly property real shown: Math.max(0, Math.min(1, mouse.pressed ? dragValue : value))
     property real dragValue: value
 
     Rectangle {
@@ -37,19 +38,9 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 150 } }
         }
     }
-    Rectangle {
-        visible: root.showBubble
-        opacity: mouse.pressed ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
-        anchors.bottom: knob.top
-        anchors.bottomMargin: Theme.s(6)
-        x: knob.x + knob.width / 2 - width / 2
-        width: Theme.s(34); height: Theme.s(20); radius: Theme.s(4)
-        color: Theme.primary
-        Label { anchors.centerIn: parent; text: Math.round(root.shown * 100); color: Theme.onPrimary; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold }
-    }
     MouseArea {
         id: mouse
+        preventStealing: true   // el arrastre sigue aunque el mouse se salga en vertical
         anchors.fill: parent
         anchors.margins: -Theme.s(4)
         hoverEnabled: true

@@ -114,7 +114,18 @@ Variants {
             Rectangle { visible: bar.style === "flat"; anchors.bottom: parent.bottom; width: parent.width; height: Theme.s(1); color: Theme.line }
 
             Zone { id: leftZone; anchors.left: parent.left; anchors.leftMargin: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; modules: bar.cfg.left }
-            Zone { id: centerZone; anchors.centerIn: parent; modules: bar.cfg.center }
+            // centerAnchor: "group" = el grupo entero al centro; si es el nombre de un módulo, ese módulo queda
+            // fijo en el centro de la barra y los demás se acomodan a sus lados
+            Zone {
+                id: centerZone
+                anchors.verticalCenter: parent.verticalCenter
+                modules: bar.cfg.center
+                readonly property real pivot: {
+                    const anchor = Array.from(children).find(c => c.modelData === bar.cfg.centerAnchor && c.visible && c.width > 0);
+                    return anchor ? anchor.x + anchor.width / 2 : width / 2;
+                }
+                x: Math.round(parent.width / 2 - pivot)
+            }
             Zone { id: rightZone; anchors.right: parent.right; anchors.rightMargin: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; modules: bar.cfg.right }
 
             // Zonas del sidebar (Settings → Bar), una al lado de la otra: centro = sus módulos; derecha = desde
@@ -140,7 +151,8 @@ Variants {
                     x: modelData[0]; width: modelData[1] - modelData[0]; height: parent.height
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: GlobalState.sidebarOpen = !GlobalState.sidebarOpen
-                    onWheel: ev => Audio.setVolume(Audio.volume + (ev.angleDelta.y > 0 ? 0.03 : ev.angleDelta.y < 0 ? -0.03 : 0))
+                    // De 2 en 2 y redondeado a par (si venía de 63 %, la primera vuelta lo deja en 64 / 62)
+                    onWheel: ev => { if (ev.angleDelta.y !== 0) Audio.setVolume(Math.round((Audio.volume + (ev.angleDelta.y > 0 ? 0.02 : -0.02)) * 50) / 50); }
                 }
             }
             // La barra queda fuera del focus grab del sidebar: un clic fuera de sus zonas lo cierra igual que

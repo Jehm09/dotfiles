@@ -21,9 +21,12 @@ Singleton {
         sortField: FolderListModel.Name
     }
 
-    function set(path, output) {
-        const cmd = [Paths.scripts + "/colors/switchwall.sh", "--image", path];
+    // mode: "dark"/"light" para cambiar de modo junto con el fondo; settle: segundos que switchwall espera
+    // antes de congelar la pantalla (que el selector termine de cerrarse y no salga en la captura)
+    function set(path, output, mode, settle) {
+        const cmd = ["env", "SWITCHWALL_SETTLE=" + (settle || ""), Paths.scripts + "/colors/switchwall.sh", "--image", path];
         if (output) cmd.push("--output", output);
+        if (mode) cmd.push("--mode", mode);
         Quickshell.execDetached(cmd);
     }
     // Equipo recién configurado, sin fondo: el del mockup (assets/wallpapers/midnight-hills.svg), pasado a PNG

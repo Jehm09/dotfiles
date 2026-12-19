@@ -7,15 +7,22 @@ import qs.common.widgets
 // Redes Wi-Fi: la conectada arriba, luego por señal. Las desconocidas con clave piden la clave ahí mismo.
 DetailPage {
     id: root
+    settingsPage: "network"
     title: "Wi-Fi"
     readonly property var dev: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     enabledState: Networking.wifiEnabled
-    busy: dev?.scannerEnabled ?? false
+    busy: rescanning.running
+    refreshable: true
     onToggleEnabled: Networking.wifiEnabled = !Networking.wifiEnabled
+    onRefresh: { Quickshell.execDetached(["nmcli", "device", "wifi", "rescan"]); rescanning.restart(); }
+    Timer { id: rescanning; interval: 4000 }
     property string asking: ""          // red a la que se le está pidiendo la clave
 
-    // Escanear solo mientras la página está a la vista
-    onVisibleChanged: if (dev) dev.scannerEnabled = visible && Networking.wifiEnabled
+    // Escanear solo mientras la página está a la vista. Va por un binding (no por onVisibleChanged): si la
+    // página ya nace visible, el cambio nunca llega y no se buscaba
+    readonly property bool wantScan: visible && Networking.wifiEnabled && !!dev
+    onWantScanChanged: if (dev) dev.scannerEnabled = wantScan
+    Component.onCompleted: if (wantScan) dev.scannerEnabled = true
 
     readonly property var networks: (dev?.networks.values ?? []).filter(n => n.name)
         .sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))

@@ -6,8 +6,8 @@ import qs.common.widgets
 import qs.services
 
 // Calendario del mes (siempre 6 filas, para que no cambie de tamaño al navegar) con puntos por los
-// eventos de cada día (color de su calendario) y festivos en rojo. Abajo, la agenda del día elegido.
-// Doble clic en un día (o el botón de arriba) abre la ventana de calendario completa.
+// eventos de cada día (color de su calendario) y festivos en rojo. Los eventos se ven pasando el mouse por
+// el día; doble clic en un día (o el botón de arriba) abre la ventana de calendario completa.
 Rectangle {
     id: root
     radius: Theme.radiusCard
@@ -32,13 +32,6 @@ Rectangle {
         for (let i = 0; i < 42; i++) out.push(new Date(first.getFullYear(), first.getMonth(), 1 - startDow + i));
         return out;
     }
-
-    // Agenda del día elegido: festivos primero, luego eventos
-    readonly property var agenda: [
-        ...Holidays.on(selectedKey).map(name => ({ holiday: true, title: name, time: "Holiday", color: Theme.error })),
-        ...CalendarEvents.eventsOn(selectedKey).map(ev => ({ holiday: false, title: CalendarEvents.titleOf(ev), time: CalendarEvents.timeLabel(ev),
-            color: CalendarEvents.colorOf(ev), location: ev.location ?? "", meetingUrl: ev.meetingUrl ?? "" }))
-    ]
 
     Column {
         id: col
@@ -124,65 +117,6 @@ Rectangle {
                 }
             }
         }
-
-        // ---------- agenda del día ----------
-        Rectangle { width: parent.width; height: 1; color: Theme.line }
-        Item {
-            width: parent.width; height: Theme.s(22)
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                text: (root.selectedKey === root.todayKey ? "Today · " : "") + Qt.formatDate(new Date(root.selectedKey + "T00:00"), "dddd d MMMM")
-                color: Theme.textDim; font.pixelSize: Theme.s(11.5); font.weight: Font.Medium
-            }
-            Label {
-                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                visible: CalendarEvents.syncing
-                text: "Syncing…"; color: Theme.outline; font.pixelSize: Theme.s(11)
-            }
-        }
-        ListView {
-            id: agendaList
-            width: parent.width
-            // Alto fijo: el sidebar no salta según cuántos eventos tenga el día
-            height: Theme.s(96)
-            clip: true
-            spacing: Theme.s(4)
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.agenda
-            delegate: Rectangle {
-                id: item
-                required property var modelData
-                width: agendaList.width; height: Theme.s(28)
-                radius: Theme.radiusSmall
-                color: ih.hovered && item.modelData.meetingUrl ? Theme.layer3 : "transparent"
-                Rectangle { x: Theme.s(2); anchors.verticalCenter: parent.verticalCenter; width: Theme.s(3); height: parent.height - Theme.s(8); radius: width / 2; color: item.modelData.color }
-                Label {
-                    id: time
-                    x: Theme.s(12); anchors.verticalCenter: parent.verticalCenter
-                    width: Theme.s(84)
-                    text: item.modelData.time; color: Theme.textDim; font.pixelSize: Theme.s(11)
-                }
-                Label {
-                    anchors { left: time.right; right: item.modelData.meetingUrl ? join.left : parent.right; rightMargin: Theme.s(4); verticalCenter: parent.verticalCenter }
-                    text: item.modelData.title + (item.modelData.location ? `  ·  ${item.modelData.location}` : "")
-                    color: Theme.text; font.pixelSize: Theme.s(12); elide: Text.ElideRight
-                }
-                Icon {
-                    id: join
-                    anchors { right: parent.right; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
-                    visible: !!item.modelData.meetingUrl
-                    text: "videocam"; size: Theme.s(16); color: Theme.primary
-                }
-                HoverHandler { id: ih; cursorShape: item.modelData.meetingUrl ? Qt.PointingHandCursor : Qt.ArrowCursor }
-                TapHandler { enabled: !!item.modelData.meetingUrl; onTapped: { Qt.openUrlExternally(item.modelData.meetingUrl); GlobalState.sidebarOpen = false; } }
-            }
-            Label {
-                anchors.centerIn: parent
-                visible: root.agenda.length === 0
-                text: CalendarEvents.accounts.length ? "Nothing scheduled" : "No calendars — add an account in Evolution"
-                color: Theme.outline; font.pixelSize: Theme.s(12)
-            }
-        }
     }
     // Tooltip del día bajo el mouse, dentro de la tarjeta (el sidebar está pegado al borde de la pantalla)
     property Item tipCell: null
@@ -208,5 +142,5 @@ Rectangle {
             elide: Text.ElideRight
         }
     }
-    WheelHandler { target: null; onWheel: ev => { if (!agendaList.contains(agendaList.mapFromItem(root, ev.x, ev.y))) root.offset += ev.angleDelta.y > 0 ? -1 : 1; } }
+    WheelHandler { target: null; onWheel: ev => root.offset += ev.angleDelta.y > 0 ? -1 : 1 }
 }

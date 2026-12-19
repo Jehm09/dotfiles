@@ -69,10 +69,12 @@ Singleton {
         if (w < 2 || h < 2) { cleanup(); return; }
         switch (action) {
         case "copy":
+            // Con carpeta en Settings → Interface → Save paths también queda guardada ahí ($5)
             Quickshell.execDetached(["bash", "-c",
                 "magick \"$1\" -crop \"$2\" +repage \"$3\" && wl-copy -t image/png < \"$3\" "
-                + "&& notify-send -a Screenshot -i \"$3\" 'Screenshot copied' \"$4\"; shift 4; rm -f \"$@\"",
-                "_", src, px, out, `${Math.round(w)} × ${Math.round(h)}`, ...frozenFiles]);
+                + "&& { [ -z \"$5\" ] || { mkdir -p \"$5\" && cp \"$3\" \"$5/Screenshot_$(date +%Y-%m-%d_%H.%M.%S).png\"; }; } "
+                + "&& notify-send -a Screenshot -i \"$3\" \"$([ -n \"$5\" ] && echo 'Screenshot copied and saved' || echo 'Screenshot copied')\" \"$4\"; shift 5; rm -f \"$@\"",
+                "_", src, px, out, `${Math.round(w)} × ${Math.round(h)}`, IiConfig.data?.screenSnip?.savePath ?? "", ...frozenFiles]);
             break;
         case "ocr":
             // ocr-region.sh recorta, copia el texto, avisa y borra la imagen

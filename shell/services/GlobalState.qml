@@ -21,11 +21,14 @@ Singleton {
     onSettingsOpenChanged: if (!settingsOpen) previewSidebarArea = false
     property bool mediaOpen: false          // Super+M
     property bool sessionOpen: false        // Ctrl+Alt+Supr
+    property bool wallpaperSelectorOpen: false   // Super+Ctrl+T
     property bool settingsOpen: false
     property bool lockPreview: false        // pantalla de bloqueo de muestra, sin bloquear
     property string settingsPage: ""
     signal settingsRaise()
     function openSettings(page) { settingsPage = page ?? ""; settingsOpen = true; settingsRaise(); }
+    // Ventana emergente abierta dentro de Settings (Esc la cierra a ella primero)
+    property var settingsModal: null
     // Ventana de calendario, en un día ("YYYY-MM-DD"; vacío = hoy) y una sección (day | upcoming | weather)
     property bool calendarOpen: false
     property string calendarDay: ""

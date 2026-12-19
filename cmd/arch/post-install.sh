@@ -11,13 +11,13 @@
 #
 #   1   multilib   enable the [multilib] repo (Steam, 32-bit apps)
 #   2   aur        install yay / paru / both — steps 3+ install through it
-#   3   desktop    deps-hyprland + deps-quickshell, pinned quickshell build + Python venv
+#   3   desktop    deps-hyprland + deps-quickshell + Python venv
 #   4   apps       everything in apps.conf (official + AUR)
 #   5   greeter    greetd + sysc-greet (Hyprland)
 #   6   hooks      install packages/hooks/enabled/ to /etc/pacman.d/hooks
 #   7   dotfiles   symlink ~/.config — dots/common + dots/hyprland
 #   8   shell      set fish as the login shell
-#   9   hwfix      udev rules from packages/udev + Logitech mouse blacklist + initramfs
+#   9   hwfix      udev rules from packages/udev + polkit/modules-load + Logitech mouse blacklist + initramfs
 #
 # Usage:
 #   setup post                        Pick steps in a menu
@@ -329,24 +329,12 @@ if [[ $_do_desktop == true ]]; then
 fi
 
 # ------------------------------------------------------------------
-# 3b. Pinned quickshell + Python venv — things the plain package lists cannot
-#     express.
+# 3b. Python venv — what the plain package lists cannot express.
 # ------------------------------------------------------------------
 if [[ $_do_desktop == true ]]; then
-    step "Quickshell runtime (pinned build)"
-
-    # quickshell is built from the commit end-4 pins, not from the AUR's
-    # quickshell-git, which tracks master and breaks the shell on a bad day.
-    # See the note at the top of packages/deps-quickshell.conf.
-    # The PKGBUILD lives in the upstream clone, so ensure that exists first.
-    if [[ ! -d "${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/upstream" ]]; then
-        bash "$REPO_ROOT/cmd/lib/upstream.sh" sync
-    fi
-    bash "$REPO_ROOT/cmd/lib/upstream.sh" deps
-
     step "Python virtualenv for the shell's helper scripts"
 
-    # hypr/hyprland/env.lua exports this path as ILLOGICAL_IMPULSE_VIRTUAL_ENV.
+    # shell/hypr/config/env.lua exports this path as ILLOGICAL_IMPULSE_VIRTUAL_ENV.
     # Wallpaper colour extraction, thumbnail generation and region detection all
     # shell out to it, and fail quietly when it is missing.
     _venv="$HOME/.local/state/quickshell/.venv"
@@ -495,6 +483,18 @@ if [[ $_do_hwfix == true ]]; then
     else
         info "udev rules already installed"
     fi
+
+    # Settings → Lighting: OpenLinkHub sin contraseña (polkit) e i2c-dev para la RAM (OpenRGB)
+    for _src in "$REPO_ROOT"/packages/polkit/*.rules "$REPO_ROOT"/packages/modules-load/*.conf; do
+        case "$_src" in
+            *.rules) _dst="/etc/polkit-1/rules.d/$(basename "$_src")" ;;
+            *) _dst="/etc/modules-load.d/$(basename "$_src")" ;;
+        esac
+        sudo cmp -s "$_src" "$_dst" 2>/dev/null && continue
+        info "Installing $_dst..."
+        sudo install -Dm644 "$_src" "$_dst"
+    done
+    lsmod | grep -q '^i2c_dev' || sudo modprobe i2c-dev
 
     _modprobe_src="$REPO_ROOT/packages/modprobe/blacklist-hid-logitech-hidpp.conf"
     _modprobe_dst="/etc/modprobe.d/blacklist-hid-logitech-hidpp.conf"

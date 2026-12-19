@@ -8,6 +8,7 @@ Rectangle {
     id: root
     property var options: []
     property var value
+    property bool fill: false     // opciones del mismo ancho, ocupando todo el ancho dado
     signal picked(var value)
 
     readonly property var items: options.map(o => typeof o === "object" ? o : { value: o, label: o })
@@ -42,7 +43,7 @@ Rectangle {
                 id: opt
                 required property var modelData
                 readonly property bool selected: modelData.value === root.value
-                width: content.implicitWidth + Theme.s(22)
+                width: root.fill ? (root.width - Theme.s(4)) / root.items.length : content.implicitWidth + Theme.s(22)
                 height: row.height
                 Row {
                     id: content

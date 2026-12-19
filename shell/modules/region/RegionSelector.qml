@@ -43,6 +43,8 @@ Scope {
                 property real mx: -1
                 property real my: -1
                 property bool dragging: false
+                // Ya elegida: la selección queda quieta hasta que se cierra (sin volver a la ventana sugerida)
+                property bool done: false
                 property real sx: 0
                 property real sy: 0
                 // La más chica bajo el cursor (una ventana flotante encima gana a la de atrás)
@@ -150,7 +152,7 @@ Scope {
                         const k = { "1": "copy", "2": "ocr", "3": "search", "4": "record" }[e.text];
                         if (k) RegionTools.action = k;
                     }
-                    onPositionChanged: m => { win.mx = m.x; win.my = m.y; if (pressed && !win.dragging && Math.hypot(m.x - win.sx, m.y - win.sy) > Theme.s(4)) win.dragging = true; }
+                    onPositionChanged: m => { if (win.done) return; win.mx = m.x; win.my = m.y; if (pressed && !win.dragging && Math.hypot(m.x - win.sx, m.y - win.sy) > Theme.s(4)) win.dragging = true; }
                     onPressed: m => {
                         if (m.button === Qt.RightButton) { RegionTools.cancel(); return; }
                         win.sx = m.x; win.sy = m.y; win.mx = m.x; win.my = m.y;
@@ -159,12 +161,12 @@ Scope {
                         if (m.button !== Qt.LeftButton) return;
                         const r = win.dragging ? win.sel
                             : win.hovered ?? { x: 0, y: 0, w: win.width, h: win.height };   // clic en el escritorio: monitor entero
-                        win.dragging = false;
+                        win.done = true;
                         // Recortar a los bordes del monitor
                         const x = Math.max(0, r.x), y = Math.max(0, r.y);
                         RegionTools.finish(win.modelData, x, y, Math.min(r.x + r.w, win.width) - x, Math.min(r.y + r.h, win.height) - y);
                     }
-                    onExited: if (!pressed) { win.mx = -1; win.my = -1; }
+                    onExited: if (!pressed && !win.done) { win.mx = -1; win.my = -1; }
                 }
 
                 // Barra de acciones (solo en el monitor enfocado)

@@ -29,9 +29,8 @@ _usage() {
 Usage: setup dotfiles [--dry-run] [--unlink]
 
 Links dots/common (kitty, fish, fastfetch, yazi, mpv, starship, fontconfig, atuin,
-MangoHud, browser/editor flags), dots/hyprland, and the graphical side from the
-upstream clone: hypr, quickshell, fuzzel, matugen, Kvantum, wlogout
-(see setup upstream).
+MangoHud, browser/editor flags), dots/hyprland, and the shell: ~/.config/hypr
+(from shell/hypr) and ~/.config/quickshell/shell; then builds shellctl.
 
 EOF
 }
@@ -56,36 +55,18 @@ for p in "${_profiles[@]}"; do
 done
 
 # ------------------------------------------------------------------
-# Upstream (end-4/dots-hyprland) graphical config
+# Shell propio (dotfiles/shell)
 # ------------------------------------------------------------------
-# The shell is not vendored in this repo. It lives in a cache clone that
-# `setup upstream sync` rebuilds from overlay/hyprland/, so only our delta is
-# versioned here.
-#
-# UPSTREAM_LINK is a whitelist, and that is the whole point: upstream also ships
-# kitty, foot, fish, mpv, zshrc.d and starship.toml, and none of them may be
-# linked or they would shadow the ones in dots/common/.
-UPSTREAM_CACHE="${DOTFILES_UPSTREAM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/upstream}"
-UPSTREAM_CONFIG="$UPSTREAM_CACHE/dots/.config"
-UPSTREAM_LINK=(hypr fuzzel matugen Kvantum wlogout kde-material-you-colors)
-
-# Quickshell takes its config name from the directory under ~/.config/quickshell,
-# so this is what `qs -c <name>` refers to. Kept as upstream's `ii`: the shell is
-# end-4's work and renaming it only ever cost us merge noise.
-UPSTREAM_QS_SRC="quickshell/ii"
-UPSTREAM_QS_NAME="ii"
-
-if [[ "$UNLINK" == false && ! -d "$UPSTREAM_CONFIG" ]]; then
-    if [[ "$DRY_RUN" == true ]]; then
-        echo "[dry-run] Falta el clon de upstream; se ejecutaría 'setup upstream sync'."
-    else
-        echo "No hay clon de upstream todavía. Ejecutando 'setup upstream sync'..."
-        bash "$DOTFILES_DIR/cmd/lib/upstream.sh" sync
-    fi
-fi
+# Quickshell lo carga como ~/.config/quickshell/shell (qs -p) y Hyprland lee ~/.config/hypr/hyprland.lua.
+# ~/.config/hypr es una carpeta real: junto a los enlaces al repo viven los archivos de cada equipo
+# (monitors.lua, workspaces.lua, keyboard.lua) que escriben Settings → Display / Language.
+SHELL_SRC="$DOTFILES_DIR/shell"
+MACHINE_FILES=(monitors.lua workspaces.lua keyboard.lua hyprland/colors.lua)
+# Clon de end-4 del shell viejo: sus enlaces en ~/.config se quitan (el clon no se toca).
+OLD_UPSTREAM="${DOTFILES_UPSTREAM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/upstream}"
 
 echo "Perfiles: ${_profiles[*]}"
-echo "Upstream: $UPSTREAM_CACHE"
+echo "Shell:    $SHELL_SRC"
 [[ "$DRY_RUN" == true ]] && echo "[dry-run] No changes will be made."
 
 BACKUP_DIR="$TARGET_DIR/backup"
@@ -160,7 +141,7 @@ process_entry() {
 #
 #   systemd/user        holds runtime *.target.wants/ for enabled user services;
 #                       hijacking the whole directory would hide them.
-#   xdg-desktop-portal  hyprland-portals.conf comes from upstream, but other
+#   xdg-desktop-portal  hyprland-portals.conf comes from dots/hyprland, but other
 #                       *-portals.conf can land here too; as a directory symlink
 #                       they would be written straight into the profile.
 #   fish                Split across profiles: config.fish, functions/, conf.d/ and
@@ -169,7 +150,9 @@ process_entry() {
 #                       replace the first's, leaving whichever came last — which is
 #                       exactly how the Hyprland profile once hid the whole shell
 #                       config behind a directory holding a single file.
-MERGE_DIRS=("systemd/user" "xdg-desktop-portal" "fish")
+#   fuzzel              matugen writes fuzzel_theme.ini next to fuzzel.ini; it must
+#                       not land in the repo.
+MERGE_DIRS=("systemd/user" "xdg-desktop-portal" "fish" "fuzzel")
 
 # Top-level names the main loop must skip, derived from MERGE_DIRS.
 MERGE_TOPS=()
@@ -221,39 +204,66 @@ for SOURCE_DIR in "${SOURCE_DIRS[@]}"; do
     done
 done
 
-# Upstream entries, linked from the cache clone rather than from this repo.
-if [[ ! -d "$UPSTREAM_CONFIG" && "$UNLINK" == false ]]; then
-    echo "[skip]      upstream  (sin clon en $UPSTREAM_CACHE)"
-else
-    for _name in "${UPSTREAM_LINK[@]}"; do
-        [[ -e "$UPSTREAM_CONFIG/$_name" || "$UNLINK" == true ]] || continue
-        process_entry "$_name" "$UPSTREAM_CONFIG/$_name" "$TARGET_DIR/$_name"
+# Enlaces que dejó el shell viejo hacia el clon de end-4 (hypr, matugen, fuzzel, Kvantum, wlogout,
+# quickshell/ii, el portal…): se quitan. ~/.config/hypr se convierte en carpeta real y se queda con los
+# archivos de este equipo que vivían dentro del clon.
+if [[ "$UNLINK" == false ]]; then
+    shopt -s nullglob
+    for _l in "$TARGET_DIR"/* "$TARGET_DIR"/quickshell/* "$TARGET_DIR"/xdg-desktop-portal/* "$TARGET_DIR"/fuzzel/*; do
+        [[ -L "$_l" && "$(readlink "$_l")" == "$OLD_UPSTREAM"/* ]] || continue
+        if [[ "$_l" == "$TARGET_DIR/hypr" ]]; then
+            _old="$(readlink "$_l")"
+            echo "[migrated]  hypr  (enlace al clon de end-4 → carpeta real con ${MACHINE_FILES[*]})"
+            if [[ "$DRY_RUN" == false ]]; then
+                rm "$_l"
+                mkdir -p "$_l"
+                for _m in "${MACHINE_FILES[@]}"; do
+                    [[ -f "$_old/$_m" ]] || continue
+                    mkdir -p "$(dirname "$_l/$_m")"
+                    cp -p "$_old/$_m" "$_l/$_m"
+                done
+            fi
+            continue
+        fi
+        echo "[removed]   ${_l#"$TARGET_DIR"/}  (era del shell viejo)"
+        [[ "$DRY_RUN" == false ]] && rm "$_l"
     done
+    shopt -u nullglob
+fi
 
-    # ~/.config/quickshell stays a real directory so other quickshell configs
-    # can live beside ours; only the `prism` entry inside it is ours.
-    #
-    # Earlier versions linked the whole directory into this repo. `mkdir -p`
-    # silently succeeds on a symlink-to-directory, so leaving one in place
-    # would create `prism` inside the repo instead of in ~/.config. Same
-    # hazard the MERGE_DIRS fix above guards against.
-    if [[ "$UNLINK" == false && -L "$TARGET_DIR/quickshell" ]]; then
-        echo "[fixed]     quickshell  (era un symlink a $(readlink "$TARGET_DIR/quickshell"))"
-        [[ "$DRY_RUN" == false ]] && rm "$TARGET_DIR/quickshell"
+# hypr: carpeta real con un enlace por cada entrada de shell/hypr.
+if [[ "$UNLINK" == false && -L "$TARGET_DIR/hypr" ]]; then
+    if [[ "$DRY_RUN" == false ]]; then
+        echo "ERROR: ~/.config/hypr es un enlace a $(readlink "$TARGET_DIR/hypr"); quítalo y vuelve a correr esto"
+        exit 1
     fi
-    [[ "$DRY_RUN" == false && "$UNLINK" == false ]] && mkdir -p "$TARGET_DIR/quickshell"
-    process_entry "$UPSTREAM_QS_NAME" "$UPSTREAM_CONFIG/$UPSTREAM_QS_SRC" \
-        "$TARGET_DIR/quickshell/$UPSTREAM_QS_NAME"
+    for _f in "$SHELL_SRC"/hypr/*; do echo "[linked]    hypr/$(basename "$_f")"; done
+else
+    [[ "$DRY_RUN" == false && "$UNLINK" == false ]] && mkdir -p "$TARGET_DIR/hypr"
+    for _f in "$SHELL_SRC"/hypr/*; do
+        _n="$(basename "$_f")"
+        process_entry "$_n" "$_f" "$TARGET_DIR/hypr/$_n"
+    done
+fi
 
-    # xdg-desktop-portal is a MERGE_DIR: link it file by file.
-    if [[ -d "$UPSTREAM_CONFIG/xdg-desktop-portal" ]]; then
-        [[ "$DRY_RUN" == false && "$UNLINK" == false ]] && mkdir -p "$TARGET_DIR/xdg-desktop-portal"
-        shopt -s nullglob
-        for _f in "$UPSTREAM_CONFIG"/xdg-desktop-portal/*; do
-            _n="$(basename "$_f")"
-            process_entry "$_n" "$_f" "$TARGET_DIR/xdg-desktop-portal/$_n"
-        done
-        shopt -u nullglob
+# ~/.config/quickshell queda como carpeta real (puede haber otras configs al lado); `shell` es la nuestra.
+if [[ "$UNLINK" == false && -L "$TARGET_DIR/quickshell" ]]; then
+    echo "[fixed]     quickshell  (era un symlink a $(readlink "$TARGET_DIR/quickshell"))"
+    [[ "$DRY_RUN" == false ]] && rm "$TARGET_DIR/quickshell"
+fi
+[[ "$DRY_RUN" == false && "$UNLINK" == false ]] && mkdir -p "$TARGET_DIR/quickshell"
+process_entry "shell" "$SHELL_SRC" "$TARGET_DIR/quickshell/shell"
+
+# El binario de tools/shellctl (workspaces, pantallas, idle, colores) se compila acá: Hyprland y el shell lo
+# llaman desde target/release y no está en el repo.
+if [[ "$UNLINK" == false ]]; then
+    if ! command -v cargo &>/dev/null; then
+        echo "[skip]      shellctl  (falta rust: sudo pacman -S rust)"
+    elif [[ "$DRY_RUN" == true ]]; then
+        echo "[dry-run]   shellctl  (se compilaría con cargo build --release)"
+    else
+        cargo build --release --quiet --manifest-path "$SHELL_SRC/tools/shellctl/Cargo.toml" \
+            && echo "[built]     shellctl" || echo "[error]     shellctl no compiló"
     fi
 fi
 

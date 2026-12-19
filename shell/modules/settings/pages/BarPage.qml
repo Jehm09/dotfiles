@@ -187,6 +187,15 @@ Page {
                 }
             }
         }
+        SettingRow { icon: "align_horizontal_center"; label: "Center on"
+            description: strip.shownCenter.includes(page.bar.centerAnchor)
+                ? `${page.names[page.bar.centerAnchor]?.[1] ?? page.bar.centerAnchor} stays in the middle of the bar; the rest grow to its sides`
+                : "The whole center group is centered"
+            Segmented {
+                options: [{ value: "group", label: "Whole group" }].concat(strip.shownCenter.map(m => ({ value: m, label: page.names[m]?.[1] ?? m })))
+                value: strip.shownCenter.includes(page.bar.centerAnchor) ? page.bar.centerAnchor : "group"
+                onPicked: v => page.bar.centerAnchor = v
+            } }
     }
 
     Section {

@@ -288,4 +288,35 @@ Page {
             ValueSlider { value: IiConfig.transitionMs; from: 250; to: 1500; stepSize: 50; suffix: " ms"
                 onMoved: v => IiConfig.write(".appearance.themeTransitionDuration", Math.round(v)) } }
     }
+
+    // Qué recibe los colores (antes en Advanced del Settings viejo); lo leen switchwall.sh y applycolor.sh
+    readonly property var wt: IiConfig.data?.appearance?.wallpaperTheming ?? ({})
+    readonly property var term: wt.terminalGenerationProps ?? ({})
+    Section {
+        icon: "format_color_fill"; title: "Color targets"; subtitle: "Applies the next time colors change"
+        SettingRow { divider: false; label: "Shell and apps"; description: "Shell, Hyprland, GTK and the apps that follow them"
+            Switch { checked: page.wt.enableAppsAndShell !== false; onToggled: IiConfig.write(".appearance.wallpaperTheming.enableAppsAndShell", !checked) } }
+        SettingRow { label: "Qt apps"; description: "Dolphin, Ark and other KDE / Qt apps"; opacity: page.wt.enableAppsAndShell !== false ? 1 : 0.5
+            Switch { checked: page.wt.enableQtApps !== false; onToggled: IiConfig.write(".appearance.wallpaperTheming.enableQtApps", !checked) } }
+        SettingRow { label: "Terminal"; description: "The 16-color palette of your terminals"; opacity: page.wt.enableAppsAndShell !== false ? 1 : 0.5
+            Switch { checked: page.wt.enableTerminal !== false; onToggled: IiConfig.write(".appearance.wallpaperTheming.enableTerminal", !checked) } }
+        Column {
+            width: parent.width
+            visible: page.wt.enableTerminal !== false
+            SettingRow { label: "Dark terminal"; description: "Keep the terminal dark in light mode too"
+                Switch { checked: page.term.forceDarkMode === true; onToggled: IiConfig.write(".appearance.wallpaperTheming.terminalGenerationProps.forceDarkMode", !checked) } }
+            SettingRow { label: "Terminal opacity"
+                ValueSlider { value: (page.term.opacity ?? 1) * 100; from: 10; to: 100; stepSize: 5; suffix: "%"
+                    onMoved: v => IiConfig.write(".appearance.wallpaperTheming.terminalGenerationProps.opacity", Math.round(v) / 100) } }
+            SettingRow { label: "Harmony"; description: "How much the 16 terminal colors lean toward the accent"
+                ValueSlider { value: (page.term.harmony ?? 0.6) * 100; from: 0; to: 100; stepSize: 10; suffix: "%"
+                    onMoved: v => IiConfig.write(".appearance.wallpaperTheming.terminalGenerationProps.harmony", Math.round(v) / 100) } }
+            SettingRow { label: "Harmonize threshold"; description: "Colors farther than this from the accent are left alone"
+                ValueSlider { value: page.term.harmonizeThreshold ?? 100; from: 0; to: 100; stepSize: 10
+                    onMoved: v => IiConfig.write(".appearance.wallpaperTheming.terminalGenerationProps.harmonizeThreshold", Math.round(v)) } }
+            SettingRow { label: "Text boost"; description: "Brighter foreground for readability"
+                ValueSlider { value: (page.term.termFgBoost ?? 0.35) * 100; from: 0; to: 100; stepSize: 5; suffix: "%"
+                    onMoved: v => IiConfig.write(".appearance.wallpaperTheming.terminalGenerationProps.termFgBoost", Math.round(v) / 100) } }
+        }
+    }
 }

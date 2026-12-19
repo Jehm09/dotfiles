@@ -14,10 +14,10 @@ Solo está lo que algo usa; si un script deja de llamarse desde ningún lado, se
 | `idle/` | `resume-repaint.sh` (repinta al volver de suspensión) | `hypr/hypridle.conf` |
 | `images/` | `ocr-region.sh`, `lens-search.sh`, `snip_to_search.sh` (recorte → OCR / Google Lens) | `services/RegionTools`, Super+Shift+A |
 | `keyring/` | desbloquear y leer secretos del keyring | bloqueo, festivos del calendario |
+| `lighting/` | `lighting.py`: luces RGB (OpenLinkHub para Corsair, OpenRGB para placa y RAM), pantalla del AIO, encender/apagar | `services/Lighting`, Settings → Lighting |
 | `media/` | `recognize-music.sh` (qué canción suena) | sidebar → Recognize |
 | `search/` | `fuzzel-emoji.sh` (lista de emojis; también la usa la búsqueda `:`) | `services/Search`, atajo de emoji |
 | `session/` | `start_geoclue_agent.sh` (ubicación para clima/luz nocturna) | `hypr/config/autostart.lua` |
-| `settings/` | `open.sh`: puente para que el Super+I de end-4 abra este Settings (solo durante la transición) | atajo de end-4 |
 | `videos/` | `record.sh` (grabar pantalla o región) | `services/RegionTools`, Ctrl+Alt+R |
 
 Lo que corre muchas veces o todo el tiempo va en Rust, en `../tools/shellctl` (un solo binario que habla

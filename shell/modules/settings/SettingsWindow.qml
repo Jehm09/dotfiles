@@ -43,9 +43,12 @@ Scope {
             readonly property var groups: [
                 { title: "System", pages: [
                     { key: "quick", icon: "bolt", title: "Quick", sub: "Toggles and power profile" },
-                    { key: "display", icon: "desktop_windows", title: "Display", sub: "Monitors and main screen" },
-                    { key: "network", icon: "wifi", title: "Network", sub: "Wi-Fi and Bluetooth" },
-                    { key: "sound", icon: "volume_up", title: "Sound", sub: "Output, input and apps" } ] },
+                    { key: "display", icon: "desktop_windows", title: "Display", sub: "Monitors, layout and resolution" },
+                    { key: "network", icon: "wifi", title: "Network", sub: "Wi-Fi, Ethernet and VPN" },
+                    { key: "bluetooth", icon: "bluetooth", title: "Bluetooth", sub: "Devices and pairing" },
+                    { key: "sound", icon: "volume_up", title: "Sound", sub: "Output, input and apps" },
+                    { key: "apps", icon: "apps", title: "Default apps", sub: "What opens each file and link", isNew: true },
+                    { key: "lighting", icon: "lightbulb", title: "Lighting", sub: "Fans, cooler screen, board and memory RGB", isNew: true } ] },
                 { title: "Look & feel", pages: [
                     { key: "appearance", icon: "palette", title: "Appearance", sub: "Size, mode, shape and type" },
                     { key: "themes", icon: "format_paint", title: "Themes", sub: "Wallpaper colors or a fixed theme" },
@@ -53,23 +56,23 @@ Scope {
                     { key: "animations", icon: "animation", title: "Animations", sub: "Windows and workspaces", isNew: true },
                     { key: "background", icon: "wallpaper", title: "Background", sub: "Wallpaper and desktop clock" } ] },
                 { title: "Desktop", pages: [
-                    { key: "keybinds", icon: "keyboard", title: "Keybinds", sub: "Every shortcut", isNew: true },
+                    { key: "keybinds", icon: "keyboard", title: "Keybinds", sub: "Keyboard layout and every shortcut", isNew: true },
                     { key: "interface", icon: "dashboard", title: "Interface", sub: "Search and on-screen display" },
                     { key: "calendar", icon: "calendar_month", title: "Calendar", sub: "Accounts, reminders, holidays" },
                     { key: "lock", icon: "lock", title: "Lock & login", sub: "Fingerprint and keyring" },
                     { key: "services", icon: "apps", title: "Services", sub: "Weather" } ] },
                 { title: "Maintenance", pages: [
+                    { key: "monitor", icon: "monitoring", title: "System monitor", sub: "Live CPU, memory, GPU, disks and network", isNew: true },
                     { key: "performance", icon: "speed", title: "Performance", sub: "Kernel, CPU and services" },
                     { key: "update", icon: "update", title: "Update", sub: "System and dotfiles" },
                     { key: "about", icon: "info", title: "About", sub: "Version and credits" } ] }
             ]
             readonly property var pages: groups.reduce((acc, g, gi) => acc.concat(g.pages.map(p => Object.assign({ group: gi }, p))), [])
-            // "legacy" no está en el riel (se llega desde About) pero tiene título
-            readonly property var current: pages.find(p => p.key === page) ?? (page === "legacy" ? { title: "Old settings" } : null)
+            readonly property var current: pages.find(p => p.key === page) ?? null
 
             // ---------- atajos ----------
             Shortcut { sequence: "Ctrl+F"; onActivated: search.open() }
-            Shortcut { sequence: "Escape"; onActivated: { if (search.active) search.close(); else if (!win.home) win.page = ""; else GlobalState.settingsOpen = false; } }
+            Shortcut { sequence: "Escape"; onActivated: { if (GlobalState.settingsModal) GlobalState.settingsModal.close(); else if (search.active) search.close(); else if (!win.home) win.page = ""; else GlobalState.settingsOpen = false; } }
             Shortcut { sequence: "Alt+Left"; onActivated: win.page = "" }
             Shortcut { sequence: "Ctrl+W"; onActivated: GlobalState.settingsOpen = false }
 
@@ -262,16 +265,19 @@ Scope {
                             Anim { target: slide; property: "y"; to: 0; duration: 340 }
                         }
                         sourceComponent: ({
-                            quick: quickC, display: displayC, network: networkC, sound: soundC,
+                            quick: quickC, display: displayC, network: networkC, bluetooth: bluetoothC, sound: soundC, apps: appsC, lighting: lightingC,
                             appearance: appearanceC, themes: themesC, bar: barC, animations: animationsC, background: backgroundC,
                             keybinds: keybindsC, interface: interfaceC, calendar: calendarC, lock: lockC, services: servicesC,
-                            performance: performanceC, update: updateC, legacy: legacyC, about: aboutC
+                            monitor: monitorC, performance: performanceC, update: updateC, about: aboutC
                         })[key] ?? null
                     }
                     Component { id: quickC; QuickPage {} }
                     Component { id: displayC; DisplayPage {} }
                     Component { id: networkC; NetworkPage {} }
+                    Component { id: bluetoothC; BluetoothSettingsPage {} }
                     Component { id: soundC; SoundPage {} }
+                    Component { id: appsC; DefaultAppsPage {} }
+                    Component { id: lightingC; LightingPage {} }
                     Component { id: appearanceC; AppearancePage {} }
                     Component { id: themesC; ThemesPage {} }
                     Component { id: barC; BarPage {} }
@@ -282,9 +288,9 @@ Scope {
                     Component { id: calendarC; CalendarPage {} }
                     Component { id: lockC; LockPage {} }
                     Component { id: servicesC; ServicesPage {} }
+                    Component { id: monitorC; MonitorPage {} }
                     Component { id: performanceC; PerformancePage {} }
                     Component { id: updateC; UpdatePage {} }
-                    Component { id: legacyC; LegacyPage {} }
                     Component { id: aboutC; AboutPage {} }
                 }
 

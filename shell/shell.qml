@@ -4,6 +4,7 @@
 // shell de end-4. Se lee al arrancar: cambiarla necesita reiniciar el shell, no alcanza con recargar.
 import QtQuick
 import Quickshell
+import qs.services
 import qs.modules
 import qs.modules.background
 import qs.modules.calendar
@@ -14,13 +15,17 @@ import qs.modules.media
 import qs.modules.notifications
 import qs.modules.osd
 import qs.modules.overlay
+import qs.modules.polkit
 import qs.modules.region
 import qs.modules.session
 import qs.modules.settings
 import qs.modules.sidebar
 import qs.modules.themeTransition
+import qs.modules.wallpaperSelector
 
 ShellRoot {
+    // Reglas de Hyprland que dependen de Settings; luces RGB como quedaron (si estaban prendidas)
+    Component.onCompleted: { HyprBlur.apply(); Lighting.boot(); }
     Shortcuts {}
     Background {}
     ScreenCorners {}
@@ -35,6 +40,9 @@ ShellRoot {
     SettingsWindow {}
     CalendarWindow {}
     RegionSelector {}
+    RecordingFrame {}
     Lock {}
+    PolkitDialog {}
     ThemeTransition {}
+    WallpaperSelector {}
 }

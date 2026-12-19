@@ -26,7 +26,8 @@ Item {
         signal rightClicked()
         color: root.on ? Theme.primary : Theme.layer3
         Behavior on color { ColorAnim {} }
-        Rectangle { anchors.fill: parent; radius: parent.radius; color: root.on ? Theme.onPrimary : Theme.text; opacity: area.pressed ? 0.12 : area.containsMouse ? 0.07 : 0 }
+        Rectangle { anchors.fill: parent; radius: parent.radius; color: root.on ? Theme.onPrimary : Theme.text; opacity: area.pressed ? 0.12 : area.containsMouse ? 0.07 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 } } }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: m => m.button === Qt.RightButton ? part.rightClicked() : part.clicked() }

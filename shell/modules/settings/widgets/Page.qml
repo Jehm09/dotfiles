@@ -9,6 +9,8 @@ Flickable {
     property string title
     property string description
     default property alias content: column.data
+    // Controles a la derecha del título (p. ej. rango y pausa del System monitor)
+    property alias headerActions: headActions.data
     readonly property var sections: { column.children.length; return [...column.children].filter(c => c.isSection && c.visible); }
     // Sección en pantalla: la última cuyo título pasó el primer tercio; al final de la página, la última
     readonly property Item currentSection: {
@@ -39,8 +41,9 @@ Flickable {
         width: column.width
         spacing: Theme.s(6)
         Label { text: root.title; color: Theme.textHi; font.pixelSize: Theme.s(28); font.weight: Font.DemiBold }
-        Label { width: parent.width; text: root.description; visible: text !== ""; color: Theme.textDim; font.pixelSize: Theme.s(13.5); wrapMode: Text.WordWrap; elide: Text.ElideNone }
+        Label { width: parent.width - (headActions.width > 0 ? headActions.width + Theme.s(16) : 0); text: root.description; visible: text !== ""; color: Theme.textDim; font.pixelSize: Theme.s(13.5); wrapMode: Text.WordWrap; elide: Text.ElideNone }
     }
+    Row { id: headActions; anchors { right: head.right; bottom: head.bottom } spacing: Theme.s(8) }
     Column {
         id: column
         x: root.columnX

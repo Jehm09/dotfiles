@@ -9,6 +9,8 @@ Column {
     property string icon
     property string title
     property string subtitle
+    // bare: sin la tarjeta de fondo (el contenido trae sus propias tarjetas, p. ej. el System monitor)
+    property bool bare: false
     readonly property bool isSection: title !== ""
     default property alias content: body.data
     property alias actions: actionsRow.data
@@ -29,15 +31,15 @@ Column {
     }
     Rectangle {
         width: parent.width
-        implicitHeight: body.implicitHeight + Theme.s(8)
+        implicitHeight: body.implicitHeight + (root.bare ? 0 : Theme.s(8))
         radius: Theme.radiusCard
-        color: Theme.layer1
-        border.width: 1
+        color: root.bare ? "transparent" : Theme.layer1
+        border.width: root.bare ? 0 : 1
         border.color: Theme.line
         Column {
             id: body
-            x: Theme.s(14); y: Theme.s(4)
-            width: parent.width - Theme.s(28)
+            x: root.bare ? 0 : Theme.s(14); y: root.bare ? 0 : Theme.s(4)
+            width: parent.width - (root.bare ? 0 : Theme.s(28))
             spacing: 0
         }
     }

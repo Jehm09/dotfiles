@@ -13,8 +13,23 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # también lo encuentre kde-material-you-colors, que lo llama por nombre.
 export PATH="$SCRIPT_DIR/kde/bin:$PATH"
 SHELL_CONFIG_FILE="$XDG_CONFIG_HOME/settings/quickshell/config.json"
-MATUGEN_DIR="$XDG_CONFIG_HOME/matugen"
+# matugen del shell (dotfiles/shell/matugen); las plantillas son relativas a ese config
+MATUGEN_CONFIG="$CONFIG_DIR/matugen/config.toml"
 terminalscheme="$SCRIPT_DIR/terminal/scheme-base.json"
+
+# El camino habitual (fondo de imagen, claro/oscuro, tema fijo) lo hace `shellctl colors` en un solo proceso
+# (tools/shellctl/src/colors.rs); este script queda para lo poco común y vuelve acá con SWITCHWALL_LEGACY=1.
+SHELLCTL="$CONFIG_DIR/tools/shellctl/target/release/shellctl"
+if [[ -z "${SWITCHWALL_LEGACY:-}" && "${1:-}" != "--check-upscale" && -x "$SHELLCTL" ]]; then
+    exec "$SHELLCTL" colors "$@"
+fi
+
+# Tiempos de cada paso de la última corrida (para medir qué se siente lento). $EPOCHREALTIME es de bash:
+# no lanza procesos, cuesta microsegundos. Leerlo: scripts/colors/trace.sh
+SWITCHWALL_TRACE="${XDG_RUNTIME_DIR:-/tmp}/switchwall-trace.log"
+[[ "${1:-}" == "--check-upscale" ]] && SWITCHWALL_TRACE=/dev/null   # corre junto a shellctl colors: no le pisa el log
+printf '%s start %s\n' "$EPOCHREALTIME" "$*" > "$SWITCHWALL_TRACE"
+_t() { printf '%s %s\n' "$EPOCHREALTIME" "$*" >> "$SWITCHWALL_TRACE"; }
 
 handle_kde_material_you_colors() {
     # Check if Qt app theming is enabled in config
@@ -35,7 +50,8 @@ handle_kde_material_you_colors() {
             kde_scheme_variant="scheme-tonal-spot" # default
             ;;
     esac
-    "$XDG_CONFIG_HOME"/matugen/templates/kde/kde-material-you-colors-wrapper.sh --scheme-variant "$kde_scheme_variant"
+    # Esquema KDE que matugen ya generó (matugen/templates/kde); antes kde-material-you-colors (~0,5 s de Python)
+    plasma-apply-colorscheme MaterialYouShell >/dev/null 2>&1
 }
 
 pre_process() {
@@ -96,7 +112,7 @@ def darken_ini(path, boost, strip_hash=False):
 color_dir, kdeglobals, boost = sys.argv[1], sys.argv[2], float(sys.argv[3])
 
 for fname in os.listdir(color_dir):
-    if fname.startswith('MaterialYouDark') and fname.endswith('.colors'):
+    if fname in ('MaterialYouShell.colors',) or (fname.startswith('MaterialYouDark') and fname.endswith('.colors')):
         darken_ini(os.path.join(color_dir, fname), boost)
 
 # Patch kdeglobals and remove hash so plasma-apply-colorscheme forces a reload
@@ -120,13 +136,11 @@ post_process() {
     local screen_height="$2"
     local wallpaper_path="$3"
 
-    # Shell, GTK y terminal ya cambiaron: se revela ya. Qt (kde-material-you-colors, ~0,5 s de
-    # python) termina debajo; con la pantalla congelada todo ese tiempo se sentía trabado.
-    transition_reveal
-
-    # Run KDE theming synchronously so we can darken its output afterwards
+    # Qt antes de revelar: el esquema ya lo generó matugen, aplicarlo es instantáneo
     handle_kde_material_you_colors
     darken_kde_colors "${dark_surfaces:-0}" "${mode_flag:-dark}"
+    _t "qt colors"
+    transition_reveal
 
     "$SCRIPT_DIR/code/material-code-set-color.sh" &
 }
@@ -250,6 +264,7 @@ transition_freeze() {
     # Sin shell corriendo no hace nada (y revelar tampoco).
     hyprctl dispatch 'hl.dsp.global("quickshell:themeTransitionFreeze")' >/dev/null 2>&1 || return 0
     _freeze_at=$EPOCHREALTIME
+    _t freeze
     trap transition_reveal EXIT
 }
 
@@ -261,11 +276,13 @@ transition_wait_capture() {
     remaining=$(awk -v a="$_freeze_at" -v b="$EPOCHREALTIME" 'BEGIN { r = 0.04 - (b - a); if (r > 0) printf "%.3f", r }')
     [[ -n "$remaining" ]] && sleep "$remaining"
     _freeze_at=""
+    _t "capture ready"
 }
 transition_reveal() {
     # Los colores ya están escritos: la barra los vuelve a leer si al arrancar no existían (equipo nuevo).
     hyprctl dispatch 'hl.dsp.global("quickshell:themeReload")' >/dev/null 2>&1
     hyprctl dispatch 'hl.dsp.global("quickshell:themeTransitionReveal")' >/dev/null 2>&1
+    _t reveal
 }
 
 # Tema fijo (Catppuccin, Tokyo Night...) en vez de colores del fondo: themes/build_theme.py arma lo
@@ -285,7 +302,7 @@ apply_theme() {
     # Solo estos tres: un `wait` pelado esperaría también el aviso de escalar el fondo (notify-send con acciones).
     local -a jobs=()
     transition_wait_capture
-    matugen json "$tmp" -m "$mode" &
+    matugen -c "$MATUGEN_CONFIG" json "$tmp" -m "$mode" &
     jobs+=($!)
     "$SCRIPT_DIR"/applycolor.sh &
     jobs+=($!)
@@ -300,6 +317,7 @@ apply_theme() {
         jobs+=($!)
     fi
     wait "${jobs[@]}"
+    _t "theme preset: matugen + kitty + qt"
     # Zed: si el tema tiene versión oficial instalada, sus colores exactos (matugen ya escribió el generado).
     python3 "$SCRIPT_DIR/themes/zed_official.py" --dark "$dark" --light "$light" 2>/dev/null || true
 }
@@ -442,6 +460,7 @@ switch() {
             # Update wallpaper path in config (antes de los colores: con fondos por monitor se mezclan todos)
             set_wallpaper_path "$imgpath"
             matugen_args+=(image "$(colorgen_source "$imgpath")")
+            _t "colorgen image"
             generate_colors_material_args=(--path "$imgpath")
             remove_restore
         fi
@@ -498,7 +517,9 @@ switch() {
         [[ "$dark_surfaces" != "null" && -n "$dark_surfaces" && "$dark_surfaces" != "0" ]] && generate_colors_material_args+=(--darken_factor "$dark_surfaces")
     fi
 
-    matugen "${matugen_args[@]}"
+    _t "options read"
+    matugen -c "$MATUGEN_CONFIG" "${matugen_args[@]}"
+    _t matugen
     # matugen escribe ahí la imagen que recibió (la miniatura): se deja la ruta real del fondo.
     [[ -n "$imgpath" ]] && printf '%s\n' "$imgpath" > "$STATE_DIR/user/generated/wallpaper/path.txt"
     # Miniatura para la vista previa de Settings (en segundo plano: no demora el cambio de colores).
@@ -526,6 +547,7 @@ switch() {
     python3 "$SCRIPT_DIR/generate_colors_material.py" "${generate_colors_material_args[@]}" \
         > "$STATE_DIR"/user/generated/material_colors.scss
     deactivate
+    _t "terminal palette (generate_colors_material.py)"
 
     # Darken GTK css surface colors if dark_surfaces > 0 and mode is dark
     if [[ "${mode_flag:-}" == "dark" && -n "${dark_surfaces:-}" && "${dark_surfaces:-0}" != "0" ]]; then
@@ -566,6 +588,7 @@ PYGTKDARKEN
     fi
 
     "$SCRIPT_DIR"/applycolor.sh
+    _t applycolor
 
     # Pass screen width, height, and wallpaper path to post_process
     max_width_desired="$(hyprctl monitors -j | jq '([.[].width] | min)' | xargs)"
@@ -574,6 +597,11 @@ PYGTKDARKEN
 }
 
 main() {
+    # Solo el aviso de escalar un fondo chico (lo lanza shellctl colors en segundo plano)
+    if [[ "${1:-}" == "--check-upscale" ]]; then
+        check_and_prompt_upscale "$2"
+        return
+    fi
     imgpath=""
     mode_flag=""
     type_flag=""
@@ -699,6 +727,7 @@ main() {
     if [[ "$type_flag" == "auto" ]]; then
         if [[ -n "$imgpath" && -f "$imgpath" ]]; then
             detected_type="$(detect_scheme_type_from_image "$imgpath")"
+            _t "scheme type ($detected_type)"
             # Only use detected_type if it's valid
             valid_detected=0
             for t in "${allowed_types[@]}"; do

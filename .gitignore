@@ -20,3 +20,6 @@ arch-install.log
 
 # Copia de seguridad que atuin deja al reescribir su config
 /dots/common/.config/atuin/*.bak
+
+# Shell viejo (end-4: overlay/ y los scripts de upstream), solo por si hay que volver a él. Fuera de git.
+/backup/

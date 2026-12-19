@@ -37,18 +37,19 @@ run_notify() {
     notify-send -a "Dotfiles" "$1" "$2" 2>/dev/null || true
 }
 
-# Only the bar (config ii); the settings window is another instance (-p settings.qml).
+# Only the shell (qs -p ~/.config/quickshell/shell, as autostart.lua starts it).
 # The crash-handler variables are dropped for the same reason as QsLaunch.qml,
 # and fd 9 (the run lock) is closed so the new bar does not keep holding it.
 run_restart_bar() {
-    if ! qs list --all 2>/dev/null | grep -q "quickshell/ii/shell.qml"; then
+    local dir="${SHELL_DIR:-$HOME/.config/quickshell/shell}"
+    if ! qs list --all 2>/dev/null | grep -qF "Config path: $dir/shell.qml"; then
         info "The bar is not running — nothing to restart"
         return 0
     fi
-    qs kill -c ii 9>&- >/dev/null 2>&1 || true
+    qs kill -p "$dir" 9>&- >/dev/null 2>&1 || true
     sleep 1
     env -u __QUICKSHELL_CRASH_INFO_FD -u __QUICKSHELL_CRASH_DUMP_PID -u __QUICKSHELL_CRASH_SIGNAL \
-        setsid -f qs -c ii >/dev/null 2>&1 </dev/null 9>&-
+        setsid -f qs -p "$dir" >/dev/null 2>&1 </dev/null 9>&-
     success "Bar restarted on the new quickshell"
 }
 

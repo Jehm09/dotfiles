@@ -10,8 +10,15 @@ PopupWindow {
     property Item anchorItem
     property bool open: false
     property bool centered: false
+    // false: popup informativo (hover) que no toma el foco ni se cierra con clic afuera
+    property bool grab: true
     property int padding: Theme.s(6)
     default property alias content: body.data
+    // Contenido que se crea recién la primera vez que se abre (y se conserva): no ocupa memoria mientras
+    // nunca se abrió. Ojo: el primer abrir lo arma antes de animar.
+    property Component lazyContent: null
+    property bool everOpened: false
+    onOpenChanged: if (open) everOpened = true
     readonly property int shadow: Theme.s(16)
 
     anchor.item: anchorItem
@@ -45,12 +52,13 @@ PopupWindow {
             y: root.padding
             implicitWidth: childrenRect.width
             implicitHeight: childrenRect.height
+            Loader { active: root.lazyContent !== null && root.everOpened; sourceComponent: root.lazyContent }
         }
     }
 
     HyprlandFocusGrab {
         windows: [root]
-        active: root.open
+        active: root.open && root.grab
         onCleared: root.open = false
     }
 }

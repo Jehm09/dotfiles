@@ -65,9 +65,9 @@ resolve_audio() {
     esac
 }
 
-# Avisa a la barra (indicador de grabación, services/ScreenRecorder.qml) que cambió el estado.
+# Avisa al shell (services/Recorder.qml) que cambió el estado. Por Hyprland (~3 ms), no con `qs ipc` (~50 ms).
 notify_bar() {
-    qs -c ii ipc call recorder refresh >/dev/null 2>&1 &
+    hyprctl dispatch 'hl.dsp.global("quickshell:recorderRefresh")' >/dev/null 2>&1 &
 }
 # wf-recorder corre en primer plano: al terminar (detenido por cualquier vía) se desarma la
 # mezcla de audio y se avisa otra vez.

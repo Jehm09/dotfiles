@@ -23,14 +23,19 @@ Singleton {
         onLoaded: { try { root.inhibit = JSON.parse(text()).idle?.inhibit === true; } catch (e) {} }
     }
 
-    IdleInhibitor {
-        enabled: root.inhibit
-        window: PanelWindow {
-            implicitWidth: 0
-            implicitHeight: 0
-            color: "transparent"
-            anchors { right: true; bottom: true }
-            mask: Region {}
+    // La ventana invisible que pide el inhibidor solo existe mientras está activo: cada ventana tiene su
+    // propio contexto GL (~25-30 MB con NVIDIA)
+    LazyLoader {
+        active: root.inhibit
+        IdleInhibitor {
+            enabled: true
+            window: PanelWindow {
+                implicitWidth: 0
+                implicitHeight: 0
+                color: "transparent"
+                anchors { right: true; bottom: true }
+                mask: Region {}
+            }
         }
     }
 }

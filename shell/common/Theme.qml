@@ -27,8 +27,13 @@ Singleton {
     readonly property color tertiary: palette.tertiary
     readonly property color error: palette.error
     readonly property color onError: palette.on_error
+    // Verde y ámbar para estados y gráficos (la paleta M3 no los trae): misma luminosidad que `error`,
+    // así quedan bien en modo claro y oscuro
+    readonly property color ok: Qt.hsla(0.27, 0.5, error.hslLightness, 1)
+    readonly property color warn: Qt.hsla(0.1, 0.65, error.hslLightness, 1)
     readonly property color secondary: palette.secondary
     readonly property color secondaryContainer: palette.secondary_container
+    readonly property color onSecondaryContainer: palette.on_secondary_container
 
     // --- escala de toda la interfaz (Settings → Appearance → Scale) ---
     readonly property real scale: Math.max(0.75, Math.min(2, Config.options.appearance.scale))
@@ -86,6 +91,7 @@ Singleton {
             property string on_error: "#1a0a0e"
             property string secondary: "#bb9af7"
             property string secondary_container: "#2e2a45"
+            property string on_secondary_container: "#b2a6e6"
         }
     }
 }

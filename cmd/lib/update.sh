@@ -2,33 +2,22 @@
 #
 # update.sh — routine maintenance: everything that goes stale between installs.
 #
-# 'post' is for building the machine, 'update' is for keeping it alive. The work
-# is split across four sources that drift independently, which is the whole
-# reason this command exists — doing them in the wrong order wastes a Qt compile
-# or leaves the shell unable to start:
+# 'post' is for building the machine, 'update' is for keeping it alive:
 #
 #   1. system    the official repos and the AUR            pacman / yay
-#   2. end-4     the upstream shell, merged into overlay/  setup upstream
-#   3. runtime   quickshell, pinned to a commit by end-4   setup upstream deps
-#   4. repo      the package lists in packages/*.conf      setup post --pkgs
+#   2. repo      the package lists in packages/*.conf      setup post --pkgs
+#   3. dotfiles  links in ~/.config + shellctl build        setup post --only dotfiles,hwfix
 #
-# Order matters. A qt6-base bump in (1) breaks the runtime in (3) without moving
-# the pin, and a merge in (2) can move that pin as well, so (3) always runs after
-# both. Linking dotfiles runs last because a merge can add new files to link.
+# Linking runs last because new packages or files may need it.
 #
 # Usage:
 #   setup update check                     What is stale, changes nothing
 #   setup update all                       The whole chain, in order
 #   setup update system [--unattended|--background] [--then poweroff|reboot|windows] [--status]
-#                                          Repos + AUR only, logged, rebuilds
-#                                          quickshell if Qt broke it
+#                                          Repos + AUR only, logged
 #                                          (cmd/lib/system-update.sh)
-#   setup update end4                      Merge upstream and export the overlay
-#   setup update runtime [--force]         Rebuild/reinstall pinned quickshell
 #   setup update pkgs                      Reinstall from packages/*.conf
 #   setup update dotfiles                  Re-link ~/.config
-#   setup update shell [--status]          end4 + commit + runtime + push in one
-#                                          run (cmd/lib/shell-update.sh)
 
 set -Eeuo pipefail
 
@@ -39,8 +28,6 @@ source "$DOTFILES_DIR/cmd/lib/secureboot.sh"
 
 SETUP="$DOTFILES_DIR/setup"
 
-_passthru=()
-_shell_args=()
 _system_args=()
 
 # ------------------------------------------------------------------
@@ -60,9 +47,6 @@ cmd_check() {
         info "checkupdates is not installed (pacman-contrib), so this cannot be"
         info "answered without hitting the network. 'setup update system' will."
     fi
-
-    step "end-4 shell and runtime"
-    "$SETUP" upstream status || true
 
     step "Secure Boot"
     secureboot_report || true
@@ -86,40 +70,13 @@ cmd_system() {
     bash "$DOTFILES_DIR/cmd/lib/system-update.sh" "${_system_args[@]}"
 }
 
-cmd_end4() {
-    step "2. end-4 upstream"
-    # Both of these stop on their own if the merge conflicts or the clone is
-    # dirty, and set -e turns that into a stop here rather than a half-update.
-    "$SETUP" upstream update
-    "$SETUP" upstream export
-
-    # --porcelain, not diff --quiet: a merge that only adds files leaves them
-    # untracked under overlay/, which diff does not see.
-    if [[ -z "$(git -C "$DOTFILES_DIR" status --porcelain -- overlay)" ]]; then
-        success "Overlay unchanged — nothing new from end-4"
-        return 0
-    fi
-    info "The overlay changed. Review it, then commit:"
-    info "    git -C $DOTFILES_DIR diff overlay"
-    info "    git -C $DOTFILES_DIR add overlay && git commit -m 'upstream: merge end-4'"
-}
-
-cmd_runtime() {
-    step "3. Pinned runtime (quickshell)"
-    "$SETUP" upstream deps "${_passthru[@]}"
-}
-
 cmd_pkgs() {
-    step "4. Packages from this repo"
+    step "2. Packages from this repo"
     "$SETUP" post --pkgs
 }
 
-cmd_shell() {
-    exec bash "$DOTFILES_DIR/cmd/lib/shell-update.sh" "${_shell_args[@]}"
-}
-
 cmd_dotfiles() {
-    step "5. Dotfile symlinks and hardware fixes"
+    step "3. Dotfile symlinks and hardware fixes"
     "$SETUP" post --only dotfiles,hwfix
 }
 
@@ -128,14 +85,12 @@ cmd_dotfiles() {
 # ------------------------------------------------------------------
 cmd_all() {
     cmd_system
-    cmd_end4
-    cmd_runtime
     cmd_pkgs
     cmd_dotfiles
 
     step "Done"
     success "Everything is up to date."
-    info "Reload the shell to pick it up:  hyprctl reload && qs -c ii"
+    info "Reload to pick it up:  hyprctl reload"
 }
 
 _usage() {
@@ -153,24 +108,8 @@ Routine maintenance. 'post' builds the machine; this keeps it current.
                       loader; needs --sudo-pass-file, output only in the log),
                       --then poweroff|reboot|windows does it after a successful run,
                       --status prints a JSON snapshot and changes nothing
-    end4              Merge end-4's changes and export the overlay
-    runtime [--force] Reinstall the quickshell build end-4 pins
     pkgs              Reinstall from packages/*.conf
     dotfiles          Re-link ~/.config
-    shell [--status]  end4 + commit overlay/ + runtime + push in one run, aborting
-                      on merge conflicts (what the quickshell Update page runs).
-                      --status prints a JSON snapshot and changes nothing
-
-Why the order is fixed:
-
-    A qt6-base upgrade in 'system' breaks the pinned quickshell without moving
-    the pin, because quickshell links Qt's private API. A merge in 'end4' can
-    move that pin too. So 'runtime' runs after both, and 'dotfiles' runs last
-    because a merge can add new files that need linking.
-
-'runtime' reuses an already-built package when one is newer than qt6-base, so it
-only pays for a Qt compile when there is genuinely nothing to reuse. --force
-skips that and always rebuilds.
 
 EOF
 }
@@ -183,12 +122,11 @@ _mode=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --hyprland) ;;  # Hyprland es el único escritorio; se acepta por compatibilidad
-        --force)    _passthru+=("--force") ;;
-        --status)   _shell_args+=("--status"); _system_args+=("--status") ;;
+        --status)   _system_args+=("--status") ;;
         --unattended) _system_args+=("--unattended") ;;
-        --background) _system_args+=("--background"); _shell_args+=("--background") ;;
+        --background) _system_args+=("--background") ;;
         --then)     _system_args+=("--then" "${2:-}"); shift ;;
-        --sudo-pass-file) _system_args+=("--sudo-pass-file" "${2:-}"); _shell_args+=("--sudo-pass-file" "${2:-}"); shift ;;
+        --sudo-pass-file) _system_args+=("--sudo-pass-file" "${2:-}"); shift ;;
         -h|--help)  _usage; exit 0 ;;
         -*)         error "Unknown option: $1"; error "See: setup update --help"; exit 1 ;;
         *)
@@ -206,11 +144,8 @@ case "$_mode" in
     check)     cmd_check    ;;
     all)       cmd_all      ;;
     system)    cmd_system   ;;
-    end4)      cmd_end4     ;;
-    runtime)   cmd_runtime  ;;
     pkgs)      cmd_pkgs     ;;
     dotfiles)  cmd_dotfiles ;;
-    shell)     cmd_shell    ;;
     ""|help)   _usage       ;;
     *) error "Unknown subcommand: $_mode"; _usage; exit 1 ;;
 esac

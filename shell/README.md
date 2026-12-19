@@ -1,10 +1,10 @@
 # shell
 
 Shell de escritorio propio para Hyprland, hecho con [Quickshell](https://quickshell.org) (paquete
-oficial `quickshell` de Arch). Reemplaza al de end-4 de a poco; mientras tanto se prueba aparte y
-el shell actual sigue intacto.
+oficial `quickshell` de Arch). Es el shell por defecto: `setup dotfiles` lo enlaza como
+`~/.config/quickshell/shell` y `hypr/*` dentro de `~/.config/hypr`. El de end-4 quedó en `../backup/` (fuera de git).
 
-## Probarlo
+Para probar cambios sin tocar la sesión:
 
 ```fish
 ./dev            # reemplaza al shell actual mientras corre; Ctrl+C lo devuelve
@@ -14,8 +14,7 @@ el shell actual sigue intacto.
 ./session --nested  # lo mismo, en una ventana dentro de la sesión actual
 ```
 
-Al guardar cualquier `.qml` se recarga solo. `./dev` usa el Hyprland de siempre (`~/.config/hypr`),
-así que las reglas de capas y las animaciones nuevas solo se ven con `./session`.
+Al guardar cualquier `.qml` se recarga solo (también en la sesión normal: el enlace apunta al repo).
 
 La pantalla de bloqueo se puede ver sin bloquear: `qs -p . ipc call lock preview` (Esc la cierra), o
 Settings → Lock screen → Preview.
@@ -44,18 +43,20 @@ Settings → Lock screen → Preview.
   (apps), `env.lua`, `autostart.lua`, `general.lua` (aspecto y entrada), `rules.lua`, `keybinds.lua` y
   `overrides.lua` (lo que cambia el shell, p. ej. modo juego). Lo generado no está acá: las animaciones
   de Settings van a `~/.local/state/shell/`, y los colores de matugen se leen de ahí
-  (`hypr-colors.lua`) o, mientras matugen siga configurado por end-4, de `~/.config/hypr/hyprland/colors.lua`.
-  Pantallas de cada equipo (`monitors.lua`, `workspaces.lua`) se leen de `~/.config/hypr`.
+  (`hypr-colors.lua`, la plantilla de `matugen/`) o, si todavía no existe, de `~/.config/hypr/hyprland/colors.lua`.
+  Pantallas y teclado de cada equipo (`monitors.lua`, `workspaces.lua`, `keyboard.lua`) se leen de `~/.config/hypr`.
+- `matugen/` — config y plantillas propias de matugen (shell, Hyprland, GTK, KDE/Qt, fuzzel, Zed).
 - `scripts/` — lo que se ejecuta por fuera de QML, por tema (`colors/`, `display/`, `idle/`…); índice en `scripts/README.md`.
-- `tools/shellctl/` — binario en Rust para lo que corre muchas veces o todo el tiempo (hoy: `shellctl ws`,
-  cambio de workspace). `./dev` y `./session` lo compilan con el `rust` de pacman si hace falta.
+- `tools/shellctl/` — binario en Rust para lo que corre muchas veces o todo el tiempo: `ws` (workspaces),
+  `display` (pantallas), `idle`, `colors` (fondo/tema → matugen, kitty, Qt). `setup dotfiles`, `./dev` y
+  `./session` lo compilan con el `rust` de pacman.
 
 IPC desde la terminal: `qs -p . ipc show` lista todo (sidebar, search, settings, lock, mpris, …).
 
 ## Compatibilidad con lo que ya existe
 
 Mismos atajos de Hyprland: el shell registra los mismos `GlobalShortcut` (`quickshell:…`) y usa
-los mismos scripts. Mientras dure la transición comparte con end-4 `~/.config/settings/quickshell/config.json`
+los mismos scripts. Sigue usando el archivo de end-4 `~/.config/settings/quickshell/config.json`
 (fondo, monitores, tema: lo escriben los scripts), `states.json` y los colores de matugen. La config
 propia del shell está en `~/.config/settings/shell/config.json` y su estado en `~/.local/state/shell/`.
 

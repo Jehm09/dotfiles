@@ -13,6 +13,8 @@ Rectangle {
     radius: Theme.radiusControl
     color: selected ? Theme.primaryContainer : area.containsMouse ? Theme.layer3 : Theme.layer2
     border.width: 1; border.color: selected ? Theme.primary : Theme.line
+    Behavior on color { ColorAnim { duration: 150 } }
+    Behavior on border.color { ColorAnim { duration: 150 } }
     Item { id: holder; anchors.fill: parent }
     Icon { visible: root.glyph !== ""; anchors.centerIn: parent; text: root.glyph; fill: true; size: Theme.s(18); color: root.selected ? Theme.primary : Theme.textDim }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.picked() }

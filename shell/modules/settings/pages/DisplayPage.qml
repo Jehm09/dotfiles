@@ -2,13 +2,16 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import qs.common
 import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
 // Monitores. El principal (primero de display.order) decide dónde van el reloj del escritorio, el
-// monitor primario de XWayland y el orden de los workspaces; lo aplican los scripts de pantallas.
+// monitor primario de XWayland y el orden de los workspaces. El editor (posición, resolución, escala,
+// HDR, encendido) cambia display.monitors del config.json compartido, con el mismo formato que el
+// editor del shell viejo; el vigilante de pantallas lo pasa a monitors.lua y lo aplica.
 Page {
     id: page
     title: "Display"
@@ -31,6 +34,258 @@ Page {
             onPicked: v => page.setMain(v)
         }
     }
+    // ---------- editor de monitores ----------
+    // hyprctl monitors all: incluye los apagados (Hyprland.monitors solo trae los encendidos)
+    property var allMons: []
+    Process {
+        id: monsProc
+        running: true
+        command: ["hyprctl", "monitors", "all", "-j"]
+        stdout: StdioCollector { onStreamFinished: { try { page.allMons = JSON.parse(text); } catch (e) {} } }
+    }
+    Timer { id: monsRefresh; interval: 500; onTriggered: monsProc.running = true }
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) { if (/^(monitoradded|monitorremoved|configreloaded)/.test(e.name)) monsRefresh.restart(); }
+    }
+
+    readonly property var entries: IiConfig.data?.display?.monitors ?? []
+    // Se identifican por la descripción del EDID (no cambia con el driver ni el puerto); el conector, de respaldo
+    function entryOf(m) { if (!m) return null; return entries.find(e => m.description && e.desc === m.description) ?? entries.find(e => e.name === m.name) ?? null; }
+    // Varios cambios en una sola escritura: [{ m, patch }]
+    function upsert(changes) {
+        const list = entries.slice();
+        for (const { m, patch } of changes) {
+            let i = list.findIndex(e => m.description && e.desc === m.description);
+            if (i < 0) i = list.findIndex(e => e.name === m.name);
+            const identity = m.description ? { name: m.name, desc: m.description } : { name: m.name };
+            if (i >= 0) list[i] = Object.assign({}, list[i], patch, identity);
+            else list.push(Object.assign({}, identity, patch));
+        }
+        IiConfig.write(".display.monitors", list);
+    }
+    // En el orden de Settings (display.order), y después los nuevos
+    readonly property var ordered: {
+        const order = IiConfig.displayOrder;
+        const rank = m => { const i = order.findIndex(k => k === m.description || k === m.name); return i < 0 ? 999 : i; };
+        return allMons.slice().sort((a, b) => rank(a) - rank(b));
+    }
+    function enabledOf(m) { if (!m) return false; const e = entryOf(m); return e?.enabled ?? !m.disabled; }
+    readonly property var active: ordered.filter(m => enabledOf(m))
+    // Solo uno encendido: se aplica en (0, 0) y no se puede apagar
+    readonly property bool single: active.length === 1
+
+    function parseMode(str) { const r = /^(\d+)x(\d+)@([\d.]+)Hz$/.exec(str); return r ? { w: +r[1], h: +r[2], hz: +r[3] } : null; }
+    function hz(rate) { return parseFloat(Number(rate).toFixed(3)).toString(); }
+    function modeKey(w, h, r) { return `${w}x${h}@${Number(r).toFixed(3)}`; }
+    // Resolución elegida; un monitor apagado informa 0×0: la guardada o su primer modo
+    function modeOf(m) {
+        const e = entryOf(m), first = parseMode((m.availableModes ?? [])[0] ?? "");
+        return { w: e?.width || m.width || first?.w || 1920, h: e?.height || m.height || first?.h || 1080, hz: e?.refreshRate || m.refreshRate || first?.hz || 60 };
+    }
+    function scaleOf(m) { return entryOf(m)?.scale ?? m.scale ?? 1; }
+    function sizeOf(m) { const md = modeOf(m), sc = Math.max(0.1, scaleOf(m)); return { w: md.w / sc, h: md.h / sc }; }
+    function gcd(a, b) { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b) [a, b] = [b, a % b]; return a; }
+    // Hyprland solo acepta escalas que dejan ancho y alto enteros: gcd(W,H)/k, en la grilla de 1/120, 1×–3×
+    function validScales(m) {
+        const md = modeOf(m), g = gcd(md.w, md.h), out = [1];
+        for (let k = Math.max(1, Math.ceil(g / 3)); k <= Math.floor(g); k++)
+            if ((g * 120) % k === 0 && !out.some(s => Math.abs(s - g / k) < 1e-6)) out.push(g / k);
+        return out.sort((a, b) => a - b);
+    }
+    function scaleLabel(s) { const pct = s * 100; return `${Math.abs(pct - Math.round(pct)) < 0.05 ? Math.round(pct) : pct.toFixed(1)}%`; }
+
+    // Posiciones del lienzo sin aplicar todavía: { nombre: { x, y } }
+    property var pending: ({})
+    readonly property bool hasPending: Object.keys(pending).length > 0
+    property string arrange: "attached"
+    property string selected: ""
+    readonly property var sel: ordered.find(m => m.name === selected) ?? active[0] ?? ordered[0] ?? null
+    function posOf(m) {
+        if (single) return { x: 0, y: 0 };
+        if (pending[m.name]) return pending[m.name];
+        const e = entryOf(m);
+        return { x: Math.max(0, e?.x ?? m.x), y: Math.max(0, e?.y ?? m.y) };
+    }
+    // "Pegado": al soltar queda tocando al vecino más cercano (sin huecos ni encimarse), conservando la
+    // altura (o el lado) donde se soltó; los bordes se alinean solo si quedan muy cerca
+    function snap(m, x, y, k) {
+        if (arrange === "free") return { x, y };
+        const ss = sizeOf(m), align = Math.min(10 / Math.max(k, 1e-4), 48);
+        const near = (v, ts) => ts.find(t => Math.abs(v - t) <= align) ?? v;
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        let best = null;
+        for (const o of active) {
+            if (o.name === m.name) continue;
+            const op = posOf(o), os = sizeOf(o);
+            const L = op.x, R = op.x + os.w, T = op.y, B = op.y + os.h;
+            const ys = [T, B - ss.h, T + (os.h - ss.h) / 2], xs = [L, R - ss.w, L + (os.w - ss.w) / 2];
+            for (const c of [{ x: R, y: near(clamp(y, T - ss.h + 1, B - 1), ys) }, { x: L - ss.w, y: near(clamp(y, T - ss.h + 1, B - 1), ys) },
+                             { x: near(clamp(x, L - ss.w + 1, R - 1), xs), y: B }, { x: near(clamp(x, L - ss.w + 1, R - 1), xs), y: T - ss.h }]) {
+                if (c.x < 0 || c.y < 0) continue;
+                const d = Math.hypot(c.x - x, c.y - y);
+                if (!best || d < best.d) best = { x: c.x, y: c.y, d };
+            }
+        }
+        return best ? { x: best.x, y: best.y } : { x: near(x, [0]), y: near(y, [0]) };
+    }
+    function applyLayout() {
+        upsert(active.map(m => ({ m, patch: { x: Math.round(posOf(m).x), y: Math.round(posOf(m).y) } })));
+        pending = {};
+    }
+
+    Section {
+        icon: "open_with"; title: "Arrangement"
+        subtitle: page.single ? "Only one monitor on: it stays at (0, 0)" : page.arrange === "attached"
+            ? "Drag a monitor: it sticks to its neighbor, at the height you drop it" : "Drag a monitor: it stays exactly where you drop it"
+        actions: [
+            Segmented { options: [{ value: "attached", label: "Attached", icon: "join" }, { value: "free", label: "Free", icon: "open_with" }]
+                value: page.arrange; onPicked: v => page.arrange = v },
+            BarButton { visible: page.hasPending; implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
+                onClicked: page.pending = {}; Label { text: "Reset" } },
+            BarButton { visible: page.hasPending; implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.primary
+                onClicked: page.applyLayout(); Label { text: "Apply"; color: Theme.onPrimary } }
+        ]
+        Rectangle {
+            id: canvas
+            width: parent.width
+            height: Theme.s(240)
+            radius: Theme.radiusControl
+            color: Theme.layer2
+            readonly property var bounds: {
+                let maxX = 1, maxY = 1;
+                for (const m of page.active) { const p = page.posOf(m), z = page.sizeOf(m); maxX = Math.max(maxX, p.x + z.w); maxY = Math.max(maxY, p.y + z.h); }
+                return { w: maxX, h: maxY };
+            }
+            // Escala del lienzo con aire alrededor para poder soltar a los costados
+            readonly property real k: Math.min(width * 0.62 / bounds.w, height * 0.7 / bounds.h)
+            readonly property real ox: (width - bounds.w * k) / 2
+            readonly property real oy: (height - bounds.h * k) / 2
+
+            Repeater {
+                model: page.active
+                Rectangle {
+                    id: monRect
+                    required property var modelData
+                    readonly property var p: page.posOf(modelData)
+                    readonly property var sz: page.sizeOf(modelData)
+                    readonly property bool isSel: page.sel?.name === modelData.name
+                    function cx() { return canvas.ox + p.x * canvas.k; }
+                    function cy() { return canvas.oy + p.y * canvas.k; }
+                    x: cx(); y: cy()
+                    width: sz.w * canvas.k; height: sz.h * canvas.k
+                    radius: Theme.s(6)
+                    color: monDrag.drag.active ? Theme.primaryContainer : isSel ? Theme.layer4 : Theme.layer3
+                    border.width: isSel || monDrag.drag.active ? Theme.s(2) : 1
+                    border.color: isSel || monDrag.drag.active ? Theme.primary : Theme.line
+                    z: monDrag.drag.active ? 10 : isSel ? 5 : 1
+                    Behavior on color { ColorAnim {} }
+                    Column {
+                        anchors.centerIn: parent
+                        width: parent.width - Theme.s(12)
+                        Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: monRect.modelData.model || monRect.modelData.name; color: Theme.textHi; font.weight: Font.Medium }
+                        Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: Theme.s(11); color: Theme.textDim
+                            text: `${monRect.modelData.name} · ${Math.round(monRect.p.x)}, ${Math.round(monRect.p.y)}` }
+                    }
+                    MouseArea {
+                        id: monDrag
+                        preventStealing: true   // el arrastre sigue aunque el mouse se salga en vertical
+                        anchors.fill: parent
+                        cursorShape: page.single ? Qt.PointingHandCursor : Qt.SizeAllCursor
+                        drag.target: page.single ? null : monRect
+                        drag.threshold: Theme.s(4)
+                        drag.minimumX: canvas.ox; drag.minimumY: canvas.oy
+                        drag.maximumX: canvas.width - monRect.width; drag.maximumY: canvas.height - monRect.height
+                        onPressed: page.selected = monRect.modelData.name
+                        onReleased: {
+                            if (!page.single) {
+                                const sx = (monRect.x - canvas.ox) / canvas.k, sy = (monRect.y - canvas.oy) / canvas.k;
+                                const s = page.snap(monRect.modelData, sx, sy, canvas.k);
+                                page.pending = Object.assign({}, page.pending, { [monRect.modelData.name]: { x: Math.max(0, Math.round(s.x)), y: Math.max(0, Math.round(s.y)) } });
+                            }
+                            monRect.x = Qt.binding(monRect.cx); monRect.y = Qt.binding(monRect.cy);
+                        }
+                    }
+                }
+            }
+            Label { visible: page.active.length === 0; anchors.centerIn: parent; text: "No monitors detected"; color: Theme.textDim }
+        }
+    }
+
+    Section {
+        id: monSection
+        icon: "monitor"; title: "Monitor"
+        readonly property var m: page.sel
+        readonly property var e: m ? page.entryOf(m) : null
+        visible: !!m
+        actions: [
+            Segmented {
+                options: page.ordered.map(o => ({ value: o.name, label: o.name }))
+                value: monSection.m?.name ?? ""; onPicked: v => page.selected = v
+            }
+        ]
+        SettingRow {
+            divider: false
+            icon: "power_settings_new"
+            label: "On"
+            description: page.single && page.enabledOf(monSection.m) ? "It's the only one on: it can't be turned off" : (monSection.m?.description ?? "")
+            Switch { checked: page.enabledOf(monSection.m); enabled: !(page.single && page.enabledOf(monSection.m))
+                onToggled: page.upsert([{ m: monSection.m, patch: { enabled: !page.enabledOf(monSection.m) } }]) }
+        }
+        SettingRow {
+            icon: "aspect_ratio"; label: "Resolution and refresh rate"
+            Dropdown {
+                minWidth: Theme.s(240)
+                readonly property var modes: {
+                    const seen = {}, out = [];
+                    for (const str of monSection.m?.availableModes ?? []) {
+                        const md = page.parseMode(str);
+                        if (!md) continue;
+                        const key = page.modeKey(md.w, md.h, md.hz);
+                        if (seen[key]) continue;
+                        seen[key] = true;
+                        out.push({ value: key, label: `${md.w}×${md.h} @ ${page.hz(md.hz)} Hz`, md });
+                    }
+                    return out;
+                }
+                options: modes
+                value: { if (!monSection.m) return ""; const md = page.modeOf(monSection.m);
+                    // la guardada puede venir redondeada (179.96): la más cercana de la lista
+                    const same = modes.filter(o => o.md.w === md.w && o.md.h === md.h);
+                    return same.sort((a, b) => Math.abs(a.md.hz - md.hz) - Math.abs(b.md.hz - md.hz))[0]?.value ?? ""; }
+                onPicked: v => { const o = modes.find(x => x.value === v); if (o) page.upsert([{ m: monSection.m, patch: { width: o.md.w, height: o.md.h, refreshRate: o.md.hz } }]); }
+            }
+        }
+        SettingRow {
+            icon: "zoom_in"; label: "Scale"; description: "Only the sizes Hyprland accepts for this resolution"
+            Dropdown {
+                minWidth: Theme.s(140)
+                readonly property var scales: monSection.m ? page.validScales(monSection.m) : [1]
+                options: scales.map(s => ({ value: s, label: page.scaleLabel(s) }))
+                value: { const cur = monSection.m ? page.scaleOf(monSection.m) : 1; return scales.reduce((a, b) => Math.abs(b - cur) < Math.abs(a - cur) ? b : a, scales[0]); }
+                onPicked: v => page.upsert([{ m: monSection.m, patch: { scale: v } }])
+            }
+        }
+        SettingRow {
+            icon: "hdr_on"; label: "HDR (experimental)"
+            description: "Only for HDR monitors: 10-bit color and the HDR transfer. If the picture looks wrong, turn it off."
+            Switch { checked: monSection.e?.hdr ?? false; enabled: page.enabledOf(monSection.m)
+                onToggled: page.upsert([{ m: monSection.m, patch: { hdr: !(monSection.e?.hdr ?? false) } }]) }
+        }
+        SettingRow {
+            visible: monSection.e?.hdr ?? false
+            icon: "brightness_6"; label: "Normal content brightness"; description: "Regular (SDR) content looks dull in HDR"
+            ValueSlider {
+                id: sdrSlider
+                property real shown: monSection.e?.sdrBrightness ?? 1
+                value: shown; from: 1; to: 2; stepSize: 0.05; suffix: "%"; displayFactor: 100
+                // Cada guardado vuelve a aplicar los monitores: se guarda al dejar de mover
+                onMoved: v => { shown = v; sdrSave.restart(); }
+                Timer { id: sdrSave; interval: 500; onTriggered: page.upsert([{ m: monSection.m, patch: { sdrBrightness: Math.round(sdrSlider.shown * 100) / 100 } }]) }
+            }
+        }
+    }
+
     // display.workspaces y display.vrr del config.json compartido: el vigilante de pantallas
     // (`shellctl display watch`, o watch.sh en la sesión de end-4) los pasa a workspaces.lua / monitors.lua
     readonly property var ws: IiConfig.data?.display?.workspaces ?? ({})
@@ -86,16 +341,6 @@ Page {
                 description: `Position ${modelData.x}, ${modelData.y} · ${modelData.vrr ? "VRR on" : "VRR off"} · ${modelData.currentFormat ?? ""}`
                 Label { text: modelData.focused ? "Focused" : ""; color: Theme.primary }
             }
-        }
-    }
-    Section {
-        icon: "construction"; title: "Arrangement, resolution and HDR"
-        SettingRow {
-            divider: false
-            label: "Still in the old Settings"
-            description: "The display editor (drag monitors, resolution, refresh, HDR) hasn't moved yet."
-            BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
-                Label { text: "Open" } onClicked: Legacy.open("DisplayConfig") }
         }
     }
 }

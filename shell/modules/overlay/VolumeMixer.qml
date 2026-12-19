@@ -63,7 +63,6 @@ OverlayWidget {
                 Slider {
                     width: parent.width - Theme.s(32) - pct.width - Theme.s(16)
                     anchors.verticalCenter: parent.verticalCenter
-                    showBubble: false
                     value: root.input ? Audio.micVolume : Audio.volume / Audio.maxVolume
                     onMoved: v => root.input ? Audio.setMicVolume(v) : Audio.setVolume(v * Audio.maxVolume)
                 }
@@ -123,7 +122,7 @@ OverlayWidget {
                             BarButton { implicitWidth: Theme.s(26); implicitHeight: Theme.s(26); anchors.verticalCenter: parent.verticalCenter
                                 onClicked: stream.modelData.audio.muted = !stream.modelData.audio.muted
                                 Icon { text: stream.modelData.audio.muted ? "volume_off" : "volume_up"; size: Theme.s(16); color: stream.modelData.audio.muted ? Theme.error : Theme.textDim } }
-                            Slider { width: parent.width - Theme.s(26) - streamPct.width - Theme.s(12); anchors.verticalCenter: parent.verticalCenter; showBubble: false
+                            Slider { width: parent.width - Theme.s(26) - streamPct.width - Theme.s(12); anchors.verticalCenter: parent.verticalCenter;
                                 value: stream.modelData.audio.volume; onMoved: v => stream.modelData.audio.volume = v }
                             Label { id: streamPct; width: Theme.s(38); horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter
                                 text: Math.round(stream.modelData.audio.volume * 100) + "%"; font.pixelSize: Theme.s(11.5); color: Theme.textDim }

@@ -10,6 +10,7 @@ import qs.services
 // dispositivo por defecto. El interruptor de arriba silencia.
 DetailPage {
     id: root
+    settingsPage: "sound"
     property bool input: false
     title: input ? "Input" : "Output"
     enabledState: input ? !Audio.sourceMuted : !Audio.sinkMuted

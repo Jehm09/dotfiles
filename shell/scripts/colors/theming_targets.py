@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Archivos a los que el cambio de colores (fondo o tema) les escribe la paleta, para Settings → Themes.
 
-Lee las plantillas de ~/.config/matugen/config.toml (así una plantilla nueva aparece sola) y suma los
+Lee las plantillas de shell/matugen/config.toml (así una plantilla nueva aparece sola) y suma los
 destinos que escriben los scripts aparte de matugen: kitty (applycolor.sh), Qt/KDE (kdeglobals) y
 VS Code y sus forks (material-code-set-color.sh). Salida: JSON con nombre, ícono, ruta y última escritura.
 """
@@ -12,6 +12,7 @@ import tomllib
 HOME = os.path.expanduser("~")
 CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
 STATE = os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local", "state")
+MATUGEN_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "matugen", "config.toml")
 
 # Plantilla de matugen -> (nombre, ícono). None = archivo interno del pipeline, no se muestra.
 MATUGEN_NAMES = {
@@ -22,6 +23,8 @@ MATUGEN_NAMES = {
     "gtk3": ("GTK 3 apps", "web_asset"),
     "gtk4": ("GTK 4 apps", "web_asset"),
     "zed": ("Zed editor", "code"),
+    "kde": None,        # se muestra aparte, como kdeglobals
+    "vscode": None,
     "kde_colors": None,
     "wallpaper": None,
 }
@@ -44,7 +47,7 @@ def target(name, icon, path, engine):
 def main():
     targets = []
     try:
-        with open(os.path.join(CONFIG, "matugen", "config.toml"), "rb") as f:
+        with open(MATUGEN_CONFIG, "rb") as f:
             templates = tomllib.load(f).get("templates", {})
     except (OSError, tomllib.TOMLDecodeError):
         templates = {}

@@ -7,12 +7,18 @@ import qs.common.widgets
 // Dispositivos Bluetooth: conectados, luego emparejados, luego los encontrados al buscar.
 DetailPage {
     id: root
+    settingsPage: "bluetooth"
     title: "Bluetooth"
     readonly property var adapter: Bluetooth.defaultAdapter
     enabledState: adapter?.enabled ?? false
     busy: adapter?.discovering ?? false
+    refreshable: true
     onToggleEnabled: if (adapter) adapter.enabled = !adapter.enabled
-    onVisibleChanged: if (adapter && adapter.enabled) adapter.discovering = visible
+    onRefresh: if (adapter?.enabled) { adapter.discovering = false; adapter.discovering = true; }
+    // Buscar solo mientras está a la vista (por binding: también si la página nace visible)
+    readonly property bool wantScan: visible && (adapter?.enabled ?? false)
+    onWantScanChanged: if (adapter) adapter.discovering = wantScan
+    Component.onCompleted: if (wantScan) adapter.discovering = true
 
     readonly property var devices: [...Bluetooth.devices.values]
         .filter(d => d.name && (d.paired || d.connected || d.name !== d.address))

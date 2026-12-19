@@ -41,10 +41,12 @@ for _, machine in ipairs({ "workspaces", "monitors", "keyboard" }) do
     end
 end
 
--- Lo que cambia el shell (modo juego) y las animaciones de Settings → Animations
+-- Lo que cambia el shell (modo juego), las animaciones y el blur de Settings
 require("config.overrides")
-if is_file_exists(STATE_DIR .. "/hypr-animations.lua") then
-    dofile(STATE_DIR .. "/hypr-animations.lua")
+for _, generated in ipairs({ "hypr-animations.lua", "hypr-blur.lua" }) do
+    if is_file_exists(STATE_DIR .. "/" .. generated) then
+        dofile(STATE_DIR .. "/" .. generated)
+    end
 end
 
 -- Monitor primario de XWayland (Steam/juegos X11): primero de display.order, por EDID

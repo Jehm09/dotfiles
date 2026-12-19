@@ -133,20 +133,20 @@ Page {
                 Segmented { anchors.verticalCenter: parent.verticalCenter
                     options: [{ value: "popin", label: "Pop in" }, { value: "slide", label: "Slide" }, { value: "fade", label: "Fade" }]
                     value: page.a.windowsIn; onPicked: v => page.set("windowsIn", v) }
-                ValueSlider { anchors.verticalCenter: parent.verticalCenter; value: page.a.windowsInMs; from: 100; to: 800; stepSize: 10; suffix: "ms"; onMoved: v => page.set("windowsInMs", v) } } }
+                ValueSlider { anchors.verticalCenter: parent.verticalCenter; value: page.a.windowsInMs; from: 100; to: 800; stepSize: 10; suffix: " ms"; onMoved: v => page.set("windowsInMs", v) } } }
         SettingRow { label: "Close"; description: "windowsOut"
             Row { spacing: Theme.s(16)
                 Segmented { anchors.verticalCenter: parent.verticalCenter
                     options: [{ value: "popin", label: "Pop out" }, { value: "slide", label: "Slide" }, { value: "fade", label: "Fade" }]
                     value: page.a.windowsOut; onPicked: v => page.set("windowsOut", v) }
-                ValueSlider { anchors.verticalCenter: parent.verticalCenter; value: page.a.windowsOutMs; from: 100; to: 800; stepSize: 10; suffix: "ms"; onMoved: v => page.set("windowsOutMs", v) } } }
+                ValueSlider { anchors.verticalCenter: parent.verticalCenter; value: page.a.windowsOutMs; from: 100; to: 800; stepSize: 10; suffix: " ms"; onMoved: v => page.set("windowsOutMs", v) } } }
         SettingRow { label: "Move & resize"; description: "windowsMove"
             Row { spacing: Theme.s(16)
                 Dropdown { anchors.verticalCenter: parent.verticalCenter
                     options: [{ value: "slide", label: "Slide · " + (page.curveNames[page.a.curve] ?? "Custom") }, { value: "off", label: "Instant" }]
                     value: page.a.windowsMove; onPicked: v => page.set("windowsMove", v) }
                 ValueSlider { anchors.verticalCenter: parent.verticalCenter; enabled: page.a.windowsMove !== "off"; opacity: enabled ? 1 : 0.45
-                    value: page.a.windowsMoveMs; from: 100; to: 800; stepSize: 10; suffix: "ms"; onMoved: v => page.set("windowsMoveMs", v) } } }
+                    value: page.a.windowsMoveMs; from: 100; to: 800; stepSize: 10; suffix: " ms"; onMoved: v => page.set("windowsMoveMs", v) } } }
         SettingRow { label: "Dim inactive windows"; description: Math.round(page.a.dimStrength * 100) + "%"
             Row {
                 spacing: Theme.s(16)
@@ -165,7 +165,7 @@ Page {
                 Segmented { anchors.verticalCenter: parent.verticalCenter
                     options: [{ value: "slide", label: "Slide" }, { value: "slidevert", label: "Vertical" }, { value: "slidefade", label: "Slide + fade" }, { value: "fade", label: "Fade" }]
                     value: page.a.workspaces; onPicked: v => page.set("workspaces", v) }
-                ValueSlider { anchors.verticalCenter: parent.verticalCenter; value: page.a.workspacesMs; from: 150; to: 1000; stepSize: 10; suffix: "ms"; onMoved: v => page.set("workspacesMs", v) } } }
+                ValueSlider { anchors.verticalCenter: parent.verticalCenter; value: page.a.workspacesMs; from: 150; to: 1000; stepSize: 10; suffix: " ms"; onMoved: v => page.set("workspacesMs", v) } } }
         SettingRow { label: "Scratchpad"; description: "specialWorkspace · Super S"
             Segmented { options: [{ value: "top", label: "From top" }, { value: "fade", label: "Fade" }]
                 value: page.a.scratchpad; onPicked: v => page.set("scratchpad", v) } }

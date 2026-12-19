@@ -17,12 +17,13 @@ Scope {
 
     // Settings flota grande y centrada aunque el Hyprland en uso no traiga la regla (p. ej. con ./dev).
     // Una recarga de config (cambio de colores, guardar un .lua) borra lo aplicado con eval: se reaplica.
-    // Ventanas propias del shell: flotantes, centradas y con tamaño fijo relativo al monitor
-    readonly property var shellWindows: [["Shell Settings", 0.62, 0.8], ["Shell Calendar", 0.6, 0.72]]
+    // Ventanas propias del shell: flotantes, centradas y con tamaño relativo al monitor (sin tamaño: el suyo,
+    // p. ej. el visor de imágenes, que se ajusta a la imagen)
+    readonly property var shellWindows: [["Shell Settings", 0.62, 0.8], ["Shell Calendar", 0.6, 0.72], ["Shell Image", 0, 0]]
     function applyWindowRules() {
         Quickshell.execDetached(["hyprctl", "eval", shellWindows.map(([title, w, h]) =>
             `hl.window_rule({ match = { title = "^(${title})$" }, float = true }) `
-            + `hl.window_rule({ match = { title = "^(${title})$" }, size = { "(monitor_w*${w})", "(monitor_h*${h})" } }) `
+            + (w ? `hl.window_rule({ match = { title = "^(${title})$" }, size = { "(monitor_w*${w})", "(monitor_h*${h})" } }) ` : "")
             + `hl.window_rule({ match = { title = "^(${title})$" }, center = true })`).join(" ")]);
     }
     Connections {
@@ -65,7 +66,7 @@ Scope {
     GlobalShortcut { name: "sessionToggle"; description: "Toggle session menu"; onPressed: GlobalState.sessionOpen = !GlobalState.sessionOpen }
     GlobalShortcut { name: "toggleLightDark"; description: "Toggle light/dark mode"; onPressed: Toggles.toggleDarkMode() }
     GlobalShortcut { name: "cheatsheetToggle"; description: "Keybinds"; onPressed: GlobalState.openSettings("keybinds") }
-    GlobalShortcut { name: "wallpaperSelectorToggle"; description: "Change wallpaper"; onPressed: GlobalState.openSettings("background") }
+    GlobalShortcut { name: "wallpaperSelectorToggle"; description: "Change wallpaper"; onPressed: GlobalState.wallpaperSelectorOpen = !GlobalState.wallpaperSelectorOpen }
     GlobalShortcut { name: "wallpaperSelectorRandom"; description: "Random wallpaper"; onPressed: Wallpapers.random() }
     // Super mantenido: la barra muestra los números de los workspaces
     GlobalShortcut {

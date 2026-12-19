@@ -18,7 +18,6 @@ Row {
     Slider {
         width: Theme.s(200)
         anchors.verticalCenter: parent.verticalCenter
-        showBubble: false
         value: (root.value - root.from) / (root.to - root.from)
         onMoved: v => {
             let x = root.from + v * (root.to - root.from);
@@ -26,8 +25,9 @@ Row {
             root.moved(x);
         }
     }
+    // Ancho fijo para que los sliders queden alineados entre filas; crece si el texto no entra ("1500 ms")
     Label {
-        width: Theme.s(48)
+        width: Math.max(Theme.s(64), implicitWidth)
         anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignRight
         text: (root.value * root.displayFactor).toFixed(root.decimals) + root.suffix

@@ -108,6 +108,11 @@ Variants {
             ScriptAction { script: { const t = leaveAnim.target; t.leaving = false; t.opacity = 0; t.source = ""; t.progress = 0; } }
         }
 
+        DesktopImages {
+            z: 1
+            anchors.fill: parent
+            screenName: win.modelData.name
+        }
         DesktopClock {
             z: 2
             screenName: win.modelData.name

@@ -12,7 +12,8 @@ OverlayWidget {
     showClickable: false
     forceClickthrough: true
     fadeWhenClickthrough: false
-    readonly property string source: Config.options.overlay.image
+    // Vacío = la imagen por defecto del repo
+    readonly property string source: Config.options.overlay.image || Paths.defaultGif
     readonly property real zoom: Config.options.overlay.imageScale
     minWidth: image.status === AnimatedImage.Ready ? Math.max(Theme.s(60), image.implicitWidth * zoom) : Theme.s(240)
     minHeight: image.status === AnimatedImage.Ready ? Math.max(Theme.s(60), image.implicitHeight * zoom) : Theme.s(80)
@@ -25,6 +26,7 @@ OverlayWidget {
         source: !root.source ? "" : root.source.startsWith("/") ? "file://" + root.source : root.source
         playing: root.visible
         asynchronous: true
+        cache: false      // ver DesktopImages: con caché un GIF largo guarda todos sus cuadros en RAM
         smooth: true
         mipmap: true
     }
@@ -34,7 +36,7 @@ OverlayWidget {
         width: parent.width - Theme.s(16)
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap; elide: Text.ElideNone
-        text: !root.source ? "Pick an image in Settings → Interface → Overlay" : image.status === AnimatedImage.Error ? "Couldn't load the image" : "Loading…"
+        text: image.status === AnimatedImage.Error ? "Couldn't load the image" : "Loading…"
         color: Theme.textDim
     }
     WheelHandler {

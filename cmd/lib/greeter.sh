@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Login screen: greetd + sysc-greet (Hyprland variant). The greeter runs under
-# its own Hyprland (quickshell ii: scripts/greeter/hyprland-greeter-config.lua), the same
+# its own Hyprland (shell/scripts/greeter/hyprland-greeter-config.lua), the same
 # compositor as the session.
 #
 # seatd BREAKS IT. libseat prefers seatd when its socket exists and does not
@@ -96,13 +96,15 @@ GREETD_KEYBOARD_FILE=/etc/greetd/greeter-keyboard
 # scripts/greeter/sync-greeter.sh deja greeter.conf, config, colores y fondos, sin sudo.
 GREETER_QS_DIR=/usr/share/dotfiles-greeter/ii
 GREETER_SHARED_DIR=/var/lib/greeter/shared
-GREETER_QS_SOURCE="$HOME/.config/quickshell/ii"
+# Todavía es el greeter de ii (shell viejo): se copia desde el clon de end-4, que sigue en disco aunque ya no se
+# enlace en ~/.config. Pendiente pasarlo al shell propio.
+GREETER_QS_SOURCE="${DOTFILES_UPSTREAM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/upstream}/dots/.config/quickshell/ii"
 GREETER_SYNC="$GREETER_QS_SOURCE/scripts/greeter/sync-greeter.sh"
 # Lo privilegiado (copia del shell, fuentes, carpeta compartida, Lua) lo hace un solo script, que Settings también
 # corre con pkexec.
 GREETER_INSTALL="$GREETER_QS_SOURCE/scripts/greeter/install-greeter.sh"
-# La config de Hyprland del greeter vive en el overlay del shell: se lee del repo para no depender del clon.
-GREETER_LUA="$DOTFILES_DIR/overlay/hyprland/files/dots/.config/quickshell/ii/scripts/greeter/hyprland-greeter-config.lua"
+# La config de Hyprland del greeter se lee del shell propio (es igual a la de ii salvo un comentario).
+GREETER_LUA="$DOTFILES_DIR/shell/scripts/greeter/hyprland-greeter-config.lua"
 
 # Left behind by the Cagebreak variant, which needed a wrapper to turn the
 # description into a connector name. Removed on apply.
@@ -175,7 +177,7 @@ _greetd_unpin_output() {
 # as the session (display.order in quickshell's config.json; first = main).
 # The file is handed to you so the Hyprland display scripts can rewrite it
 # whenever that order changes, without sudo.
-GREETD_ORDER_SYNC="$HOME/.config/hypr/hyprland/scripts/display/sync-greeter-output.sh"
+GREETD_ORDER_SYNC="$DOTFILES_DIR/shell/tools/shellctl/target/release/shellctl"
 
 # El teclado de la sesión si se corre dentro de Hyprland; si no (TTY recién instalado), se conserva el que ya
 # tenga el archivo, o "us" la primera vez.
@@ -201,12 +203,12 @@ _greetd_keyboard() {
 
 _greetd_follow_display_order() {
     if [[ ! -x "$GREETD_ORDER_SYNC" ]]; then
-        warn "No Hyprland display scripts ($GREETD_ORDER_SYNC) — cannot follow display.order"
+        warn "shellctl is not built ($GREETD_ORDER_SYNC; 'setup dotfiles' builds it) — cannot follow display.order"
         _greetd_unpin_output
         return 0
     fi
     sudo install -m644 -o "$USER" -g "$(id -gn)" /dev/null "$GREETD_OUTPUT_FILE"
-    "$GREETD_ORDER_SYNC"
+    "$GREETD_ORDER_SYNC" display sync-greeter
     local main
     main="$(grep -vE '^[[:space:]]*(#|$)' "$GREETD_OUTPUT_FILE" | head -1 || true)"
     if [[ -n "$main" ]]; then

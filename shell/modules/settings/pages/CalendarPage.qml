@@ -30,10 +30,32 @@ Page {
 
     // ¿Hay API key de festivos en el keyring?
     property bool hasApiKey: false
+    property bool editingKey: false
+    property string keyError: ""
+    property bool confirmRemove: false
     Process {
+        id: keyCheck
         running: true
         command: ["bash", "-c", `${Paths.scripts}/keyring/try_lookup.sh 2>/dev/null`]
         stdout: StdioCollector { onStreamFinished: { try { page.hasApiKey = !!JSON.parse(text)?.holidays?.apiKey; } catch (e) { page.hasApiKey = false; } } }
+    }
+    // Guarda (o borra, con texto vacío) la key en el keyring; va por variable de entorno, no por argv
+    function saveApiKey(value) {
+        keyError = "";
+        keySave.environment = { HOLIDAYS_API_KEY: value.trim() };
+        keySave.running = true;
+    }
+    Process {
+        id: keySave
+        command: ["bash", "-c", `printf %s "$HOLIDAYS_API_KEY" | ${Paths.scripts}/keyring/set_field.sh holidays.apiKey`]
+        stderr: StdioCollector { id: keySaveErr }
+        onExited: code => {
+            if (code !== 0) { page.keyError = keySaveErr.text.trim() || "Couldn't save the key"; return; }
+            page.editingKey = false;
+            keyField.text = "";
+            keyCheck.running = true;
+            Holidays.refreshCurrentYears();
+        }
     }
 
     Section {
@@ -159,8 +181,29 @@ Page {
         SettingRow { label: "Refresh every"; visible: page.cal.holidays
             ValueSlider { value: page.cal.holidaysRefreshDays; from: 1; to: 30; stepSize: 1; suffix: " d"; onMoved: v => page.cal.holidaysRefreshDays = v } }
         SettingRow { label: "API key"; visible: page.cal.holidays
-            description: page.hasApiKey ? "Stored in the keyring" : "Missing — holidays can't be downloaded"
-            pending: true
-            Label { text: page.hasApiKey ? "••••••••" : "—"; color: Theme.textDim } }
+            description: page.keyError || (page.hasApiKey ? "Stored in the keyring" : "Missing — holidays can't be downloaded")
+            Row {
+                spacing: Theme.s(6)
+                TextBox { id: keyField; visible: page.editingKey; implicitWidth: Theme.s(200); placeholder: "Paste the key"
+                    error: page.keyError !== ""; input.echoMode: TextInput.Password
+                    onAccepted: if (text.trim()) page.saveApiKey(text) }
+                Label { visible: !page.editingKey; text: page.hasApiKey ? "••••••••" : "—"; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); anchors.verticalCenter: parent.verticalCenter
+                    baseColor: page.editingKey ? Theme.primary : Theme.layer2; enabled: !keySave.running
+                    Label { text: page.editingKey ? "Save" : page.hasApiKey ? "Change" : "Add"; color: page.editingKey ? Theme.onPrimary : Theme.text }
+                    onClicked: {
+                        if (!page.editingKey) { page.editingKey = true; keyField.input.forceActiveFocus(); }
+                        else if (keyField.text.trim()) page.saveApiKey(keyField.text);
+                    } }
+                BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); anchors.verticalCenter: parent.verticalCenter
+                    visible: page.editingKey || page.hasApiKey; baseColor: Theme.layer2; enabled: !keySave.running
+                    Label { text: page.editingKey ? "Cancel" : page.confirmRemove ? "Remove it?" : "Remove"; color: page.editingKey ? Theme.text : Theme.error }
+                    onClicked: {
+                        if (page.editingKey) { page.editingKey = false; keyField.text = ""; page.keyError = ""; }
+                        else if (!page.confirmRemove) { page.confirmRemove = true; confirmReset.restart(); }
+                        else { page.confirmRemove = false; page.saveApiKey(""); }
+                    }
+                    Timer { id: confirmReset; interval: 4000; onTriggered: page.confirmRemove = false } }
+            } }
     }
 }

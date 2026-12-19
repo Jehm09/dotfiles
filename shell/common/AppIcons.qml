@@ -15,6 +15,7 @@ Singleton {
         "code-url-handler": "visual-studio-code", "Code": "visual-studio-code",
         "shell-settings": "preferences-system",
         "shell-calendar": "office-calendar",
+        "shell-image": "image-viewer",
         "footclient": "foot", "pavucontrol-qt": "pavucontrol", "gnome-tweaks": "org.gnome.tweaks"
     })
     readonly property var regexSubstitutions: [
@@ -45,7 +46,7 @@ Singleton {
 
     // Id de app de una ventana; las de XWayland (juegos con Proton) a veces solo traen la clase
     // Las ventanas del shell comparten la clase org.quickshell: se distinguen por título
-    readonly property var shellWindows: ({ "Shell Settings": "shell-settings", "Shell Calendar": "shell-calendar" })
+    readonly property var shellWindows: ({ "Shell Settings": "shell-settings", "Shell Calendar": "shell-calendar", "Shell Image": "shell-image" })
     function appIdOf(toplevel) {
         const id = toplevel?.wayland?.appId || toplevel?.lastIpcObject?.class || "";
         return id === "org.quickshell" ? (shellWindows[toplevel?.title] ?? id) : id;
@@ -62,6 +63,7 @@ Singleton {
         if (/^steam_app_\d+$/.test(appId)) return "";   // juegos de Steam: el nombre útil es el título
         if (appId === "shell-settings") return "Settings";
         if (appId === "shell-calendar") return "Calendar";
+        if (appId === "shell-image") return "Image";
         const entry = DesktopEntries.byId(appId) ?? DesktopEntries.heuristicLookup(appId);
         return entry?.name || appId;
     }

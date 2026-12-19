@@ -11,6 +11,8 @@ Singleton {
     readonly property string state: Quickshell.env("XDG_STATE_HOME") || home + "/.local/state"
     readonly property string cache: Quickshell.env("XDG_CACHE_HOME") || home + "/.cache"
     readonly property string scripts: Quickshell.shellPath("scripts")
+    // Imagen animada por defecto (escritorio y overlay) cuando no se eligió ninguna
+    readonly property string defaultGif: Quickshell.shellPath("assets/images/shigure.webp")
     // Binario de tools/shellctl (Rust); ./dev y ./session lo compilan si falta
     readonly property string shellctl: Quickshell.shellPath("tools/shellctl/target/release/shellctl")
     readonly property string hyprDir: Quickshell.env("SHELL_HYPR_DIR") || home + "/.config/hypr"

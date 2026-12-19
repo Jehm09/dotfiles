@@ -41,13 +41,13 @@ BarButton {
         property bool shown
         default property alias content: holder.data
         implicitHeight: Theme.s(24)
-        implicitWidth: shown ? holder.childrenRect.width + Theme.s(2) : 0
+        implicitWidth: shown ? holder.implicitWidth + Theme.s(2) : 0
         opacity: shown ? 1 : 0
         clip: true
         anchors.verticalCenter: parent.verticalCenter
         Behavior on implicitWidth { Anim { duration: 300 } }
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        Item { id: holder; anchors.verticalCenter: parent.verticalCenter; height: Theme.s(24) }
+        Row { id: holder; anchors.verticalCenter: parent.verticalCenter; height: Theme.s(24) }
     }
 
     Conditional {

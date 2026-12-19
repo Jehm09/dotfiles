@@ -137,8 +137,8 @@ Page {
             ValueSlider { value: page.ap.opacity; from: 0.5; to: 1; stepSize: 0.01; suffix: "%"; displayFactor: 100; onMoved: v => page.ap.opacity = v }
         }
         SettingRow {
-            label: "Background blur"; description: "Blur what's behind the bar and panels"; pending: true
-            Switch { checked: true }
+            label: "Background blur"; description: page.ap.opacity >= 1 ? "Lower the transparency to see it" : "Blur what's behind the bar and panels"
+            Switch { checked: page.ap.blur; onToggled: page.ap.blur = !page.ap.blur }
         }
         SettingRow {
             label: "Screen corners"; description: "Rounded corners on the monitor edges, hidden in fullscreen"

@@ -31,6 +31,8 @@ Singleton {
                 property real opacity: 0.95
                 // Esquinas redondeadas en los bordes de los monitores
                 property bool screenCorners: false
+                // Blur de Hyprland detrás de barra, sidebar y popups
+                property bool blur: true
                 // Claro de día y oscuro de noche: amanecer/atardecer del clima, o estas horas sin clima
                 property bool autoMode: false
                 property string lightFrom: "07:00"
@@ -46,6 +48,8 @@ Singleton {
                 // Módulos por zona, en orden. Quitar uno de la lista lo oculta.
                 property list<string> left: ["start", "workspaces", "app"]
                 property list<string> center: ["resources", "clock", "media"]
+                // Centrado de la zona del medio: "group" (todo el grupo) o el módulo que queda fijo en el centro
+                property string centerAnchor: "group"
                 property list<string> right: ["tray", "updates", "status", "notifications"]
                 // Módulos apagados: siguen en su zona (conservan la posición) pero no se dibujan
                 property list<string> hidden: []
@@ -79,6 +83,12 @@ Singleton {
             property JsonObject background: JsonObject {
                 // Carpeta de fondos; vacío = la del fondo actual
                 property string wallpaperDir: ""
+                // Imágenes/GIF del escritorio: [{ id, path, screen ("" principal | "all" | nombre),
+                // positions { "DP-2": [x, y] }, scale, opacity }]
+                property var images: []
+                // Apagado: no se muestra ninguna. Al prenderlo sin imágenes se agrega la de Paths.defaultGif
+                property bool showImages: false
+                property bool pauseImagesBehindWindows: true
                 property JsonObject clock: JsonObject {
                     property bool enable: true
                     // "cookie" (reloj de agujas ondulado) | "digital"
@@ -92,6 +102,30 @@ Singleton {
                     property var positions: ({})
                     property real x: -1
                     property real y: -1
+                }
+            }
+
+            // Settings → Lighting (services/Lighting.qml). Apagado hasta que se prenda: nada corre ni se toca
+            property JsonObject lighting: JsonObject {
+                property bool enabled: false
+                // Lo que muestra todo, salvo los dispositivos con look propio. fx: static | breathing | cycle |
+                // rainbow | wallpaper | temp | spectrum | off
+                property JsonObject scene: JsonObject {
+                    property string fx: "wallpaper"
+                    property string color: "#7aa2f7"
+                    property int brightness: 80
+                    property int speed: 45
+                }
+                // { link | board | ram: { follow, fx, color } }; sin entrada = sigue la escena
+                property var devices: ({})
+                // Ventiladores por lado y dónde va cada uno de la cadena LINK: slots { "SERIAL:canal": "top-1" }
+                property var layout: ({ top: 3, front: 3, rear: 1, bottom: 0, side: 0, slots: {} })
+                // Pantalla del AIO. mode: liquid | cpu | gpu | both | clock | image | off
+                property JsonObject lcd: JsonObject {
+                    property string mode: "liquid"
+                    property int rotation: 0
+                    property int brightness: 70
+                    property string image: ""
                 }
             }
 
@@ -186,6 +220,14 @@ Singleton {
                 property bool showSwap: false
                 // Velocidad de bajada y subida de la red
                 property bool showNetwork: false
+                // Popup con temperaturas, discos y totales de red al pasar el mouse
+                property bool hoverDetails: true
+                // GPU que sigue el anillo de la barra: "auto" (la NVIDIA si hay) | "nvidia" | "amd"
+                property string barGpu: "auto"
+                // Cómo se identifica cada anillo: "text" (CPU, RAM…) | "icon"
+                property string ringLabels: "text"
+                // Anillos ocultos hasta que pasan su umbral de alerta
+                property bool onlyOnWarn: false
                 // % desde el que el anillo se pone rojo
                 property int warnCpu: 85
                 property int warnRam: 85
@@ -202,6 +244,11 @@ Singleton {
                 property bool holidays: true
                 property string holidaysApiUrl: ""
                 property int holidaysRefreshDays: 1
+            }
+
+            property JsonObject updates: JsonObject {
+                // Avisar cuando end-4 tenga commits nuevos (revisa cada 6 h)
+                property bool end4Notify: false
             }
         }
     }

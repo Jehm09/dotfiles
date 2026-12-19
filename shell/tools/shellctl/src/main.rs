@@ -4,8 +4,10 @@
 //!   shellctl ws …        workspaces por monitor (ver workspaces.rs)
 //!   shellctl display …   Settings → Display aplicado a Hyprland (ver display.rs)
 //!   shellctl idle        pausa hypridle en pantalla completa o con "Keep awake" (ver idle.rs)
+//!   shellctl colors …    fondo y colores de todo (ver colors.rs; antes scripts/colors/switchwall.sh)
 //!   shellctl tray rescan vuelve a poner en el tray los íconos que se perdieron al cambiar de shell (ver tray.rs)
 
+mod colors;
 mod display;
 mod hypr;
 mod idle;
@@ -17,11 +19,12 @@ mod workspaces;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
+        Some("colors") => colors::run(&args[1..]),
         Some("ws") => workspaces::run(&args[1..]),
         Some("display") => display::run(&args[1..]),
         Some("idle") => idle::run(&args[1..]),
         Some("tray") => tray::run(&args[1..]),
-        _ => Err("uso: shellctl ws … | display … | idle [--config hypridle.conf] | tray rescan".into()),
+        _ => Err("uso: shellctl colors … | ws … | display … | idle [--config hypridle.conf] | tray rescan".into()),
     };
     if let Err(e) = result {
         eprintln!("shellctl: {e}");

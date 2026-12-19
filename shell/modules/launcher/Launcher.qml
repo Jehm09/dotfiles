@@ -30,6 +30,9 @@ Scope {
             WlrLayershell.namespace: "shell:launcher"
             WlrLayershell.keyboardFocus: Search.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             color: "transparent"
+            // Cerrándose no atrapa clics: lo de abajo responde mientras se desvanece
+            mask: Search.open ? null : noInput
+            Region { id: noInput }
 
             function init() {
                 Hyprland.refreshToplevels();
@@ -62,9 +65,9 @@ Scope {
                 spacing: Theme.s(10)
                 opacity: win.open ? 1 : 0
                 scale: win.open || Theme.reduceMotion ? 1 : 0.97
-                Behavior on opacity { NumberAnimation { duration: win.open ? 200 : 140 } }
-                Behavior on y { Anim { duration: 300 } }
-                Behavior on scale { Anim { duration: 300 } }
+                Behavior on opacity { NumberAnimation { duration: win.open ? 200 : 120; easing.type: Easing.OutCubic } }
+                Behavior on y { Anim { duration: win.open ? 300 : 160 } }
+                Behavior on scale { Anim { duration: win.open ? 300 : 160 } }
 
                 // ---------- barra de búsqueda ----------
                 Rectangle {
@@ -81,7 +84,7 @@ Scope {
                     Icon {
                         id: searchIcon
                         x: Theme.s(16); anchors.verticalCenter: parent.verticalCenter
-                        text: ({ clipboard: "content_paste", emoji: "mood", math: "calculate", command: "terminal", web: "travel_explore" })[Search.mode] ?? "search"
+                        text: ({ clipboard: "content_paste", emoji: "mood", math: "calculate", command: "terminal", web: "travel_explore", action: "bolt", app: "apps" })[Search.mode] ?? "search"
                         color: Theme.primary
                         size: Theme.s(20)
                     }
@@ -107,6 +110,8 @@ Scope {
                                 if (n) list.currentIndex = (list.currentIndex - 1 + n) % n;
                             } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
                                 win.activate(list.currentIndex, e.modifiers & Qt.ShiftModifier);
+                            } else if (e.key === Qt.Key_O && e.modifiers & Qt.ControlModifier && Search.mode === "clipboard") {
+                                if (list.currentItem?.decoded) win.viewImage(list.currentItem.decoded);
                             } else if (e.key === Qt.Key_Delete && e.modifiers & Qt.ShiftModifier && Search.mode === "clipboard") {
                                 const r = Search.results[list.currentIndex];
                                 if (r) Search.deleteClip(r.clip);
@@ -115,17 +120,19 @@ Scope {
                         }
                     }
                     Label {
-                        anchors { left: input.left; verticalCenter: parent.verticalCenter }
+                        anchors { left: input.left; right: tools.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
+                        elide: Text.ElideRight
                         visible: input.text.length === 0
                         text: "Search, calculate or run"
                         color: Theme.textDim
                         font.pixelSize: Theme.s(16)
                     }
                     Label {
-                        anchors { left: input.left; verticalCenter: parent.verticalCenter }
+                        anchors { left: input.left; right: tools.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
+                        elide: Text.ElideRight
                         visible: Search.mode !== "" && Search.term.length === 0
                         leftPadding: Theme.s(14)
-                        text: ({ clipboard: "Clipboard history · Shift+Del removes", emoji: "Emoji", math: "Calculate", command: "Run a command", web: "Search the web" })[Search.mode] ?? ""
+                        text: ({ clipboard: "Clipboard · Ctrl+O view · Shift+Del remove", emoji: "Emoji", math: "Calculate", command: "Run a command", web: "Search the web", action: "Actions", app: "Apps only" })[Search.mode] ?? ""
                         color: Theme.textDim
                         font.pixelSize: Theme.s(16)
                     }
@@ -134,6 +141,20 @@ Scope {
                         id: tools
                         anchors { right: parent.right; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                         spacing: Theme.s(2)
+                        // Borrar todo el historial: pide un segundo clic (se rearma a los 3 s)
+                        BarButton {
+                            id: wipeBtn
+                            property bool armed: false
+                            visible: Search.mode === "clipboard"
+                            implicitHeight: Theme.s(36); padding: Theme.s(10)
+                            baseColor: armed ? Theme.error : "transparent"
+                            tooltip: armed ? "Click again to delete the whole clipboard history" : "Clear clipboard history"
+                            Icon { text: "delete_sweep"; size: Theme.s(20); color: wipeBtn.armed ? Theme.onError : Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                            Label { visible: wipeBtn.armed; text: "Clear all?"; color: Theme.onError; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            onClicked: { if (armed) { armed = false; Search.clearClipboard(); } else { armed = true; disarm.restart(); } }
+                            Timer { id: disarm; interval: 3000; onTriggered: wipeBtn.armed = false }
+                            Connections { target: Search; function onOpenChanged() { wipeBtn.armed = false; } }
+                        }
                         BarButton {
                             implicitWidth: Theme.s(36); implicitHeight: Theme.s(36)
                             Icon { text: "image_search"; color: Theme.textDim; size: Theme.s(20) }
@@ -153,7 +174,8 @@ Scope {
                 // ---------- workspaces (sin texto) ----------
                 // Solo existe mientras la búsqueda está abierta: las vistas previas capturan las ventanas al crearse
                 Loader {
-                    active: Search.open
+                    // Sigue hasta que el launcher termina de irse (si no, desaparecía de golpe antes que la barra)
+                    active: Search.open || content.opacity > 0
                     visible: Search.query.length === 0
                     anchors.horizontalCenter: parent.horizontalCenter
                     sourceComponent: Overview {
@@ -196,22 +218,14 @@ Scope {
                             current: ListView.isCurrentItem
                             onHovered: list.currentIndex = index
                             onActivated: win.activate(index, false)
+                            onViewRequested: win.viewImage(decoded)
                         }
                     }
                 }
-                // Pie del portapapeles
-                Row {
-                    visible: Search.mode === "clipboard" && list.count > 0
-                    anchors.right: parent.right
-                    BarButton {
-                        implicitHeight: Theme.s(30)
-                        padding: Theme.s(10)
-                        Icon { text: "delete_sweep"; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                        Label { text: "Clear history"; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                        onClicked: Search.clearClipboard()
-                    }
-                }
             }
+
+            // Ver una imagen del portapapeles: se cierra el launcher y se abre el visor (no guarda nada)
+            function viewImage(path) { Search.open = false; ImageViewer.show(path); }
 
             function activate(i, alt) {
                 const r = Search.results[i];
@@ -227,7 +241,9 @@ Scope {
                 property bool current: false
                 signal hovered()
                 signal activated()
+                signal viewRequested()
                 readonly property bool isImage: modelData.kind === "clipboard" && modelData.clip.image
+                property string decoded: ""          // ruta de la imagen ya decodificada (para el visor)
                 height: isImage ? Theme.s(76) : Theme.s(52)
 
                 Item {
@@ -276,7 +292,7 @@ Scope {
                         running: item.isImage
                         command: ["bash", "-c", "d=\"${XDG_RUNTIME_DIR:-/tmp}/shell-clipboard\"; mkdir -p \"$d\"; f=\"$d/$2.$3\"; [ -s \"$f\" ] || printf '%s' \"$1\" | cliphist decode > \"$f\"; echo \"$f\"",
                             "_", item.modelData.clip?.line ?? "", item.modelData.clip?.id ?? "", item.modelData.clip?.ext ?? ""]
-                        stdout: StdioCollector { onStreamFinished: img.source = "file://" + text.trim() }
+                        stdout: StdioCollector { onStreamFinished: { item.decoded = text.trim(); img.source = "file://" + item.decoded; } }
                     }
                 }
 
@@ -324,6 +340,18 @@ Scope {
                     cursorShape: Qt.PointingHandCursor
                     onEntered: item.hovered()
                     onClicked: item.activated()
+                }
+                // Imagen del portapapeles: abrirla en grande para verla
+                BarButton {
+                    id: viewBtn
+                    visible: item.isImage && item.decoded !== "" && (item.current || mouse.containsMouse || viewBtn.hovered)
+                    anchors { right: actionPill.left; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
+                    implicitHeight: Theme.s(26); padding: Theme.s(8)
+                    baseColor: Theme.layer3
+                    tooltip: "View (Ctrl+O)"
+                    Icon { text: "open_in_full"; size: Theme.s(15); anchors.verticalCenter: parent.verticalCenter }
+                    Label { text: "View"; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
+                    onClicked: item.viewRequested()
                 }
             }
         }

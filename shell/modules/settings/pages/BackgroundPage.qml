@@ -1,13 +1,14 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Fondo de pantalla (de la carpeta del fondo actual, o la que se elija) y el reloj del escritorio.
+// Fondo de pantalla (de la carpeta del fondo actual, o la que se elija), el reloj y las imágenes/GIF del escritorio.
 Page {
     id: page
     title: "Background"
@@ -18,8 +19,8 @@ Page {
         icon: "wallpaper"; title: "Wallpaper"; subtitle: Wallpapers.directory
         SettingRow {
             divider: false
-            label: "Folder"
-            description: "Empty = the folder of the current wallpaper"
+            label: "Default folder"
+            description: "Where wallpapers are picked from. Empty = the folder of the current wallpaper"
             Row {
                 spacing: Theme.s(6)
                 Rectangle {
@@ -31,13 +32,36 @@ Page {
                         verticalAlignment: TextInput.AlignVCenter
                         color: Theme.text; font.family: Theme.font; font.pixelSize: Theme.s(12); clip: true
                         text: Config.options.background.wallpaperDir
-                        onEditingFinished: Config.options.background.wallpaperDir = text.replace(/^~/, Paths.home).replace(/\/$/, "")
+                        onEditingFinished: Config.options.background.wallpaperDir = text.trim().replace(/^~/, Paths.home).replace(/\/$/, "")
+                    }
+                    // Vacío: muestra la carpeta que se está usando
+                    Label {
+                        anchors { fill: dirInput }
+                        visible: dirInput.text === "" && !dirInput.activeFocus
+                        verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle
+                        text: Wallpapers.directory.replace(Paths.home, "~") + "  (automatic)"
+                        color: Theme.textDim; font.pixelSize: Theme.s(12)
                     }
                 }
+                BarButton { implicitHeight: Theme.s(30); padding: Theme.s(10); baseColor: Theme.layer2; tooltip: "Choose the folder"
+                    enabled: !dirPicker.running; onClicked: dirPicker.running = true
+                    Icon { text: "folder_open"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
+                    Label { text: "Choose…"; anchors.verticalCenter: parent.verticalCenter } }
+                BarButton { implicitHeight: Theme.s(30); padding: Theme.s(7); baseColor: Theme.layer2; tooltip: "Back to automatic"
+                    visible: Config.options.background.wallpaperDir !== ""
+                    onClicked: Config.options.background.wallpaperDir = ""
+                    Icon { text: "close"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter } }
                 BarButton { implicitHeight: Theme.s(30); padding: Theme.s(10); baseColor: Theme.layer2
                     Icon { text: "shuffle"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
                     Label { text: "Random"; anchors.verticalCenter: parent.verticalCenter }
                     onClicked: Wallpapers.random() }
+            }
+            Process {
+                id: dirPicker
+                command: ["zenity", "--file-selection", "--directory", "--title=Wallpaper folder", "--filename=" + Wallpapers.directory + "/"]
+                stdout: StdioCollector {
+                    onStreamFinished: { const dir = text.trim(); if (dir.startsWith("/")) Config.options.background.wallpaperDir = dir.replace(/\/$/, ""); }
+                }
             }
         }
         GridView {
@@ -112,5 +136,94 @@ Page {
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
                 Label { text: "Reset" } onClicked: { page.clock.positions = {}; page.clock.x = -1; page.clock.y = -1; } }
         }
+    }
+
+    // --- Imágenes del escritorio (modules/background/DesktopImages.qml) ---
+    readonly property var bg: Config.options.background
+    function updateImage(id, changes) { bg.images = bg.images.map(i => i.id === id ? Object.assign({}, i, changes) : i); }
+    function addImage(path) { bg.images = [...bg.images, { id: Date.now().toString(36), path, screen: "", positions: {}, scale: 1, opacity: 1 }]; }
+    Process {
+        id: desktopImagePicker
+        command: ["zenity", "--file-selection", "--title=Desktop image", "--file-filter=Images and GIFs | *.gif *.png *.jpg *.jpeg *.webp *.svg"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const path = text.trim();
+                if (path.startsWith("/")) { page.addImage(path); page.bg.showImages = true; }
+            }
+        }
+    }
+
+    Section {
+        icon: "imagesmode"; title: "Desktop images"
+        actions: [
+            BarButton {
+                implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
+                enabled: !desktopImagePicker.running
+                onClicked: desktopImagePicker.running = true
+                Icon { text: "add_photo_alternate"; size: Theme.s(16); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: "Add image or GIF"; anchors.verticalCenter: parent.verticalCenter }
+            }
+        ]
+        SettingRow { divider: false; label: "Show"; description: "With nothing added, turning it on adds the default animated image"
+            Switch { checked: page.bg.showImages
+                onToggled: { page.bg.showImages = !page.bg.showImages; if (page.bg.showImages && page.bg.images.length === 0) page.addImage(Paths.defaultGif); } } }
+        Label {
+            visible: page.bg.images.length === 0
+            width: parent.width; topPadding: Theme.s(12); bottomPadding: Theme.s(12)
+            wrapMode: Text.WordWrap; elide: Text.ElideNone
+            text: "Nothing yet. Added images stay on the desktop: drag them to place them and use the mouse wheel over them to resize."
+            color: Theme.textDim
+        }
+        Repeater {
+            // Por id: mover un slider no recrea la fila mientras se arrastra
+            model: ScriptModel { values: page.bg.images.map(i => i.id) }
+            Column {
+                id: imgRow
+                required property string modelData
+                required property int index
+                readonly property var entry: page.bg.images.find(i => i.id === modelData) ?? ({})
+                width: parent.width
+                Rectangle { visible: imgRow.index > 0; width: parent.width; height: 1; color: Theme.line }
+                Item {
+                    width: parent.width; height: Theme.s(60)
+                    Rectangle {
+                        id: thumb
+                        width: Theme.s(44); height: width; radius: Theme.s(8); color: Theme.layer2; clip: true
+                        anchors.verticalCenter: parent.verticalCenter
+                        AnimatedImage { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; playing: false   // miniatura: el primer cuadro
+                            source: imgRow.entry.path ? "file://" + imgRow.entry.path : "" }
+                    }
+                    Column {
+                        anchors { left: thumb.right; leftMargin: Theme.s(12); right: imgButtons.left; rightMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
+                        Label { width: parent.width; text: (imgRow.entry.path ?? "").split("/").pop(); color: Theme.textHi }
+                        Label { width: parent.width; text: imgRow.entry.path ?? ""; color: Theme.textDim; font.pixelSize: Theme.s(11.5); elide: Text.ElideMiddle }
+                    }
+                    Row {
+                        id: imgButtons
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        spacing: Theme.s(6)
+                        BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2; tooltip: "Back to the center of the screen"
+                            onClicked: page.updateImage(imgRow.modelData, { positions: {} }); Label { text: "Reset position" } }
+                        BarButton { implicitWidth: Theme.s(30); implicitHeight: Theme.s(30); baseColor: Theme.layer2; tooltip: "Remove"
+                            onClicked: page.bg.images = page.bg.images.filter(i => i.id !== imgRow.modelData)
+                            Icon { text: "delete"; size: Theme.s(17); color: Theme.error } }
+                    }
+                }
+                SettingRow { divider: false; label: "Monitor"
+                    Segmented {
+                        options: [{ value: "", label: "Main" }, { value: "all", label: "All" }, ...Quickshell.screens.map(s => ({ value: s.name, label: s.name }))]
+                        value: imgRow.entry.screen ?? ""; onPicked: v => page.updateImage(imgRow.modelData, { screen: v })
+                    }
+                }
+                SettingRow { divider: false; label: "Size"; description: "Or the mouse wheel over it"
+                    ValueSlider { value: imgRow.entry.scale ?? 1; from: 0.1; to: 3; stepSize: 0.05; suffix: "%"; displayFactor: 100
+                        onMoved: v => page.updateImage(imgRow.modelData, { scale: v }) } }
+                SettingRow { divider: false; label: "Opacity"
+                    ValueSlider { value: imgRow.entry.opacity ?? 1; from: 0.1; to: 1; stepSize: 0.05; suffix: "%"; displayFactor: 100
+                        onMoved: v => page.updateImage(imgRow.modelData, { opacity: v }) } }
+            }
+        }
+        SettingRow { visible: page.bg.images.length > 0; label: "Pause behind windows"; description: "GIFs stop while the workspace has windows (saves CPU)"
+            Switch { checked: page.bg.pauseImagesBehindWindows; onToggled: page.bg.pauseImagesBehindWindows = !page.bg.pauseImagesBehindWindows } }
     }
 }

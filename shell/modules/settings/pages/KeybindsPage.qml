@@ -50,6 +50,38 @@ Page {
     FileView { id: custom; path: Paths.customKeybindsLua; onLoaded: page.reload(); onLoadFailed: page.reload() }
     function reload() { binds = parse(clean(main_.text() + "\n" + custom.text())); }
 
+    // Distribución del teclado de este equipo (antes en General del Settings viejo): ~/.config/hypr/keyboard.lua,
+    // que también usa la pantalla de login. Se aplica al instante (scripts/keyboard/set_layout.sh).
+    readonly property var layouts: [
+        { value: "us|", label: "English (US)" }, { value: "us|intl", label: "English (US, international with dead keys)" },
+        { value: "gb|", label: "English (UK)" }, { value: "es|", label: "Spanish (Spain)" }, { value: "latam|", label: "Spanish (Latin American)" },
+        { value: "br|", label: "Portuguese (Brazil)" }, { value: "pt|", label: "Portuguese (Portugal)" }, { value: "fr|", label: "French" },
+        { value: "de|", label: "German" }, { value: "it|", label: "Italian" }
+    ]
+    readonly property string layout: {
+        const m = /kb_layout\s*=\s*"([^"]*)"\s*,\s*kb_variant\s*=\s*"([^"]*)"/.exec(keyboardFile.text() ?? "");
+        return m ? `${m[1]}|${m[2]}` : "us|";
+    }
+    FileView { id: keyboardFile; path: Paths.home + "/.config/hypr/keyboard.lua"; watchChanges: true; onFileChanged: reload() }
+    Process { id: setLayout }
+    Section {
+        icon: "language"; title: "Keyboard layout"
+        SettingRow {
+            divider: false; label: "Layout"; description: "Only this computer. Applies right away; the login screen uses it too."
+            Dropdown {
+                minWidth: Theme.s(300)
+                // Si se puso a mano una que no está en la lista, igual se muestra
+                options: page.layouts.some(l => l.value === page.layout) ? page.layouts : [{ value: page.layout, label: page.layout.replace("|", " ").trim() }, ...page.layouts]
+                value: page.layout
+                onPicked: v => { const [l, variant] = v.split("|"); setLayout.command = ["bash", Quickshell.shellPath("scripts/keyboard/set_layout.sh"), l, variant]; setLayout.running = true; }
+            }
+        }
+        SettingRow {
+            label: "Try it"
+            TextBox { width: Theme.s(300); placeholder: "Type here (ñ, ´, @, ¿…)" }
+        }
+    }
+
     Item {
         width: parent.width; height: Theme.s(36)
         Rectangle {
@@ -63,7 +95,7 @@ Page {
                 color: Theme.textHi; font.family: Theme.font; font.pixelSize: Theme.s(13); clip: true
                 onTextChanged: page.filter = text
                 Component.onCompleted: forceActiveFocus()
-            }
+                }
             Label { anchors.left: fi.left; anchors.verticalCenter: parent.verticalCenter; visible: !fi.text; text: "Filter by key or action"; color: Theme.textDim }
         }
         Flickable {

@@ -66,7 +66,7 @@ Row {
             }
             MouseArea {
                 anchors.fill: parent
-                onClicked: { Hyprland.dispatch(`hl.dsp.focus({ workspace = ${tile.wsId} })`); root.done(); }
+                onClicked: Search.closeThen(`hl.dsp.focus({ workspace = ${tile.wsId} })`)
             }
 
             Repeater {
@@ -106,6 +106,7 @@ Row {
 
                     MouseArea {
                         id: drag
+                        preventStealing: true   // el arrastre sigue aunque el mouse se salga en vertical
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
@@ -133,8 +134,7 @@ Row {
                                 Hyprland.dispatch(`hl.dsp.window.close({ window = "address:${root.addr(win.modelData)}" })`);
                                 return;
                             }
-                            Hyprland.dispatch(`hl.dsp.focus({ window = "address:${root.addr(win.modelData)}" })`);
-                            root.done();
+                            Search.closeThen(`hl.dsp.focus({ window = "address:${root.addr(win.modelData)}" })`);
                         }
                     }
                 }

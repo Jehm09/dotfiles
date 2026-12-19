@@ -141,7 +141,7 @@ Scope {
                         Label {
                             anchors { left: progress.left; top: progress.bottom }
                             visible: progress.visible
-                            text: win.fmt(card.p.position); color: Theme.textDim; font.pixelSize: Theme.s(11)
+                            text: win.fmt(card.p.length > 0 ? Math.min(card.p.position, card.p.length) : card.p.position); color: Theme.textDim; font.pixelSize: Theme.s(11)
                         }
                         Label {
                             anchors { right: progress.right; top: progress.bottom }

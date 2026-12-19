@@ -88,7 +88,9 @@ Singleton {
     function toggleRecognize() { songrec.running = !songrec.running; }
     Process {
         id: songrec
-        command: [Paths.scripts + "/media/recognize-music.sh", "-i", "4", "-t", "16", "-s", "monitor"]
+        // Intervalo y tiempo máximo del config.json compartido (Settings → Interface → Music recognition)
+        command: [Paths.scripts + "/media/recognize-music.sh", "-i", String(IiConfig.data?.musicRecognition?.interval ?? 4),
+            "-t", String(IiConfig.data?.musicRecognition?.timeout ?? 16), "-s", "monitor"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

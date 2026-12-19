@@ -32,17 +32,11 @@ Subcommands:
                         → dotfiles → fish
 
     update        Routine maintenance — 'post' builds the machine, this keeps it
-                  current. Handles the four things that go stale independently
-                  (system, end-4, the pinned runtime, packages/*.conf) in the
-                  order that avoids a wasted Qt compile or a dead shell.
-                  check | all | system | end4 | runtime | pkgs | dotfiles
+                  current: system packages, packages/*.conf and the links.
+                  check | all | system | pkgs | dotfiles
                   ('setup update --help')
 
-    dotfiles      Link dots/common + dots/hyprland to ~/.config
-
-    upstream      Hyprland/Quickshell code from end-4/dots-hyprland, kept out of
-                  this repo and reconstructed from overlay/hyprland/
-                  sync | update | export | deps | status  ('setup upstream --help')
+    dotfiles      Link dots/common + dots/hyprland + the shell to ~/.config
 
     grub          Boot menu entry that starts a TTY instead of the graphical
                   session, so a broken greeter cannot lock you out; and the
@@ -62,12 +56,8 @@ Examples:
     $0 dotfiles                   Link common + hyprland to ~/.config
     $0 dotfiles --dry-run         Preview what would happen
     $0 dotfiles --unlink          Remove managed symlinks
-    $0 upstream status            Show the pinned upstream commit and any drift
-    $0 upstream update            Merge new upstream changes into your overlay
-    $0 upstream export            Save the merge result back into overlay/
     $0 update check               Show what is stale, change nothing
     $0 update all                 Update everything, in the right order
-    $0 update runtime             Reinstall the quickshell build end-4 pins
 
 EOF
 }
@@ -92,7 +82,7 @@ _show_menu() {
 Pick one:" \
                 update  "Update / maintain     — opens the maintenance menu" on \
                 post    "Configure the system  — opens the step menu" off \
-                tools   "Individual tools      — greeter, grub, upstream" off \
+                tools   "Individual tools      — greeter, grub, dotfiles" off \
                 install "Install Arch from the live ISO  (root, one-off)" off)" \
                 || exit 0
         else
@@ -131,31 +121,19 @@ Pick one:" \
 # of the stack.
 _show_update_menu() {
     while true; do
-        # Fixed order regardless of tick order or menu position: a qt6-base
-        # bump breaks the runtime without moving the pin, and end4 can move it
-        # too, so runtime always runs after both. dotfiles runs last because a
-        # merge can add new files that need linking. 'check' first costs
-        # nothing and 'all' already implies everything else, so picking it
+        # Fixed order regardless of tick order or menu position. 'check' first
+        # costs nothing and 'all' already implies everything else, so picking it
         # alongside other jobs would just redo their work — it wins alone.
-        local -a ORDER=(check system end4 runtime pkgs dotfiles)
+        local -a ORDER=(check system pkgs dotfiles)
         local -a jobs=()
 
         if has_menu; then
             local _chosen
             _chosen="$(menu_checklist "Update" \
-"Four things drift apart, and the order between them matters:\n\n\
-  system   the repos and the AUR\n\
-  end-4    the upstream shell, merged into your overlay\n\
-  runtime  quickshell, pinned by end-4 to one commit\n\
-  repo     the package lists in packages/*.conf\n\n\
-A qt6 upgrade breaks the runtime without moving the pin, so this always\n\
-runs them in that order regardless of what you tick. Space to toggle,\n\
-Enter to confirm. Pick 'all' alone to run everything:" \
+"Space to toggle, Enter to confirm. Pick 'all' alone to run everything:" \
                 check    "What is stale — changes nothing"                      off \
                 all      "Everything, in the right order"                       off \
                 system   "Official repos + AUR  (pacman / yay)"                 off \
-                end4     "Merge end-4 and export the overlay"                   off \
-                runtime  "Reinstall the quickshell build end-4 pins"            off \
                 pkgs     "Reinstall from packages/*.conf"                       off \
                 dotfiles "Re-link ~/.config"                                    off)" \
                 || return 1
@@ -168,21 +146,18 @@ Enter to confirm. Pick 'all' alone to run everything:" \
             echo "    1) check      Qué está desactualizado (no cambia nada)"
             echo "    2) all        Todo, en el orden correcto"
             echo "    3) system     Repos oficiales + AUR"
-            echo "    4) end4       Traer end-4 y exportar el overlay"
-            echo "    5) runtime    Reinstalar el quickshell que end-4 fija"
-            echo "    6) pkgs       Reinstalar desde packages/*.conf"
-            echo "    7) dotfiles   Re-enlazar ~/.config"
+            echo "    4) pkgs       Reinstalar desde packages/*.conf"
+            echo "    5) dotfiles   Re-enlazar ~/.config"
             echo ""
             echo "    0) Volver"
             echo ""
-            read -rp "  Opción(es), separadas por espacio (ej: 4 5): " -a _picks
+            read -rp "  Opción(es), separadas por espacio (ej: 3 5): " -a _picks
             [[ ${#_picks[@]} -eq 0 ]] && return 1
             local _p
             for _p in "${_picks[@]}"; do
                 case "$_p" in
                     1) jobs+=(check) ;; 2) jobs+=(all) ;; 3) jobs+=(system) ;;
-                    4) jobs+=(end4) ;; 5) jobs+=(runtime) ;; 6) jobs+=(pkgs) ;;
-                    7) jobs+=(dotfiles) ;;
+                    4) jobs+=(pkgs) ;; 5) jobs+=(dotfiles) ;;
                     0) return 1 ;;
                     *) error "Opción inválida: $_p"; exit 1 ;;
                 esac
@@ -229,20 +204,16 @@ _show_tools_menu() {
                 greeter-greetd "Login screen — install/enable greetd + sysc-greet" off \
                 greeter-apply  "Login screen — re-apply config (after new monitors)" off \
                 grub           "Boot menu — add the console/TTY rescue entry"    off \
-                upstream       "end-4 shell — status, drift, unexported edits"   off \
-                upstream-export "end-4 shell — save overlay edits before merging" off \
                 dotfiles       "Link ~/.config"                                  off)" \
                 || return 1
         else
             echo "    1) greeter status   2) greeter greetd   3) greeter apply"
-            echo "    4) grub             5) upstream status  6) upstream export"
-            echo "    7) dotfiles"
+            echo "    4) grub             5) dotfiles"
             echo "    0) volver"
             read -rp "  Opción: " _o
             case "$_o" in
                 1) tool=greeter-status ;; 2) tool=greeter-greetd ;; 3) tool=greeter-apply ;;
-                4) tool=grub ;; 5) tool=upstream ;; 6) tool=upstream-export ;;
-                7) tool=dotfiles ;;
+                4) tool=grub ;; 5) tool=dotfiles ;;
                 *) return 1 ;;
             esac
         fi
@@ -253,13 +224,6 @@ _show_tools_menu() {
             greeter-greetd)  exec "$REPO_ROOT/setup" greeter greetd ;;
             greeter-apply)   exec "$REPO_ROOT/setup" greeter apply  ;;
             grub)            exec "$REPO_ROOT/setup" grub rescue    ;;
-            upstream)        exec "$REPO_ROOT/setup" upstream status ;;
-            # 'Update > end4' merges upstream into the clone, and refuses to run
-            # if the clone has edits it does not know about yet — which is
-            # exactly what live-editing a file symlinked into ~/.config leaves
-            # behind. This folds them into the clone's history and regenerates
-            # overlay/ from them, so the clone is clean and 'end4' can proceed.
-            upstream-export) exec "$REPO_ROOT/setup" upstream export ;;
             dotfiles)        exec "$REPO_ROOT/setup" dotfiles       ;;
         esac
     done
@@ -287,12 +251,6 @@ case "${1:-}" in
     dotfiles|dots)
         shift
         bash "$REPO_ROOT/cmd/lib/symlink.sh" "$@"
-        ;;
-
-    upstream)
-        shift
-        prevent_root
-        bash "$REPO_ROOT/cmd/lib/upstream.sh" "$@"
         ;;
 
     update)
