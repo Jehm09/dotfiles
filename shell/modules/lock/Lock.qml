@@ -23,6 +23,8 @@ Scope {
     signal refocus()
 
     function lock() {
+        // Bloquear de nuevo mientras se iba: se cancela la salida
+        if (leaving) { leaveTimer.stop(); leaving = false; }
         if (locked) return;
         reset();
         locked = true;
@@ -36,12 +38,24 @@ Scope {
         pam.start();
     }
     function unlocked() {
-        if (preview) { GlobalState.lockPreview = false; reset(); return; }
-        if (Config.options.lock.unlockKeyring && text.length > 0)
+        if (leaving) return;
+        if (!preview && Config.options.lock.unlockKeyring && text.length > 0)
             keyring.exec({ environment: ({ "UNLOCK_PASSWORD": text }), command: [Paths.scripts + "/keyring/unlock.sh"] });
         stopFinger();
-        locked = false;
-        reset();
+        leaving = true;
+        leaveTimer.restart();
+    }
+    // Salida animada: LockSurface deshace la entrada (desenfoque, reloj a su lugar) y recién ahí se desbloquea
+    property bool leaving: false
+    Timer {
+        id: leaveTimer
+        interval: Theme.reduceMotion ? 0 : 450
+        onTriggered: {
+            if (root.preview) GlobalState.lockPreview = false;
+            else root.locked = false;
+            root.leaving = false;
+            root.reset();
+        }
     }
 
     // Borra lo escrito si se deja a medias
@@ -130,6 +144,7 @@ Scope {
         function focus(): void { root.refocus(); }
     }
     GlobalShortcut { name: "lock"; description: "Lock the screen"; onPressed: root.lock() }
+    Connections { target: GlobalState; function onLockRequested() { root.lock(); } }
     // Al volver de suspender (hypridle): devolver el foco al campo de contraseña
     GlobalShortcut { name: "lockFocus"; description: "Refocus the lock screen"; onPressed: root.refocus() }
 }

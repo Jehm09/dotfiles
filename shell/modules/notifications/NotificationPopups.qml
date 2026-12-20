@@ -25,19 +25,25 @@ Scope {
                 top: (GlobalState.barVisible ? Theme.s(Config.options.bar.height) : 0) + Theme.s(8)
                 right: Theme.s(8)
             }
-            implicitWidth: Theme.s(400)
+            // Más ancha que las tarjetas: al arrastrar una a la izquierda se desvanece en vez de cortarse en el borde
+            // de la ventana (la máscara deja los clics solo en las tarjetas)
+            implicitWidth: Theme.s(400) * 2
             implicitHeight: Math.max(1, column.implicitHeight)
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "shell:notifications"
             color: "transparent"
-            mask: Region { item: column }
+            // Rectángulo explícito: con `item: column` la máscara no sigue a la columna cuando se corre a la derecha
+            Component.onCompleted: GlobalState.grabWindows = [...GlobalState.grabWindows, root]
+            Component.onDestruction: GlobalState.grabWindows = [...GlobalState.grabWindows].filter(w => w !== root)
+            mask: Region { x: column.x; y: column.y; width: column.width; height: column.height }
 
             HoverHandler { onHoveredChanged: Notifs.paused = hovered }
 
             Column {
                 id: column
-                width: parent.width
+                anchors.right: parent.right
+                width: Theme.s(400)
 
                 Repeater {
                     // ScriptModel conserva los popups que ya estaban al llegar uno nuevo (no se recrean ni reanima)
@@ -96,7 +102,10 @@ Scope {
 
                         NotificationItem {
                             id: item
-                            opacity: 1 - Math.min(1, Math.abs(slot.swipe) / slot.width) * 0.7
+                            // Se desvanece y se achica mientras se arrastra: a media tarjeta ya casi no se ve
+                            readonly property real away: Math.min(1, Math.abs(slot.swipe) / (slot.width * 0.55))
+                            opacity: 1 - away
+                            scale: 1 - away * 0.06
                             width: parent.width
                             popup: true
                             notification: slot.modelData

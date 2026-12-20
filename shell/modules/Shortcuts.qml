@@ -85,8 +85,9 @@ Scope {
         name: "workspaceNumber"
         description: "Show workspace numbers while Super is held"
         onPressed: numberDelay.restart()
-        onReleased: { numberDelay.stop(); if (GlobalState.superHeld) GlobalState.superPeekEnd = Date.now(); GlobalState.superHeld = false; }
+        onReleased: { numberDelay.stop(); GlobalState.superHeld = false; }
     }
+    // 300 ms = peekTimer de hypr/config/keybinds.lua (ese soltar no abre el launcher): cambiar los dos juntos
     Timer { id: numberDelay; interval: 300; onTriggered: GlobalState.superHeld = true }
 
     // Al arrancar este shell pasa a ser el tray: Discord y otras apps de Electron no se vuelven a

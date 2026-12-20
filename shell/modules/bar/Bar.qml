@@ -43,8 +43,8 @@ Variants {
         Item { id: edge; width: parent.width; height: Theme.s(3) }
         HoverHandler { id: hover; onHoveredChanged: if (!hovered) hideLater.restart() }
         Timer { id: hideLater; interval: 500 }
-        Component.onCompleted: GlobalState.barWindows = [...GlobalState.barWindows, bar]
-        Component.onDestruction: GlobalState.barWindows = [...GlobalState.barWindows].filter(w => w !== bar)
+        Component.onCompleted: GlobalState.grabWindows = [...GlobalState.grabWindows, bar]
+        Component.onDestruction: GlobalState.grabWindows = [...GlobalState.grabWindows].filter(w => w !== bar)
 
         readonly property color fill: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Theme.panelOpacity - (style === "floating" ? 0.04 : 0))
 

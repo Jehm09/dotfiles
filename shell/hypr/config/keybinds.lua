@@ -11,14 +11,23 @@ local qsIsAlive = qsIpcCall .. " shell alive"
 -- IPC instead of hl.dsp.global: a release bind never reaches GlobalShortcut.onPressed.
 -- Mouse buttons and the wheel don't count as "another key" for Hyprland, so any
 -- Super+mouse bind flags superUsed (non_consuming: the real bind still runs).
+-- Mantener Super 300 ms muestra los números de los workspaces (modules/Shortcuts.qml, mismo tiempo): ese soltar
+-- tampoco abre el launcher. Se decide acá y no en el shell: el aviso de soltar y el IPC no llegan en orden fijo.
 local searchToggle = qsIpcCall .. " search toggle || pkill fuzzel || fuzzel"
 local superUsed = false
+local peekTimer = nil
 local function searchOnRelease()
+    if peekTimer then peekTimer:set_enabled(false) end
     if not superUsed then hl.dispatch(hl.dsp.exec_cmd(searchToggle)) end
     superUsed = false
 end
+local function superPressed()
+    superUsed = false
+    if peekTimer then peekTimer:set_enabled(false) end
+    peekTimer = hl.timer(function() superUsed = true end, { timeout = 300, type = "oneshot" })
+end
 for _, superKey in ipairs({ "SUPER_L", "SUPER_R" }) do
-    hl.bind("SUPER + " .. superKey, function() superUsed = false end, { non_consuming = true })
+    hl.bind("SUPER + " .. superKey, superPressed, { non_consuming = true })
     hl.bind("SUPER + " .. superKey, searchOnRelease, { release = true, description = "Shell: Toggle search" })
 end
 for _, mods in ipairs({ "SUPER", "SUPER + SHIFT", "CTRL + SUPER", "SUPER + ALT", "SUPER + SHIFT + ALT" }) do
@@ -374,7 +383,10 @@ hl.bind("SUPER + ALT + Equal",
     hl.dsp.exec_cmd("notify-send 'Urgent notification' 'Ah hell no' -u critical -a 'Hyprland keybind'")) -- # [hidden]
 
 --##! Session
-hl.bind("SUPER + L", hl.dsp.exec_cmd("loginctl lock-session && sleep 0.3 && hyprctl dispatch 'hl.dsp.dpms(false)'"), { description = "Session: Lock" })
+-- Bloquea directo en el shell (loginctl pasa por hypridle, que está pausado en pantalla completa o con Keep awake;
+-- sin shell, hyprlock) y apaga las pantallas sin suspender
+hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.global(\"quickshell:lock\")'; pidof qs quickshell >/dev/null || hyprlock & sleep 0.5; hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'"),
+    { description = "Session: Lock" })
 hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd("bash -c 'sleep 1; systemctl suspend || loginctl suspend'"), -- sleep 1: sin él el key-release aborta el S3
     { locked = true, description = "Session: Sleep" }) -- Sleep
 -- hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("systemctl suspend || loginctl suspend"), {locked = true} ) -- # [hidden] Suspend when laptop lid is closed, uncomment if for whatever reason it's not the default behavior

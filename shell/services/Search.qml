@@ -298,8 +298,8 @@ Singleton {
     // ---------- atajos ----------
     IpcHandler {
         target: "search"
-        // La llama el atajo de soltar Super: si se mantuvo para ver los números, no abre el launcher
-        function toggle(): void { if (Date.now() - GlobalState.superPeekEnd > 1000) root.toggle(""); }
+        // La llama el atajo de soltar Super (si se mantuvo para ver los números, keybinds.lua ni la llama)
+        function toggle(): void { root.toggle(""); }
         function open(): void { root.show(""); }
         function close(): void { root.open = false; }
         // Abre con un texto ya escrito (p. ej. ";" portapapeles, ":" emoji)

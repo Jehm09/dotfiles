@@ -11,11 +11,10 @@ Singleton {
     property bool sidebarOpen: false
     property bool doNotDisturb: false
     property bool barVisible: true
-    // Ventanas de la barra: el sidebar las deja fuera de su focus grab para que la rueda (volumen) siga andando
-    property list<QtObject> barWindows: []
+    // Ventanas que se pueden usar con el sidebar abierto sin que se cierre (entran en su focus grab): la barra,
+    // para que la rueda (volumen) siga andando, y los popups de notificaciones, para cerrarlos o usar sus botones
+    property list<QtObject> grabWindows: []
     property bool superHeld: false          // números en las burbujas mientras se mantiene Super
-    // Cuándo se soltó Super después de mostrar los números: ese soltar no abre el launcher
-    property real superPeekEnd: 0
     // Settings → Bar resalta en la barra la zona de clic/rueda del lado derecho mientras se ajusta
     property bool previewSidebarArea: false
     // Al cerrar Settings: se apaga la vista previa de la zona del sidebar y vuelve al inicio (abrirla de nuevo con
@@ -29,6 +28,9 @@ Singleton {
     property bool lockPreview: false        // pantalla de bloqueo de muestra, sin bloquear
     property string settingsPage: ""
     signal settingsRaise()
+    // Bloquear ya (modules/lock/Lock.qml), sin pasar por loginctl → hypridle: si hypridle está pausado
+    // (pantalla completa, Keep awake) esa vuelta no llega y el botón Lock no hacía nada
+    signal lockRequested()
     function openSettings(page) { settingsPage = page ?? ""; settingsOpen = true; settingsRaise(); }
     // Ventana emergente abierta dentro de Settings (Esc la cierra a ella primero)
     property var settingsModal: null

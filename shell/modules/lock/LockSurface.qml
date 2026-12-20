@@ -17,10 +17,19 @@ Item {
     property var screen
     readonly property bool isMain: screen?.name === Screens.mainName
 
-    // Entrada: el fondo se acerca y desenfoca, el reloj va al centro y el resto sube con un fundido
+    // Entrada: el fondo se acerca y desenfoca, el reloj va al centro y el resto sube con un fundido.
+    // Al desbloquear (lock.leaving) lo mismo al revés y más rápido; el greeter no tiene `leaving`
     property real appear: 0
+    readonly property bool leaving: root.lock.leaving ?? false
     Component.onCompleted: appear = 1
-    Behavior on appear { NumberAnimation { duration: 700; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel } }
+    onLeavingChanged: appear = leaving ? 0 : 1
+    Behavior on appear {
+        NumberAnimation {
+            duration: root.leaving ? 420 : 700
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: root.leaving ? Theme.curveAccel : Theme.curveDecel
+        }
+    }
 
     Connections {
         target: root.lock
@@ -119,12 +128,16 @@ Item {
             border.color: root.lock.failed ? Theme.error : input.activeFocus ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.6) : Theme.line
             Behavior on border.color { ColorAnim {} }
 
-            Rectangle {
+            Avatar {
                 id: avatar
                 x: Theme.s(8); anchors.verticalCenter: parent.verticalCenter
-                width: Theme.s(34); height: width; radius: Theme.radiusControl
-                gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.primaryContainer, 1.3) } GradientStop { position: 1; color: Theme.primaryContainer } }
-                Label { anchors.centerIn: parent; text: (root.lock.user || "?")[0].toUpperCase(); color: Theme.onPrimaryContainer; font.weight: Font.DemiBold; font.pixelSize: Theme.s(15) }
+                width: Theme.s(34); height: width
+                lockScreen: true
+                Rectangle {
+                    anchors.fill: parent; radius: Theme.radiusControl
+                    gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.primaryContainer, 1.3) } GradientStop { position: 1; color: Theme.primaryContainer } }
+                    Label { anchors.centerIn: parent; text: (root.lock.user || "?")[0].toUpperCase(); color: Theme.textOnPrimaryContainer; font.weight: Font.DemiBold; font.pixelSize: Theme.s(15) }
+                }
             }
 
             TextInput {
@@ -199,9 +212,9 @@ Item {
                     Icon {
                         visible: !root.lock.busy
                         text: "arrow_forward"
-                        color: root.lock.text.length > 0 ? Theme.onPrimary : Theme.textDim
+                        color: root.lock.text.length > 0 ? Theme.textOnPrimary : Theme.textDim
                     }
-                    Spinner { visible: root.lock.busy; color: Theme.onPrimary }
+                    Spinner { visible: root.lock.busy; color: Theme.textOnPrimary }
                 }
             }
         }

@@ -39,7 +39,7 @@ Scope {
             Timer { id: resetTimer; interval: 400; onTriggered: { win.page = ""; notifCenter.resetTabs(); calendar.reset(); } }
 
             HyprlandFocusGrab {
-                windows: [win, ...GlobalState.barWindows]
+                windows: [win, ...GlobalState.grabWindows]
                 active: GlobalState.sidebarOpen
                 onCleared: GlobalState.sidebarOpen = false
             }
@@ -78,12 +78,15 @@ Scope {
                         // cabecera
                         Item {
                             width: parent.width; height: Theme.s(34)
-                            Rectangle {
+                            Avatar {
                                 id: avatar
-                                width: Theme.s(28); height: width; radius: Theme.s(7)
+                                width: Theme.s(28); height: width
                                 anchors.verticalCenter: parent.verticalCenter
-                                gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.primaryContainer, 1.3) } GradientStop { position: 1; color: Theme.primaryContainer } }
-                                Label { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?")[0].toUpperCase(); color: Theme.onPrimaryContainer; font.weight: Font.DemiBold }
+                                Rectangle {
+                                    anchors.fill: parent; radius: Theme.s(7)
+                                    gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.primaryContainer, 1.3) } GradientStop { position: 1; color: Theme.primaryContainer } }
+                                    Label { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?")[0].toUpperCase(); color: Theme.textOnPrimaryContainer; font.weight: Font.DemiBold }
+                                }
                             }
                             Label { anchors { left: avatar.right; leftMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                                 text: Uptime.text; color: Theme.textDim; font.pixelSize: Theme.s(12) }
