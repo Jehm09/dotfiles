@@ -315,6 +315,8 @@ Page {
         icon: "tune"; title: "Module options"
         SettingRow { divider: false; icon: "more_horiz"; label: "Workspaces shown"; description: "App icons inside each bubble"
             Segmented { options: [{ value: 3, label: "3" }, { value: 5, label: "5" }, { value: 10, label: "10" }]; value: page.bar.workspacesShown; onPicked: v => page.bar.workspacesShown = v } }
+        SettingRow { icon: "sports_esports"; label: "Chomper when switching"; description: "Runs from the old workspace to the new one, then the bubble lights up"
+            Switch { checked: page.bar.workspaceChomper; onToggled: page.bar.workspaceChomper = !page.bar.workspaceChomper } }
         SettingRow { icon: "palette"; label: "Workspace icons"; description: "Main app of each workspace"
             Segmented { options: [{ value: "color", label: "Color" }, { value: "mono", label: "Monochrome" }]; value: page.bar.workspaceIcons; onPicked: v => page.bar.workspaceIcons = v } }
         SettingRow { icon: "keyboard_command_key"; label: "While holding Super"; description: "Workspace numbers appear; the app icon can stay in a corner"

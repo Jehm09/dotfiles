@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import qs.common
@@ -8,6 +9,7 @@ import qs.services
 // Burbujas de workspaces con el ícono (monocromo) de cada app abierta en ellas.
 // Todo el alto de la barra es clicable y al pasar el mouse un resaltado se estira del activo al que
 // quedaría. Con un workspace especial abierto aparece un chip con su nombre al lado (clic: esconderlo).
+// Al cambiar de workspace, un come-puntos corre del anterior al nuevo y ahí vuelve el indicador (mockup 18, D).
 Item {
     id: root
     property var screen
@@ -31,6 +33,24 @@ Item {
             const cut = event.data.lastIndexOf(",");
             if (event.data.slice(cut + 1) === root.screen?.name) root.special = event.data.slice(0, cut).replace(/^special:/, "");
         }
+    }
+
+    // Come-puntos: sale del centro de la burbuja anterior hacia la nueva; mientras corre, el indicador se esconde
+    property int lastIndex: activeId - base - 1
+    readonly property bool travelling: chompRun.running
+    function centerOf(i) { const s = spanOf(i); return (s[0] + s[1]) / 2; }
+    onActiveIdChanged: {
+        const to = activeId - base - 1;
+        const from = chompRun.running ? chomper.cx : centerOf(lastIndex);
+        lastIndex = to;
+        if (!Config.options.bar.workspaceChomper || Theme.reduceMotion || to < 0) return;
+        const dest = centerOf(to);
+        if (Math.abs(dest - from) < 1) return;
+        chomper.dir = dest > from ? 1 : -1;
+        chompRun.from = from;
+        chompRun.to = dest;
+        chompRun.duration = Math.min(650, 220 + Math.abs(dest - from) / Theme.s(22) * 90);
+        chompRun.restart();
     }
 
     function bubbleAt(x) {
@@ -68,8 +88,10 @@ Item {
                 height: Theme.s(22)
                 radius: height / 2
                 color: Theme.primary
+                opacity: root.travelling ? 0 : 1
                 Behavior on x { Anim { duration: 320 } }
                 Behavior on width { Anim { duration: 320 } }
+                Behavior on opacity { NumberAnimation { duration: 140 } }
             }
 
             // Vista previa: del activo al que está bajo el mouse. El borde que va adelante llega antes y el
@@ -105,7 +127,10 @@ Item {
                         id: bubble
                         required property int index
                         readonly property int wsId: root.base + index + 1
-                        readonly property bool isActive: wsId === root.activeId
+                        // Activo y ya con el indicador (no mientras corre el come-puntos)
+                        readonly property bool isActive: wsId === root.activeId && !root.travelling
+                        // El come-puntos le pasa por encima: el ícono se apaga un momento
+                        readonly property bool covered: root.travelling && Math.abs(row.x + x + width / 2 - chomper.cx) < Theme.s(11)
                         readonly property var main: FocusHistory.order, FocusHistory.mainOn(wsId)
                         readonly property var apps: main ? [main] : []
                         implicitWidth: Math.max(Theme.s(22), icons.implicitWidth + Theme.s(8))
@@ -134,10 +159,10 @@ Item {
                                     size: Theme.s(mono ? 14 : 16)
                                     monochrome: mono
                                     // En color: los workspaces de fondo un poco apagados
-                                    opacity: mono || bubble.isActive ? 1 : 0.7
+                                    opacity: (mono || bubble.isActive ? 1 : 0.7) * (bubble.covered ? 0.25 : 1)
                                     source: AppIcons.forApp(AppIcons.appIdOf(modelData))
                                     fallback: "select_window"
-                                    tint: bubble.isActive ? Theme.onPrimary : Theme.textDim
+                                    tint: bubble.isActive ? Theme.textOnPrimary : Theme.textDim
                                 }
                             }
                         }
@@ -149,7 +174,7 @@ Item {
                             text: bubble.wsId
                             opacity: GlobalState.superHeld ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 120 } }
-                            color: bubble.isActive ? Theme.onPrimary : Theme.textDim
+                            color: bubble.isActive ? Theme.textOnPrimary : Theme.textDim
                             font.pixelSize: Theme.s(12)
                             font.weight: Font.DemiBold
                         }
@@ -157,10 +182,46 @@ Item {
                             visible: bubble.apps.length === 0 && !GlobalState.superHeld
                             anchors.centerIn: parent
                             width: Theme.s(4); height: Theme.s(4); radius: Theme.s(2)
-                            color: bubble.isActive ? Theme.onPrimary : Theme.outline
+                            color: bubble.isActive ? Theme.textOnPrimary : Theme.outline
                         }
                     }
                 }
+            }
+
+            Item {
+                id: chomper
+                property real cx: 0
+                property real mouth: 40          // apertura de la boca en grados
+                property int dir: 1              // 1 = mira a la derecha
+                width: Theme.s(16); height: width
+                x: cx - width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.travelling
+                transform: Scale { origin.x: chomper.width / 2; xScale: chomper.dir }
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    ShapePath {
+                        id: body
+                        readonly property real r: chomper.width / 2
+                        readonly property real a: chomper.mouth / 2 * Math.PI / 180
+                        strokeColor: "transparent"
+                        fillColor: Theme.primary
+                        startX: body.r; startY: body.r
+                        PathLine { x: body.r + body.r * Math.cos(body.a); y: body.r - body.r * Math.sin(body.a) }
+                        PathArc { x: body.r + body.r * Math.cos(body.a); y: body.r + body.r * Math.sin(body.a); radiusX: body.r; radiusY: body.r; useLargeArc: true; direction: PathArc.Counterclockwise }
+                        PathLine { x: body.r; y: body.r }
+                    }
+                }
+            }
+            NumberAnimation { id: chompRun; target: chomper; property: "cx"; easing.type: Easing.OutCubic }
+            // La boca se abre y se cierra mientras corre
+            SequentialAnimation {
+                running: root.travelling
+                loops: Animation.Infinite
+                onStopped: chomper.mouth = 40
+                NumberAnimation { target: chomper; property: "mouth"; from: 70; to: 6; duration: 100 }
+                NumberAnimation { target: chomper; property: "mouth"; from: 6; to: 70; duration: 100 }
             }
         }
 
@@ -209,11 +270,11 @@ Item {
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             text: ({ minimized: "visibility_off", hidden: "visibility_off" })[specialChip.name] ?? "layers"
-            fill: true; size: Theme.s(15); color: Theme.onPrimaryContainer
+            fill: true; size: Theme.s(15); color: Theme.textOnPrimaryContainer
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            text: specialChip.name; color: Theme.onPrimaryContainer
+            text: specialChip.name; color: Theme.textOnPrimaryContainer
             font.pixelSize: Theme.s(12); font.weight: Font.Medium
         }
         onClicked: Hyprland.dispatch(`hl.dsp.workspace.toggle_special("${specialChip.name}")`)
