@@ -18,9 +18,6 @@ Modal {
     property real srcW: 0
     property real srcH: 0
     property real duration: 0           // 0 = imagen fija
-    property real zoom: 1
-    property real cxN: 0.5              // centro del círculo, en fracción del original
-    property real cyN: 0.5
     property real start: 0              // parte del GIF que se usa, en segundos
     property real len: 0
     readonly property bool trimmed: duration > 0 && len < duration - 0.25
@@ -29,14 +26,11 @@ Modal {
     subtitle: path ? `${path.split("/").pop()}${srcW ? ` · ${srcW} × ${srcH}` : ""}${duration ? " · " + fmt(duration) : ""}` : ""
     cardWidth: Theme.s(880)
 
-    // Lado del cuadrado (px del original) y centro, sin salirse de la imagen
-    readonly property real side: Math.min(srcW, srcH) / zoom
-    readonly property real cx: Math.max(side / 2, Math.min(srcW - side / 2, cxN * srcW))
-    readonly property real cy: Math.max(side / 2, Math.min(srcH - side / 2, cyN * srcH))
-    readonly property var crop: srcW ? { x: Math.round(cx - side / 2), y: Math.round(cy - side / 2), size: Math.round(side), w: srcW, h: srcH } : ({})
+    property alias zoom: stage.zoom
+    property alias crop: stage.crop
 
     function openFor(p, crop, clip) {
-        path = p; srcW = 0; srcH = 0; duration = 0; start = 0; len = 0; zoom = 1; cxN = 0.5; cyN = 0.5;
+        path = p; srcW = 0; srcH = 0; duration = 0; start = 0; len = 0; stage.reset();
         pending = crop ?? null; pendingClip = clip ?? null; clipFile = "";
         probe.running = true;
         open = true;
@@ -65,11 +59,7 @@ Modal {
                     const k = root.pendingClip;
                     root.len = k?.len > 0 && k.len <= root.duration ? k.len : root.duration;
                     root.start = k?.start > 0 ? Math.min(k.start, root.duration - root.len) : 0;
-                    const c = root.pending;
-                    if (c && c.size > 0 && c.w === root.srcW && c.h === root.srcH) {
-                        root.zoom = Math.min(root.srcW, root.srcH) / c.size;
-                        root.cxN = (c.x + c.size / 2) / root.srcW; root.cyN = (c.y + c.size / 2) / root.srcH;
-                    }
+                    stage.restore(root.pending);
                 } catch (e) {}
             }
         }
@@ -93,50 +83,11 @@ Modal {
     Item {
         width: parent.width; height: Math.max(Theme.s(360), sidePanel.implicitHeight)
         // ---------- imagen con el círculo ----------
-        Rectangle {
+        CropStage {
             id: stage
             anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: sidePanel.left; rightMargin: Theme.s(20) }
-            radius: Theme.radiusControl; color: Qt.darker(Theme.layer1, 1.4); clip: true
-            readonly property real k: root.srcW ? Math.min(width / root.srcW, height / root.srcH) : 1
-            Item {
-                id: img
-                anchors.centerIn: parent
-                width: root.srcW * stage.k; height: root.srcH * stage.k
-                AnimatedImage { anchors.fill: parent; source: root.open && root.path ? "file://" + root.path : ""; playing: false; cache: false; asynchronous: true }
-                // Afuera del círculo, oscurecido: un borde enorme alrededor
-                Rectangle {
-                    readonly property real d: root.side * stage.k
-                    readonly property real b: Theme.s(1400)
-                    visible: root.srcW > 0
-                    x: root.cx * stage.k - d / 2 - b; y: root.cy * stage.k - d / 2 - b
-                    width: d + 2 * b; height: width; radius: width / 2
-                    color: "transparent"; border.width: b; border.color: Qt.rgba(0.04, 0.04, 0.05, 0.62)
-                }
-                Rectangle {
-                    id: ring
-                    readonly property real d: root.side * stage.k
-                    visible: root.srcW > 0
-                    x: root.cx * stage.k - d / 2; y: root.cy * stage.k - d / 2
-                    width: d; height: d; radius: d / 2
-                    color: "transparent"; border.width: Theme.s(2); border.color: Theme.primary
-                    MouseArea {
-                        property point last
-                        anchors.fill: parent; preventStealing: true
-                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                        onPressed: m => last = mapToItem(img, m.x, m.y)
-                        onPositionChanged: m => {
-                            const p = mapToItem(img, m.x, m.y);
-                            root.cxN = Math.max(0, Math.min(1, (root.cx + (p.x - last.x) / stage.k) / root.srcW));
-                            root.cyN = Math.max(0, Math.min(1, (root.cy + (p.y - last.y) / stage.k) / root.srcH));
-                            last = p;
-                        }
-                    }
-                    Label { anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: Theme.s(4) } text: "drag"; color: Theme.textDim; font.pixelSize: Theme.s(10.5) }
-                }
-            }
-            // La rueda también cambia el zoom
-            WheelHandler { onWheel: ev => root.zoom = Math.max(1, Math.min(3, root.zoom + (ev.angleDelta.y > 0 ? 0.1 : -0.1))) }
-            Spinner { anchors.centerIn: parent; visible: probe.running; size: Theme.s(28) }
+            path: root.open ? root.path : ""
+            srcW: root.srcW; srcH: root.srcH; busy: probe.running
         }
 
         // ---------- cómo queda ----------
@@ -161,7 +112,7 @@ Modal {
             Column {
                 width: parent.width; spacing: Theme.s(4)
                 Label { text: "Zoom"; color: Theme.textDim; font.pixelSize: Theme.s(12) }
-                ValueSlider { value: root.zoom * 100; from: 100; to: 300; stepSize: 1; suffix: "%"; onMoved: v => root.zoom = v / 100 }
+                ValueSlider { value: root.zoom * 100; from: 100; to: 300; stepSize: 1; suffix: "%"; onMoved: v => stage.zoom = v / 100 }
             }
             Rectangle {
                 visible: root.duration > 0

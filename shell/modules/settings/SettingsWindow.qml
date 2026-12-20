@@ -134,12 +134,28 @@ Scope {
                         id: ident
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                         height: Theme.s(62)
-                        Rectangle {
+                        Avatar {
                             id: avatar
                             x: Theme.s(16); anchors.verticalCenter: parent.verticalCenter
-                            width: Theme.s(34); height: width; radius: Theme.s(9)
-                            color: Theme.primaryContainer
-                            Label { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?")[0].toUpperCase(); color: Theme.onPrimaryContainer; font.weight: Font.DemiBold }
+                            width: Theme.s(34); height: width
+                            Rectangle {
+                                anchors.fill: parent; radius: Theme.s(9)
+                                color: Theme.primaryContainer
+                                Label { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?")[0].toUpperCase(); color: Theme.textOnPrimaryContainer; font.weight: Font.DemiBold }
+                            }
+                        }
+                        // Lápiz al pasar el mouse; clic = cambiarla (mockup 19). Afuera de Avatar: lo de adentro se oculta con foto
+                        Rectangle {
+                            x: avatar.x + avatar.width - width / 2 - Theme.s(2); y: avatar.y + avatar.height - height / 2 - Theme.s(2)
+                            width: Theme.s(18); height: width; radius: width / 2
+                            visible: avatarHover.hovered
+                            color: Theme.layer4; border.width: 1; border.color: Theme.line
+                            Icon { anchors.centerIn: parent; text: "edit"; size: Theme.s(12); color: Theme.textHi }
+                        }
+                        Item {
+                            x: avatar.x; y: avatar.y; width: avatar.width; height: avatar.height
+                            HoverHandler { id: avatarHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: { win.page = "lock"; reveal.label = "Your picture"; reveal.section = ""; reveal.restart(); } }
                         }
                         Column {
                             anchors { left: avatar.right; leftMargin: Theme.s(10); verticalCenter: parent.verticalCenter }

@@ -18,6 +18,7 @@ Solo está lo que algo usa; si un script deja de llamarse desde ningún lado, se
 | `media/` | `recognize-music.sh` (qué canción suena); `cava.conf` (espectro del reproductor, salida raw 0–100) | sidebar → Recognize; `services/Cava.qml` |
 | `search/` | `fuzzel-emoji.sh` (lista de emojis; también la usa la búsqueda `:`) | `services/Search`, atajo de emoji |
 | `session/` | `start_geoclue_agent.sh` (ubicación para clima/luz nocturna) | `hypr/config/autostart.lua` |
+| `user/` | `picture.sh`: tu foto recortada a 512 × 512 (GIF sigue animado) y `~/.face` | Settings → Lock & login |
 | `videos/` | `record.sh` (grabar pantalla o región) | `services/RegionTools`, Ctrl+Alt+R |
 
 Lo que corre muchas veces o todo el tiempo va en Rust, en `../tools/shellctl` (un solo binario que habla

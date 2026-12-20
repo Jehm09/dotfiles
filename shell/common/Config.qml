@@ -65,6 +65,8 @@ Singleton {
                 property string workspaceIcons: "color"
                 // Al mantener Super: "corner" = el ícono baja a la esquina y se ve el número; "hide" = solo el número
                 property string superIcons: "corner"
+                // Al cambiar de workspace un come-puntos corre del anterior al nuevo (mockup 18, opción D)
+                property bool workspaceChomper: true
                 // "arch" | "spark" | "dot" | "grid" | ruta a una imagen
                 property string startIcon: "arch"
                 // Clic izquierdo / derecho del botón de inicio: "menu" | "launcher" | "overview" | "sidebar" | "none"
@@ -141,6 +143,15 @@ Singleton {
                     // Copia de lo que quedó en la pantalla (lighting.py le da un nombre nuevo en cada subida)
                     property string shown: ""
                 }
+            }
+
+            // Tu foto (Settings → Lock & login): picture = copia redonda 512 × 512 que usa el shell (png o gif);
+            // source y crop = original y encuadre, para volver a ajustarla. gif: always | lock (solo se mueve al bloquear)
+            property JsonObject user: JsonObject {
+                property string picture: ""
+                property string source: ""
+                property var crop: ({})
+                property string gif: "always"
             }
 
             property JsonObject lock: JsonObject {

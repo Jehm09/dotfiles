@@ -73,8 +73,22 @@ jq --argjson map "$map_json" --arg user "$user" '
     | .lock.login.user = $user' "$CONFIG" \
     | write_if_changed "$SHARED/config/settings/quickshell/config.json"
 
-# Config propia del shell (tamaño, reloj, bloqueo): greeter.qml usa la misma LockSurface
-copy_if_changed "${XDG_CONFIG_HOME:-$HOME/.config}/settings/shell/config.json" "$SHARED/config/settings/shell/config.json"
+# Config propia del shell (tamaño, reloj, bloqueo): greeter.qml usa la misma LockSurface.
+# Tu foto va aparte (el greeter no lee $HOME); su nombre ya cambia en cada guardado, así que se copia tal cual.
+SHELL_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/settings/shell/config.json"
+if [[ -f "$SHELL_CONFIG" ]]; then
+    picture=$(jq -r '.user.picture // ""' "$SHELL_CONFIG")
+    shared_picture=""
+    if [[ -n "$picture" && -f "$picture" ]]; then
+        shared_picture="$SHARED/avatar/${picture##*/}"
+        copy_if_changed "$picture" "$shared_picture"
+    fi
+    for file in "$SHARED"/avatar/*; do
+        [[ -e "$file" && "$file" != "$shared_picture" ]] && rm -f "$file"
+    done
+    jq --arg picture "$shared_picture" 'if .user then .user.picture = $picture else . end' "$SHELL_CONFIG" \
+        | write_if_changed "$SHARED/config/settings/shell/config.json"
+fi
 copy_if_changed "$GENERATED/colors.json" "$SHARED/state/quickshell/user/generated/colors.json"
 copy_if_changed "$GENERATED/wallpaper/category.txt" "$SHARED/state/quickshell/user/generated/wallpaper/category.txt"
 

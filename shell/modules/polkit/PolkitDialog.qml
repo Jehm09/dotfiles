@@ -105,7 +105,7 @@ Scope {
                             id: badge
                             width: Theme.s(40); height: width; radius: Theme.radiusCard
                             color: Theme.primaryContainer
-                            Icon { anchors.centerIn: parent; text: "shield_lock"; fill: true; size: Theme.s(22); color: Theme.onPrimaryContainer }
+                            Icon { anchors.centerIn: parent; text: "shield_lock"; fill: true; size: Theme.s(22); color: Theme.textOnPrimaryContainer }
                         }
                         Column {
                             id: headText
@@ -127,10 +127,13 @@ Scope {
                         spacing: Theme.s(6)
                         Row {
                             spacing: Theme.s(8)
-                            Rectangle {
-                                width: Theme.s(20); height: width; radius: Theme.s(6)
-                                color: Theme.layer3
-                                Label { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?")[0].toUpperCase(); color: Theme.text; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold }
+                            Avatar {
+                                width: Theme.s(20); height: width
+                                Rectangle {
+                                    anchors.fill: parent; radius: Theme.s(6)
+                                    color: Theme.layer3
+                                    Label { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?")[0].toUpperCase(); color: Theme.text; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold }
+                                }
                             }
                             Label { anchors.verticalCenter: parent.verticalCenter; text: Quickshell.env("USER") || ""; color: Theme.text; font.pixelSize: Theme.s(12.5); font.weight: Font.Medium }
                         }
@@ -150,7 +153,7 @@ Scope {
                                 enabled: !root.waiting
                                 color: Theme.textHi
                                 selectionColor: Theme.primaryContainer
-                                selectedTextColor: Theme.onPrimaryContainer
+                                selectedTextColor: Theme.textOnPrimaryContainer
                                 font.family: Theme.font
                                 font.pixelSize: Theme.s(14)
                                 font.letterSpacing: echoMode === TextInput.Password ? Theme.s(1.5) : 0
