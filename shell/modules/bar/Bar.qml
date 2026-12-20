@@ -27,6 +27,8 @@ Variants {
         readonly property int cornerR: style === "hug" ? Theme.s(cfg.cornerRadius) : 0
 
         implicitHeight: barH + gap + cornerR
+        // Dónde termina la barra: los tooltips (ToolTipLabel) cuelgan debajo de esto
+        readonly property int tooltipBelow: gap + barH
         // Auto-ocultar (Settings → Bar): no reserva lugar y se esconde arriba; aparece al llevar el mouse
         // al borde, con el sidebar abierto o mientras se mantiene Super
         readonly property bool autoHide: cfg.autoHide

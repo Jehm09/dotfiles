@@ -58,6 +58,9 @@ Row {
             implicitHeight: Theme.s(24)
             anchors.verticalCenter: parent.verticalCenter
             radius: Theme.radiusSmall
+            // Nombre de la app al pasar el mouse: el de su .desktop; si no tiene, el que da el ícono
+            tooltip: (DesktopEntries.heuristicLookup(item.modelData.id) ?? DesktopEntries.heuristicLookup(item.modelData.title))?.name
+                || item.modelData.tooltipTitle || item.modelData.title || item.modelData.id
             AppIcon { size: Theme.s(17); source: item.modelData.icon; fallback: "apps" }
             onClicked: m => {
                 if (m.button === Qt.RightButton) menu.open();
@@ -82,6 +85,7 @@ Row {
             anchors.verticalCenter: parent.verticalCenter
             radius: Theme.radiusSmall
             baseColor: Theme.layer2
+            tooltip: AppIcons.nameFor(AppIcons.appIdOf(modelData)) || modelData.title
             AppIcon { size: Theme.s(15); source: AppIcons.forApp(AppIcons.appIdOf(modelData)); fallback: "select_window" }
             onClicked: Minimized.restore(modelData)
         }
