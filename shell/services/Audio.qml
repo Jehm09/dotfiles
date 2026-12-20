@@ -16,7 +16,14 @@ Singleton {
     // Streams de reproducción de apps (no dispositivos)
     // Apps que suenan. Ojo: en Quickshell un stream de reproducción tiene isSink = true (va hacia un sink);
     // los de grabación (y el medidor del mic del propio shell) tienen false. Los effect_* son nuestros filtros.
-    readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && n.audio && n.isSink && !(n.name ?? "").startsWith("effect_"))
+    // Los sonidos del shell (pw-play, rol Notification) duran un instante: en el mixer aparecían y desaparecían
+    // con cada tick; van como una fila fija "System sounds" en Settings → Sound
+    readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && n.audio && n.isSink && !(n.name ?? "").startsWith("effect_") && !isSystemSound(n))
+    function isSystemSound(n) {
+        const p = n.properties ?? {};
+        return p["application.name"] === "System sounds" || p["application.name"] === "pw-play" || p["media.role"] === "Notification"
+            || ["shell-system-sound", "pw-play"].includes(n.name ?? "");
+    }
 
     readonly property real maxVolume: Config.options.sound.overAmplify ? 1.5 : 1
     // Al apagar la sobreamplificación, lo que estaba por encima de 100 % baja a 100 %

@@ -25,8 +25,8 @@ import qs.modules.themeTransition
 import qs.modules.wallpaperSelector
 
 ShellRoot {
-    // Reglas de Hyprland que dependen de Settings; luces RGB como quedaron (si estaban prendidas); copia para el greeter; aviso de commits nuevos del repo
-    Component.onCompleted: { HyprBlur.apply(); Lighting.boot(); GreeterSync.load(); ShellRepo.load(); }
+    // Reglas de Hyprland que dependen de Settings; luces RGB como quedaron (si estaban prendidas); copia para el greeter; aviso de commits nuevos del repo; aviso al conectar USB; sonido de inicio de sesión (una vez por sesión)
+    Component.onCompleted: { HyprBlur.apply(); Lighting.boot(); GreeterSync.load(); ShellRepo.load(); UsbDevices.start(); SystemSounds.sessionStart(); }
     Shortcuts {}
     Background {}
     ScreenCorners {}

@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.common
 
@@ -53,6 +54,64 @@ Singleton {
         }
     }
 
+    // ---------- por app (Settings → Notifications) ----------
+    readonly property var cfg: Config.options.notifications
+    // Apps que ya suenan solas: el shell no suma el suyo (vienen en "None")
+    readonly property var ownSoundApps: ["discord", "vesktop", "webcord", "slack", "telegram", "signal", "whatsapp", "zapzap", "teams", "thunderbird", "element"]
+    // Cada app que mandó algo: clave → { name, icon, desktop, last, recent (ms de la última semana), quiet (pidió no sonar) }
+    readonly property var apps: appsFile.apps
+    readonly property var appKeys: Object.keys(apps).sort((a, b) => apps[b].last - apps[a].last)
+    function appKey(n) { return (n.desktopEntry || n.appName || "unknown").toLowerCase(); }
+    // Nombre para mostrar: el de su .desktop si se encuentra ("Discord" en vez de "discord")
+    function appName(key) {
+        const a = apps[key] ?? {};
+        for (const id of [a.desktop, a.name]) { const n = id ? AppIcons.nameFor(id) : ""; if (n && n !== id) return n; }
+        return a.name || key;
+    }
+    function playsOwn(key) {
+        const name = (apps[key]?.name ?? "").toLowerCase();
+        return !!apps[key]?.quiet || ownSoundApps.some(o => key.includes(o) || name.includes(o));
+    }
+    function appSettings(key) { return Object.assign({ popups: true, sound: playsOwn(key) ? "none" : "shell", dnd: false }, cfg.apps[key] ?? {}); }
+    function setApp(key, field, value) {
+        const all = Object.assign({}, cfg.apps);
+        all[key] = Object.assign({}, all[key] ?? {}, { [field]: value });
+        cfg.apps = all;
+    }
+    function clearApp(key) { for (const n of [...list]) if (appKey(n) === key) n.dismiss(); }
+    function record(n, key) {
+        const now = Date.now(), all = Object.assign({}, apps), prev = all[key] ?? {};
+        all[key] = {
+            name: n.appName || prev.name || key, icon: n.appIcon || prev.icon || "", desktop: n.desktopEntry || prev.desktop || "",
+            last: now, recent: [...(prev.recent ?? []).filter(t => t >= now - 7 * 86400000), now].slice(-300),
+            quiet: !!prev.quiet || !!n.hints?.["suppress-sound"]
+        };
+        appsFile.apps = all;
+    }
+    FileView {
+        path: Paths.shellState + "/notifications.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()
+        onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter(); }
+        JsonAdapter { id: appsFile; property var apps: ({}) }
+    }
+
+    // Qué suena (mockup 23·B): el aviso del shell con su propio evento (USB), nada si la app suena sola o pidió
+    // silencio, y si no el de urgente, alarma, el que trae la notificación o el de notificación
+    function playSound(n, app, urgent, alarm) {
+        const h = n.hints ?? {};
+        const event = h["x-shell-event"] ?? "";
+        if (event) { SystemSounds.play(event.replace(/-off$/, ""), event.endsWith("-off")); return; }
+        if (app.sound !== "shell" || h["suppress-sound"]) return;
+        if (urgent) { SystemSounds.play("urgent"); return; }
+        if (alarm) { SystemSounds.play("alarm"); return; }
+        if (!SystemSounds.cfg.enabled || !SystemSounds.cfg.events.notification) return;
+        if (h["sound-file"]) SystemSounds.playFile(String(h["sound-file"]).replace(/^file:\/\//, ""));
+        else if (h["sound-name"]) SystemSounds.playNames([h["sound-name"], ...SystemSounds.events[0].names], n.appName);
+        else SystemSounds.play("notification");
+    }
+
     function timeAgo(n, now) {
         const t = n ? arrived[n.id] : 0;
         if (!t) return "";
@@ -73,12 +132,21 @@ Singleton {
             onNotification: n => {
                 n.tracked = true;
                 root.arrived[n.id] = new Date();
-                const showPopup = !GlobalState.sidebarOpen
-                    && (!GlobalState.doNotDisturb || n.urgency === NotificationUrgency.Critical);
-                if (showPopup) {
-                    if (n.urgency !== NotificationUrgency.Critical) root.expiry[n.id] = Date.now() + root.timeoutFor(n);
+                const key = root.appKey(n);
+                root.record(n, key);
+                // Siempre queda en la lista del sidebar. Popup: si la app los muestra y, con No molestar, si es
+                // urgente, una alarma o una app permitida (según "During Do not disturb, still show")
+                const app = root.appSettings(key);
+                const urgent = n.urgency === NotificationUrgency.Critical;
+                const alarm = /alarm/i.test(n.hints?.category ?? "");
+                const dnd = GlobalState.doNotDisturb, allow = root.cfg.dndAllow;
+                const passes = urgent || (alarm && allow !== "urgent") || (app.dnd && allow === "apps");
+                const shows = app.popups && (!dnd || passes);
+                if (shows && !GlobalState.sidebarOpen) {
+                    if (!urgent) root.expiry[n.id] = Date.now() + root.timeoutFor(n);
                     root.popups = [n, ...root.popups].slice(0, 5);
                 }
+                if (shows && (!dnd || urgent || alarm || root.cfg.dndSound)) root.playSound(n, app, urgent, alarm);
                 n.closed.connect(() => root.hidePopup(n));
             }
         }

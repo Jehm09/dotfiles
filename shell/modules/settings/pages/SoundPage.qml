@@ -307,8 +307,29 @@ Page {
         Section {
             width: (parent.width - parent.spacing) * 0.545
             icon: "tune"; title: "Volume mixer"
+            // Sonidos del shell: fila fija (sus streams duran un instante y no se listan); mueve su volumen propio
+            Item {
+                id: sysRow
+                readonly property var cfg: Config.options.sound.system
+                visible: cfg.enabled
+                width: parent.width; height: visible ? Theme.s(46) : 0
+                Rectangle {
+                    id: sysIcon
+                    width: Theme.s(28); height: width; radius: Theme.s(7)
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.layer3
+                    Icon { anchors.centerIn: parent; text: "notifications_active"; size: Theme.s(17); color: Theme.text }
+                }
+                Label { id: sysName; anchors { left: sysIcon.right; leftMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                    width: Theme.s(84); text: "System sounds"; color: Theme.text; elide: Text.ElideRight }
+                Slider { anchors { left: sysName.right; leftMargin: Theme.s(8); right: sysPct.left; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                    value: sysRow.cfg.volume; onMoved: v => { sysRow.cfg.volume = Math.max(0.05, Math.round(v * 20) / 20); sysSample.restart(); } }
+                Timer { id: sysSample; interval: 350; onTriggered: SystemSounds.preview("notification", false, true) }
+                Label { id: sysPct; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Theme.s(38); horizontalAlignment: Text.AlignRight
+                    text: Math.round(sysRow.cfg.volume * 100) + "%"; font.pixelSize: Theme.s(11.5); color: Theme.textDim }
+            }
             Label {
-                visible: Audio.streams.length === 0
+                visible: Audio.streams.length === 0 && !sysRow.visible
                 width: parent.width; topPadding: Theme.s(16); bottomPadding: Theme.s(16)
                 text: "No app is playing sound"; color: Theme.textDim; font.pixelSize: Theme.s(12.5)
             }
@@ -319,7 +340,7 @@ Page {
                     required property var modelData
                     required property int index
                     width: parent.width; height: Theme.s(46)
-                    Rectangle { visible: stream.index > 0; width: parent.width; height: 1; color: Theme.line }
+                    Rectangle { visible: stream.index > 0 || sysRow.visible; width: parent.width; height: 1; color: Theme.line }
                     // Ícono en un recuadro; clic silencia
                     Rectangle {
                         id: sIcon
@@ -428,6 +449,21 @@ Page {
                     : page.nsToggling ? "Turning on…" : "RNNoise filter")
                 Switch { checked: page.ns.enabled; enabled: page.ns.available && !page.nsToggling; onToggled: page.toggleNs(!page.ns.enabled) }
             }
+        }
+    }
+
+    // Sonidos del shell: sub-página (mockup 22·C)
+    Section {
+        LinkRow {
+            divider: false
+            icon: "notifications_active"
+            label: "System sounds"
+            description: {
+                const c = Config.options.sound.system;
+                if (!c.enabled) return "Off";
+                return `${SystemSounds.onCount} of ${SystemSounds.events.length} on · ${SystemSounds.themeName(c.theme)} · ${Math.round(c.volume * 100)}%`;
+            }
+            onClicked: GlobalState.settingsNavigate("sound/sounds")
         }
     }
 }

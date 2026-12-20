@@ -136,14 +136,6 @@ Page {
                 onMoved: v => Config.options.osd.timeout = v } }
     }
     Section {
-        icon: "notifications"; title: "Notifications"
-        SettingRow { divider: false; label: "Popup duration"; description: "Critical ones stay until closed; low priority ones go a bit sooner"
-            ValueSlider { value: Config.options.notifications.timeout; from: 2000; to: 12000; stepSize: 500; suffix: " s"; displayFactor: 0.001; decimals: 1
-                onMoved: v => Config.options.notifications.timeout = v } }
-        SettingRow { label: "Do not disturb"; description: "Only critical notifications pop up"
-            Switch { checked: GlobalState.doNotDisturb; onToggled: GlobalState.doNotDisturb = !GlobalState.doNotDisturb } }
-    }
-    Section {
         icon: "widgets"; title: "Widget overlay"
         SettingRow { divider: false; label: "Open it"; description: "Super+G. Pinned widgets stay on screen with the overlay closed."
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2

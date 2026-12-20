@@ -30,10 +30,33 @@ Scope {
 
             property string page: GlobalState.settingsPage
             readonly property bool home: page === ""
+            // Sub-páginas (como una web: se entra y se vuelve): "sound/sounds", "notifications/app/<clave>".
+            // El riel marca la página de arriba; atrás (crumb, Alt+←, botón atrás del mouse) vuelve a ella
+            readonly property var parts: page.split("/")
+            readonly property string topKey: parts[0]
+            readonly property string viewKey: parts.slice(0, 2).join("/")
+            readonly property string pageArg: parts.slice(2).join("/")
+            // Historial como un navegador: atrás (botón de la barra de título, Alt+←, botón atrás del mouse) vuelve a lo
+            // que se vio antes, también al inicio. Sin historial (abierta directo en una página) sube un nivel.
+            property var history: []
+            readonly property bool canGoBack: history.length > 0 || !home
+            function go(to) {
+                if (to === page) return;
+                history = [...history, page].slice(-50);
+                page = to;
+            }
+            function up() { page = parts.length > 1 ? topKey : ""; }
+            function back() {
+                if (history.length === 0) { up(); return; }
+                const h = [...history];
+                page = h.pop();
+                history = h;
+            }
             Connections {
                 target: GlobalState
-                function onSettingsPageChanged() { win.page = GlobalState.settingsPage; }
-                function onSettingsRaise() { win.page = GlobalState.settingsPage; raiseLater.start(); }
+                function onSettingsPageChanged() { win.history = []; win.page = GlobalState.settingsPage; }
+                function onSettingsRaise() { win.history = []; win.page = GlobalState.settingsPage; raiseLater.start(); }
+                function onSettingsNavigate(page) { win.go(page); }
             }
             // Si ya estaba abierta en otro workspace o monitor, la trae al actual (como en end-4)
             function raise() { ShellWindows.raise(win.title); }
@@ -47,6 +70,8 @@ Scope {
                     { key: "network", icon: "wifi", title: "Network", sub: "Wi-Fi, Ethernet and VPN" },
                     { key: "bluetooth", icon: "bluetooth", title: "Bluetooth", sub: "Devices and pairing" },
                     { key: "sound", icon: "volume_up", title: "Sound", sub: "Output, input and apps" },
+                    { key: "notifications", icon: "notifications", title: "Notifications", sub: "Popups, Do not disturb and each app" },
+                    { key: "camera", icon: "videocam", title: "Camera", sub: "Test it, turn it off and see who uses it" },
                     { key: "apps", icon: "apps", title: "Default apps", sub: "What opens each file and link" },
                     { key: "lighting", icon: "lightbulb", title: "Lighting", sub: "Fans, cooler screen, board and memory RGB" } ] },
                 { title: "Look & feel", pages: [
@@ -68,12 +93,13 @@ Scope {
                     { key: "about", icon: "info", title: "About", sub: "Version and credits" } ] }
             ]
             readonly property var pages: groups.reduce((acc, g, gi) => acc.concat(g.pages.map(p => Object.assign({ group: gi }, p))), [])
-            readonly property var current: pages.find(p => p.key === page) ?? null
+            readonly property var current: pages.find(p => p.key === topKey) ?? null
 
             // ---------- atajos ----------
             Shortcut { sequence: "Ctrl+F"; onActivated: search.open() }
-            Shortcut { sequence: "Escape"; onActivated: { if (GlobalState.settingsModal) GlobalState.settingsModal.close(); else if (search.active) search.close(); else if (!win.home) win.page = ""; else GlobalState.settingsOpen = false; } }
-            Shortcut { sequence: "Alt+Left"; onActivated: win.page = "" }
+            Shortcut { sequence: "Escape"; onActivated: { if (GlobalState.settingsModal) GlobalState.settingsModal.close(); else if (search.active) search.close(); else if (!win.home) win.up(); else GlobalState.settingsOpen = false; } }
+            Shortcut { sequence: "Alt+Left"; onActivated: if (win.canGoBack) win.back() }
+            TapHandler { acceptedButtons: Qt.BackButton; onTapped: if (win.canGoBack) win.back() }
             Shortcut { sequence: "Ctrl+W"; onActivated: GlobalState.settingsOpen = false }
 
             // ---------- barra de título ----------
@@ -81,12 +107,15 @@ Scope {
                 id: titleBar
                 z: 5
                 width: parent.width; height: Theme.s(46)
+                WindowDragArea {}
                 Row {
-                    x: Theme.s(18); anchors.verticalCenter: parent.verticalCenter
+                    x: Theme.s(10); anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.s(10)
+                    WinButton { icon: "arrow_back"; tooltip: "Back (Alt+←)"; enabled: win.canGoBack; opacity: enabled ? 1 : 0.35
+                        anchors.verticalCenter: parent.verticalCenter; onClicked: win.back() }
                     Icon { text: "tune"; color: Theme.primary; size: Theme.s(20); anchors.verticalCenter: parent.verticalCenter }
                     Label { anchors.verticalCenter: parent.verticalCenter; text: "Settings"; color: Theme.textHi; font.pixelSize: Theme.s(14.5); font.weight: Font.DemiBold }
-                    Label { anchors.verticalCenter: parent.verticalCenter; visible: !win.home; text: "/  " + (win.current?.title ?? ""); color: Theme.textDim; font.pixelSize: Theme.s(14) }
+                    Label { anchors.verticalCenter: parent.verticalCenter; visible: !win.home; text: "/  " + (win.current?.title ?? "") + (pageLoader.item?.parentKey ? "  /  " + pageLoader.item.title : ""); color: Theme.textDim; font.pixelSize: Theme.s(14) }
                 }
                 Row {
                     anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
@@ -155,7 +184,7 @@ Scope {
                         Item {
                             x: avatar.x; y: avatar.y; width: avatar.width; height: avatar.height
                             HoverHandler { id: avatarHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: { win.page = "lock"; reveal.label = "Your picture"; reveal.section = ""; reveal.restart(); } }
+                            TapHandler { onTapped: { win.go("lock"); reveal.label = "Your picture"; reveal.section = ""; reveal.restart(); } }
                         }
                         Column {
                             anchors { left: avatar.right; leftMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
@@ -189,7 +218,7 @@ Scope {
                         visible: opacity > 0
                         Behavior on opacity { NumberAnimation { duration: 220 } }
                         Behavior on y { Anim { duration: 380 } }
-                        onOpenPage: key => win.page = key
+                        onOpenPage: key => win.go(key)
                     }
 
                     // "Home" arriba del riel
@@ -201,7 +230,7 @@ Scope {
                         opacity: win.home ? 0 : 1
                         visible: opacity > 0
                         Behavior on opacity { NumberAnimation { duration: 200 } }
-                        onClicked: win.page = ""
+                        onClicked: win.go("")
                     }
 
                     // títulos de grupo del riel
@@ -229,7 +258,7 @@ Scope {
                             required property var modelData
                             required property int index
                             info: modelData
-                            selected: win.page === modelData.key
+                            selected: win.topKey === modelData.key
                             railMode: !win.home
                             readonly property int inGroup: win.groups[modelData.group].pages.findIndex(p => p.key === modelData.key)
                             readonly property real railY: body.groupY(modelData.group) + body.headH + inGroup * body.itemH
@@ -241,7 +270,7 @@ Scope {
                             Behavior on y { SequentialAnimation { PauseAnimation { duration: index * 14 } Anim { duration: 420 } } }
                             Behavior on width { Anim { duration: 420 } }
                             Behavior on height { Anim { duration: 420 } }
-                            onClicked: win.page = modelData.key
+                            onClicked: win.go(modelData.key)
                         }
                     }
                 }
@@ -258,7 +287,7 @@ Scope {
                     Behavior on y { enabled: !navFlick.moving; Anim { duration: 380 } }
                     pages: win.pages
                     // Abre la página y, cuando ya se armó, va al ajuste y lo resalta
-                    onChosen: (key, label, section) => { win.page = key; reveal.label = label; reveal.section = section; reveal.restart(); }
+                    onChosen: (key, label, section) => { win.go(key); reveal.label = label; reveal.section = section; reveal.restart(); }
                     Timer {
                         id: reveal
                         property string label; property string section
@@ -279,8 +308,10 @@ Scope {
                         id: pageLoader
                         anchors.fill: parent
                         active: !win.home
-                        property string key: win.page
+                        property string key: win.viewKey
                         onKeyChanged: if (key) { opacity = 0; slide.y = Theme.s(14); appear.restart(); }
+                        // Lo que va después de la sub-página (p. ej. la app en notifications/app/<clave>)
+                        Binding { target: pageLoader.item; property: "arg"; value: win.pageArg; when: pageLoader.item?.arg !== undefined }
                         transform: Translate { id: slide }
                         ParallelAnimation {
                             id: appear
@@ -288,7 +319,8 @@ Scope {
                             Anim { target: slide; property: "y"; to: 0; duration: 340 }
                         }
                         sourceComponent: ({
-                            quick: quickC, display: displayC, network: networkC, bluetooth: bluetoothC, sound: soundC, apps: appsC, lighting: lightingC,
+                            quick: quickC, display: displayC, network: networkC, bluetooth: bluetoothC, sound: soundC, "sound/sounds": systemSoundsC,
+                            notifications: notificationsC, "notifications/app": notificationAppC, camera: cameraC, apps: appsC, lighting: lightingC,
                             appearance: appearanceC, themes: themesC, bar: barC, animations: animationsC, background: backgroundC,
                             keybinds: keybindsC, interface: interfaceC, calendar: calendarC, lock: lockC, services: servicesC,
                             monitor: monitorC, performance: performanceC, update: updateC, about: aboutC
@@ -299,6 +331,10 @@ Scope {
                     Component { id: networkC; NetworkPage {} }
                     Component { id: bluetoothC; BluetoothSettingsPage {} }
                     Component { id: soundC; SoundPage {} }
+                    Component { id: systemSoundsC; SystemSoundsPage {} }
+                    Component { id: notificationsC; NotificationsPage {} }
+                    Component { id: notificationAppC; NotificationAppPage {} }
+                    Component { id: cameraC; CameraPage {} }
                     Component { id: appsC; DefaultAppsPage {} }
                     Component { id: lightingC; LightingPage {} }
                     Component { id: appearanceC; AppearancePage {} }

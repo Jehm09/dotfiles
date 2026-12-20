@@ -216,6 +216,12 @@ Singleton {
             property JsonObject notifications: JsonObject {
                 // ms que se ve un popup normal (las críticas se quedan)
                 property int timeout: 5000
+                // Con No molestar igual aparecen: "urgent" | "alarms" (+ alarmas) | "apps" (+ las apps permitidas)
+                property string dndAllow: "apps"
+                // Lo que igual aparece con No molestar, ¿suena? (urgentes y alarmas suenan siempre)
+                property bool dndSound: false
+                // Por app (clave = desktop entry o nombre): { popups, sound: "shell" | "none", dnd }; solo lo cambiado
+                property var apps: ({})
             }
 
             property JsonObject osd: JsonObject {
@@ -233,6 +239,38 @@ Singleton {
                 // Cada salida recuerda su volumen y lo recupera al volver a ser la de por defecto
                 property bool perDeviceVolume: false
                 property var deviceVolumes: ({})
+                // Sonidos del shell (Settings → Sound → System sounds)
+                property JsonObject system: JsonObject {
+                    property bool enabled: true
+                    property real volume: 0.6
+                    property string theme: "ocean"      // ocean | freedesktop
+                    property JsonObject events: JsonObject {
+                        property bool notification: true
+                        property bool urgent: true
+                        property bool device: true
+                        property bool network: false
+                        property bool volume: true
+                        property bool screenshot: true
+                        property bool alarm: true
+                        property bool login: false
+                    }
+                }
+            }
+
+            property JsonObject camera: JsonObject {
+                // Cámaras apagadas (vendor:product): el shell las vuelve a apagar al iniciar sesión o al reconectarlas
+                property var disabled: []
+                property bool showInBar: true
+                property bool notify: true
+                // fps fijos aunque haya poca luz (apaga exposure_dynamic_framerate de la cámara)
+                property bool steadyFps: false
+                // HDR de las cámaras que lo permiten (Razer Kiyo Pro): con HDR no pasan de 30 fps
+                property bool hdr: false
+                // Prueba en Settings
+                property int testHeight: 1080
+                property bool testMirror: true
+                // Usos recientes que se ven en Settings → Camera (5, 10 o 15)
+                property int historyShown: 10
             }
 
             property JsonObject media: JsonObject {

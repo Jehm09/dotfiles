@@ -33,7 +33,8 @@ Singleton {
         else phase = "focus";
         pomoLeft = phaseLength;
         if (pomoRunning) pomoEnd = Date.now() + pomoLeft * 1000;
-        if (notify) Quickshell.execDetached(["notify-send", "-a", "Pomodoro", "-i", "alarm-symbolic",
+        // Categoría de alarma: suena con "Timer and alarm" y pasa No molestar (Settings → Notifications)
+        if (notify) Quickshell.execDetached(["notify-send", "-a", "Pomodoro", "-i", "alarm-symbolic", "-c", "x-alarm",
             phase === "focus" ? "Back to focus" : "Time for a break",
             phase === "focus" ? `${focusMinutes} minutes` : `${phase === "break" ? breakMinutes : longBreakMinutes} minutes`]);
     }

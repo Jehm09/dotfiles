@@ -36,6 +36,21 @@ Singleton {
             "_", dir, dir, ...names];
         grab.running = true;
     }
+    // Pantalla entera del monitor enfocado (Print): mismo sonido y aviso que el recorte. save (Ctrl+Print): también se
+    // guarda, en la carpeta de Settings → Interface o en Imágenes/Screenshots
+    function screenshot(save) {
+        const name = Hyprland.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? "";
+        const scr = Quickshell.screens.find(s => s.name === name);
+        const folder = IiConfig.data?.screenSnip?.savePath ?? "";
+        SystemSounds.play("screenshot");
+        Quickshell.execDetached(["bash", "-c",
+            "mkdir -p \"$(dirname \"$2\")\"; s=$3; [ -z \"$s\" ] && [ \"$4\" = 1 ] && s=\"$(xdg-user-dir PICTURES)/Screenshots\"; "
+            + "grim -o \"$1\" \"$2\" && wl-copy -t image/png < \"$2\" "
+            + "&& { [ -z \"$s\" ] || { mkdir -p \"$s\" && cp \"$2\" \"$s/Screenshot_$(date +%Y-%m-%d_%H.%M.%S).png\"; }; } "
+            + "&& notify-send -a Screenshot -h boolean:suppress-sound:true -i \"$2\" \"$([ -n \"$s\" ] && echo 'Screenshot copied and saved' || echo 'Screenshot copied')\" \"$5\" "
+            + "|| notify-send -a Screenshot 'Could not capture the screen' 'grim failed'",
+            "_", name, dir + "/screen-" + Date.now() + ".png", folder, save ? "1" : "0", scr ? `${scr.width} × ${scr.height}` : name]);
+    }
     function cancel() { active = false; cleanup(); }
     // Las capturas congeladas de cada monitor no se quedan en disco
     readonly property var frozenFiles: Quickshell.screens.map(s => frozen(s.name))
@@ -75,11 +90,12 @@ Singleton {
             sharePicked(screen.name, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
             break;
         case "copy":
+            SystemSounds.play("screenshot");
             // Con carpeta en Settings → Interface → Save paths también queda guardada ahí ($5)
             Quickshell.execDetached(["bash", "-c",
                 "magick \"$1\" -crop \"$2\" +repage \"$3\" && wl-copy -t image/png < \"$3\" "
                 + "&& { [ -z \"$5\" ] || { mkdir -p \"$5\" && cp \"$3\" \"$5/Screenshot_$(date +%Y-%m-%d_%H.%M.%S).png\"; }; } "
-                + "&& notify-send -a Screenshot -i \"$3\" \"$([ -n \"$5\" ] && echo 'Screenshot copied and saved' || echo 'Screenshot copied')\" \"$4\"; shift 5; rm -f \"$@\"",
+                + "&& notify-send -a Screenshot -h boolean:suppress-sound:true -i \"$3\" \"$([ -n \"$5\" ] && echo 'Screenshot copied and saved' || echo 'Screenshot copied')\" \"$4\"; shift 5; rm -f \"$@\"",
                 "_", src, px, out, `${Math.round(w)} × ${Math.round(h)}`, IiConfig.data?.screenSnip?.savePath ?? "", ...frozenFiles]);
             break;
         case "ocr":
@@ -107,6 +123,8 @@ Singleton {
     Timer { id: lensDelay; interval: 300; onTriggered: root.start("search") }
 
     GlobalShortcut { name: "regionScreenshot"; description: "Screen snip"; onPressed: root.start("copy") }
+    GlobalShortcut { name: "screenScreenshot"; description: "Screenshot of the screen"; onPressed: root.screenshot(false) }
+    GlobalShortcut { name: "screenScreenshotSave"; description: "Screenshot of the screen, saved"; onPressed: root.screenshot(true) }
     GlobalShortcut { name: "regionOcr"; description: "Text recognition"; onPressed: root.start("ocr") }
     GlobalShortcut { name: "regionSearch"; description: "Google Lens"; onPressed: root.start("search") }
     GlobalShortcut { name: "regionRecord"; description: "Record region"; onPressed: root.start("record") }

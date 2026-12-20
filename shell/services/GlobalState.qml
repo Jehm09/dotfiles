@@ -32,6 +32,8 @@ Singleton {
     // (pantalla completa, Keep awake) esa vuelta no llega y el botón Lock no hacía nada
     signal lockRequested()
     function openSettings(page) { settingsPage = page ?? ""; settingsOpen = true; settingsRaise(); }
+    // Ir a otra página desde adentro de Settings (sub-páginas: "sound/sounds", "notifications/app/<app>")
+    signal settingsNavigate(string page)
     // Ventana emergente abierta dentro de Settings (Esc la cierra a ella primero)
     property var settingsModal: null
     // Ventana de calendario, en un día ("YYYY-MM-DD"; vacío = hoy) y una sección (day | upcoming | weather)

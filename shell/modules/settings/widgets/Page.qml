@@ -1,6 +1,7 @@
 import QtQuick
 import qs.common
 import qs.common.widgets
+import qs.services
 
 // Página de Settings: título, descripción y secciones en una columna que se desplaza.
 // `sections` alimenta el índice "On this page" de la derecha.
@@ -8,9 +9,13 @@ Flickable {
     id: root
     property string title
     property string description
+    // Sub-página: arriba "← Padre › Título"; clic en la flecha o el padre vuelve (igual que Alt+←)
+    property string parentKey
+    property string parentTitle
     default property alias content: column.data
     // Controles a la derecha del título (p. ej. rango y pausa del System monitor)
     property alias headerActions: headActions.data
+    property alias titleLead: titleLeadSlot.data
     readonly property var sections: { column.children.length; return [...column.children].filter(c => c.isSection && c.visible); }
     // Sección en pantalla: la última cuyo título pasó el primer tercio; al final de la página, la última
     readonly property Item currentSection: {
@@ -79,7 +84,32 @@ Flickable {
         x: root.columnX; y: Theme.s(24)
         width: column.width
         spacing: Theme.s(6)
-        Label { text: root.title; color: Theme.textHi; font.pixelSize: Theme.s(28); font.weight: Font.DemiBold }
+        Row {
+            visible: root.parentKey !== ""
+            spacing: Theme.s(6)
+            bottomPadding: Theme.s(4)
+            Rectangle {
+                width: Theme.s(28); height: width; radius: width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                color: backMouse.containsMouse ? Theme.layer2 : "transparent"
+                Icon { anchors.centerIn: parent; text: "arrow_back"; size: Theme.s(18); color: Theme.text }
+                MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: GlobalState.settingsNavigate(root.parentKey) }
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.parentTitle; font.pixelSize: Theme.s(13)
+                color: parentMouse.containsMouse ? Theme.primary : Theme.textDim
+                MouseArea { id: parentMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: GlobalState.settingsNavigate(root.parentKey) }
+            }
+            Icon { anchors.verticalCenter: parent.verticalCenter; text: "chevron_right"; size: Theme.s(16); color: Theme.textDim }
+            Label { anchors.verticalCenter: parent.verticalCenter; text: root.title; font.pixelSize: Theme.s(13); color: Theme.text }
+        }
+        Row {
+            spacing: Theme.s(12)
+            // Ícono al lado del título (p. ej. el de la app en Notifications → una app)
+            Item { id: titleLeadSlot; width: children[0]?.width ?? 0; height: children[0]?.height ?? 0; visible: children.length > 0; anchors.verticalCenter: parent.verticalCenter }
+            Label { text: root.title; color: Theme.textHi; font.pixelSize: Theme.s(28); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+        }
         Label { width: parent.width - (headActions.width > 0 ? headActions.width + Theme.s(16) : 0); text: root.description; visible: text !== ""; color: Theme.textDim; font.pixelSize: Theme.s(13.5); wrapMode: Text.WordWrap; elide: Text.ElideNone }
     }
     Row { id: headActions; anchors { right: head.right; bottom: head.bottom } spacing: Theme.s(8) }

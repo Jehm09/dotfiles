@@ -21,7 +21,7 @@ Item {
 
     // Archivo de cada página
     readonly property var files: ({
-        quick: "QuickPage", display: "DisplayPage", network: "NetworkPage", bluetooth: "BluetoothSettingsPage", sound: "SoundPage",
+        quick: "QuickPage", display: "DisplayPage", network: "NetworkPage", bluetooth: "BluetoothSettingsPage", sound: "SoundPage", "sound/sounds": "SystemSoundsPage", notifications: "NotificationsPage",
         apps: "DefaultAppsPage", lighting: "LightingPage", appearance: "AppearancePage", themes: "ThemesPage", bar: "BarPage",
         animations: "AnimationsPage", background: "BackgroundPage", keybinds: "KeybindsPage", interface: "InterfacePage",
         calendar: "CalendarPage", lock: "LockPage", services: "ServicesPage", monitor: "MonitorPage", performance: "PerformancePage",
@@ -70,6 +70,13 @@ Item {
         ["sound", "Volume mixer", "apps streams"],
         ["sound", "Per-device volume", "remember output level"],
         ["sound", "Equalizer", "eq bass vocal presets easyeffects"],
+        ["camera", "Camera enabled", "webcam turn off disable camara apagar privacy"],
+        ["camera", "Test", "webcam preview test 60 fps resolution mirror probar"],
+        ["camera", "HDR", "60 fps backlight kiyo razer webcam"],
+        ["camera", "Steady frame rate", "60 fps low light exposure dynamic framerate webcam"],
+        ["camera", "Show in the bar while in use", "privacy indicator webcam camara uso"],
+        ["camera", "Notify when it turns on", "privacy notification webcam camara aviso"],
+        ["camera", "Recent use", "history webcam who used camara historial"],
         ["sound", "Noise suppression", "rnnoise mic microphone denoise"],
         ["network", "Wi-Fi", "wireless network hidden ssid"],
         ["network", "Ethernet", "wired cable lan"],
@@ -102,7 +109,12 @@ Item {
         ["interface", "Terminal", "kitty"],
         ["interface", "On-screen display", "volume popup osd"],
         ["interface", "Position", "search launcher height center"],
-        ["interface", "Popup duration", "notification timeout seconds"],
+        ["notifications", "Popup duration", "notification timeout seconds"],
+        ["notifications", "Do not disturb", "dnd silence quiet mute notifications"],
+        ["notifications", "During Do not disturb, still show", "dnd urgent alarms allowed apps"],
+        ["notifications", "Sound during Do not disturb", "dnd sound silent"],
+        ["notifications", "Apps", "notifications by app discord telegram popups per app sound"],
+        ["sound/sounds", "System sounds", "sounds beep tick volume change notification sound theme ocean freedesktop shutter usb connected"],
         ["interface", "Widget overlay", "super g overlay widgets pinned"],
         ["interface", "Crosshair code", "crosshair valorant mira"],
         ["interface", "Floating image", "gif picture overlay"],
@@ -138,9 +150,12 @@ Item {
     ]
 
     // { key, icon, name, where, label, section, place, extra }: páginas, lo leído de cada página y las palabras clave
+    // Sub-páginas: se buscan como las demás y se nombran "Padre › Sub-página"
+    readonly property var subPages: [{ key: "sound/sounds", icon: "notifications_active", title: "Sound › System sounds", sub: "sounds" }]
     readonly property var entries: {
-        const out = pages.map(p => ({ key: p.key, icon: p.icon, name: p.title, where: "Page", label: "", section: "", place: "", extra: p.sub }));
-        for (const p of pages) {
+        const all = [...pages, ...subPages];
+        const out = all.map(p => ({ key: p.key, icon: p.icon, name: p.title.split(" › ").pop(), where: p.key.includes("/") ? p.title : "Page", label: "", section: "", place: "", extra: p.sub }));
+        for (const p of all) {
             for (const e of parsed[p.key] ?? []) {
                 const name = e.label || e.section;
                 out.push({ key: p.key, icon: p.icon, name, where: e.label && e.section ? `${p.title} › ${e.section}` : p.title,
@@ -151,7 +166,7 @@ Item {
         for (const [key, name, kw, section] of settings) {
             const same = out.find(e => e.key === key && e.name.toLowerCase() === name.toLowerCase());
             if (same) { same.extra += " " + kw; continue; }
-            const p = pages.find(x => x.key === key);
+            const p = all.find(x => x.key === key);
             out.push({ key, icon: p?.icon ?? "settings", name, where: section ? `${p?.title ?? ""} › ${section}` : p?.title ?? "",
                 label: name, section: section ?? name, place: (p?.title ?? "") + " " + (section ?? ""), extra: kw });
         }
