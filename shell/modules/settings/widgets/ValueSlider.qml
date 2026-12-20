@@ -30,13 +30,12 @@ Row {
         onMoved: v => {
             let x = root.from + v * (root.to - root.from);
             if (root.stepSize > 0) x = Math.round(x / root.stepSize) * root.stepSize;
-            if (root.live) root.moved(x);
+            // Sin `live`: arrastrando solo cambia el número y se aplica al soltar; la rueda (sin presionar), al toque.
+            // (No resetear `pending` en pressedChanged: llega DESPUÉS del clic y se perdía el valor clicado)
+            if (root.live || !slider.pressed) root.moved(x);
             else root.pending = x;
         }
-        onPressedChanged: {
-            if (pressed) root.pending = root.value;
-            else if (!root.live && root.pending !== root.value) root.moved(root.pending);
-        }
+        onPressedChanged: if (!pressed && !root.live && root.pending !== root.value) root.moved(root.pending)
     }
     // Ancho fijo para que los sliders queden alineados entre filas; crece si el texto no entra ("1500 ms")
     Label {
