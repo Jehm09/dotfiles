@@ -12,6 +12,10 @@ Row {
     property string suffix: ""
     property real displayFactor: 1
     property int decimals: 0
+    // false: solo avisa al soltar (mientras se arrastra cambia el número). Para lo que mueve el propio slider,
+    // como la escala de la interfaz: en vivo, todo se agranda bajo el mouse y no se puede ajustar
+    property bool live: true
+    property real pending: value
     signal moved(real value)
     spacing: Theme.s(10)
     // El número cuenta hasta el valor nuevo al mismo ritmo que se desliza la perilla
@@ -26,7 +30,12 @@ Row {
         onMoved: v => {
             let x = root.from + v * (root.to - root.from);
             if (root.stepSize > 0) x = Math.round(x / root.stepSize) * root.stepSize;
-            root.moved(x);
+            if (root.live) root.moved(x);
+            else root.pending = x;
+        }
+        onPressedChanged: {
+            if (pressed) root.pending = root.value;
+            else if (!root.live && root.pending !== root.value) root.moved(root.pending);
         }
     }
     // Ancho fijo para que los sliders queden alineados entre filas; crece si el texto no entra ("1500 ms")
@@ -34,7 +43,7 @@ Row {
         width: Math.max(Theme.s(64), implicitWidth)
         anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignRight
-        text: ((slider.pressed ? root.value : root.shownValue) * root.displayFactor).toFixed(root.decimals) + root.suffix
+        text: ((slider.pressed ? (root.live ? root.value : root.pending) : root.shownValue) * root.displayFactor).toFixed(root.decimals) + root.suffix
         color: Theme.textHi
     }
 }
