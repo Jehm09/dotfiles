@@ -479,9 +479,17 @@ if [[ $_do_hwfix == true ]]; then
     if [[ $_udev_changed == true ]]; then
         sudo udevadm control --reload-rules
         sudo udevadm trigger
+        # Las reglas de drivers (70-camera-toggle: uvcvideo/bind) no entran en el trigger de dispositivos
+        sudo udevadm trigger --type=subsystems --subsystem-match=drivers
         success "udev rules installed and applied"
     else
         info "udev rules already installed"
+    fi
+
+    # Settings → Camera: 70-camera-toggle.rules deja prender/apagar la cámara al grupo video
+    if ! id -nG "$USER" | grep -qw video; then
+        info "Adding $USER to the video group (Settings → Camera, applies on next login)..."
+        sudo usermod -aG video "$USER"
     fi
 
     # Settings → Lighting: OpenLinkHub sin contraseña (polkit) e i2c-dev para la RAM (OpenRGB)

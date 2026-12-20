@@ -8,9 +8,11 @@
 //!   shellctl tray rescan vuelve a poner en el tray los íconos que se perdieron al cambiar de shell (ver tray.rs)
 //!   shellctl mic-button  el botón de mute del micrófono USB mutea ese micrófono en el sistema (ver micbutton.rs)
 //!   shellctl share-picker selector para compartir pantalla; xdph lo lanza sin argumentos (ver sharepicker.rs)
+//!   shellctl camera …    cámaras: quién las usa y apagarlas sin desenchufar (ver camera.rs)
 //!   shellctl cache-clean miniaturas huérfanas o de más y reportes de fallos viejos (ver cache.rs)
 
 mod cache;
+mod camera;
 mod colors;
 mod display;
 mod hypr;
@@ -34,7 +36,8 @@ fn main() {
         Some("tray") => tray::run(&args[1..]),
         Some("mic-button") => micbutton::run(&args[1..]),
         Some("cache-clean") => cache::run(&args[1..]),
-        _ => Err("uso: shellctl colors … | ws … | display … | idle [--config hypridle.conf] | tray rescan | mic-button | share-picker | cache-clean [--apply] [--daily]".into()),
+        Some("camera") => camera::run(&args[1..]),
+        _ => Err("uso: shellctl colors … | ws … | display … | idle [--config hypridle.conf] | tray rescan | mic-button | share-picker | cache-clean [--apply] [--daily] | camera watch|set".into()),
     };
     if let Err(e) = result {
         eprintln!("shellctl: {e}");

@@ -33,6 +33,7 @@ directo con el socket de Hyprland):
 | `shellctl display primary` | primario de XWayland = primero de `display.order` (Steam y juegos X11 abren ahí) | `hypr/hyprland.lua` (al arrancar y al conectar monitores) |
 | `shellctl display sync-greeter` | `display.order` → `/etc/greetd/greeter-output` (si el archivo es tuyo) | `apply-monitors` |
 | `shellctl idle` | demonio: pausa hypridle con una ventana en pantalla completa o "Keep awake", y lo reinicia si cambia `hypridle.conf` | `hypr/config/autostart.lua` |
+| `shellctl camera watch` / `set ID on\|off` / `steady-fps ID on\|off` / `hdr ID on\|off` | cámaras USB: quién las usa (JSON por cambio), apagarlas sin contraseña (`authorized` + rebind de uvcvideo; regla `packages/udev/70-camera-toggle.rules`), fps fijos con poca luz y HDR de la Kiyo Pro | `services/Webcam`, Settings → Camera |
 | `shellctl mic-button` | demonio: el botón de mute de un micrófono USB (BTN_0, Seiren X) alterna el mute de ese micrófono en PipeWire; `--list` muestra los encontrados | `hypr/config/autostart.lua` |
 | `shellctl share-picker` | selector para compartir pantalla: xdph lo lanza sin argumentos (`~/.config/hypr/xdph.conf`, generado por setup); pasa las listas de xdph a JSON, abre `modules/sharePicker` por IPC y devuelve `[SELECTION]…`; sin shell abre `hyprland-share-picker` | xdg-desktop-portal-hyprland |
 
