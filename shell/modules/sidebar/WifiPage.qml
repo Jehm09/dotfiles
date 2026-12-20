@@ -24,6 +24,25 @@ DetailPage {
     onWantScanChanged: if (dev) dev.scannerEnabled = wantScan
     Component.onCompleted: if (wantScan) dev.scannerEnabled = true
 
+    // Fallos recientes por red ({ nombre: { text, t } }), 6 s. En la página: la lista se reordena y las filas se recrean
+    property var failures: ({})
+    function setFailure(name, text) {
+        const f = Object.assign({}, failures);
+        if (text) f[name] = { text: text, t: Date.now() }; else delete f[name];
+        failures = f;
+    }
+    function failText(reason) {
+        return reason === ConnectionFailReason.NoSecrets ? "Failed · wrong or missing password"
+            : reason === ConnectionFailReason.WifiAuthTimeout ? "Failed · authentication timed out"
+            : reason === ConnectionFailReason.WifiNetworkLost ? "Failed · network out of range"
+            : "Failed to connect";
+    }
+    Timer {
+        interval: 1000; repeat: true
+        running: Object.keys(root.failures).length > 0
+        onTriggered: { for (const [name, f] of Object.entries(root.failures)) if (Date.now() - f.t > 6000) root.setFailure(name, ""); }
+    }
+
     readonly property var networks: (dev?.networks.values ?? []).filter(n => n.name)
         .sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
 
@@ -38,6 +57,13 @@ DetailPage {
             required property var modelData
             readonly property bool secured: modelData.security !== WifiSecurityType.Open && modelData.security !== WifiSecurityType.Owe
             readonly property bool asking: root.asking === modelData.name
+            readonly property var failure: root.failures[modelData.name] ?? null
+            readonly property bool working: modelData.stateChanging
+            Connections {
+                target: row.modelData
+                function onConnectionFailed(reason) { root.setFailure(row.modelData.name, root.failText(reason)); }
+                function onStateChangingChanged() { if (row.modelData.stateChanging) root.setFailure(row.modelData.name, ""); }
+            }
             width: list.width
             height: Theme.s(44) + (asking ? Theme.s(44) : 0)
             radius: Theme.radiusControl
@@ -57,18 +83,27 @@ DetailPage {
                     color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.text
                 }
                 Column {
-                    anchors { left: sig.right; leftMargin: Theme.s(10); right: lock.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
+                    anchors { left: sig.right; leftMargin: Theme.s(10); right: busySpin.visible ? busySpin.left : lock.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                     Label { width: parent.width; text: row.modelData.name; color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.text; font.weight: row.modelData.connected ? Font.Medium : Font.Normal }
                     Label {
                         visible: text !== ""; width: parent.width; font.pixelSize: Theme.s(11)
-                        color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.textDim
-                        text: row.modelData.connected ? "Connected" : row.modelData.stateChanging ? "Connecting…" : row.modelData.known ? "Saved" : ""
+                        color: row.failure ? Theme.error : row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.textDim
+                        text: row.working ? (row.modelData.connected || row.modelData.state === ConnectionState.Disconnecting ? "Disconnecting…" : "Connecting…")
+                            : row.failure ? row.failure.text
+                            : row.modelData.connected ? "Connected" : row.modelData.known ? "Saved" : ""
                     }
                 }
                 Icon { id: lock; anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
-                    visible: row.secured; text: "lock"; size: Theme.s(15); color: Theme.textDim }
+                    visible: row.secured && !row.working; text: "lock"; size: Theme.s(15); color: Theme.textDim }
+                Spinner {
+                    id: busySpin
+                    visible: row.working
+                    anchors { right: parent.right; rightMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
+                    size: Theme.s(16); color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.primary
+                }
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    enabled: !row.working
                     onClicked: {
                         const n = row.modelData;
                         if (n.connected) n.disconnect();

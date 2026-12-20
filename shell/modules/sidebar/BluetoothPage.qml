@@ -26,6 +26,38 @@ DetailPage {
         .filter(d => d.name && (d.paired || d.connected || d.name !== d.address))
         .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name))
 
+    // Intentos de conectar/emparejar por dirección: { kind: "connect" | "pair", t, failed }. Va en la página y no en
+    // la fila: la lista se reordena al cambiar el estado y las filas se recrean. BlueZ no avisa el fallo: se ve
+    // porque el dispositivo vuelve a desconectado (o deja de emparejar) sin lograrlo, o porque pasan 25 s.
+    property var attempts: ({})
+    function setAttempt(address, value) {
+        const a = Object.assign({}, attempts);
+        if (value) a[address] = value; else delete a[address];
+        attempts = a;
+    }
+    function tap(d) {
+        if (d.connected) { setAttempt(d.address, null); d.disconnect(); }
+        else if (d.paired) { setAttempt(d.address, { kind: "connect", t: Date.now() }); d.connect(); }
+        else { setAttempt(d.address, { kind: "pair", t: Date.now() }); d.trusted = true; d.pair(); }
+    }
+    Timer {
+        interval: 500; repeat: true
+        running: Object.keys(root.attempts).length > 0
+        onTriggered: {
+            const now = Date.now();
+            for (const [address, at] of Object.entries(root.attempts)) {
+                const d = Bluetooth.devices.values.find(x => x.address === address);
+                const age = now - at.t;
+                if (at.failed) { if (age > 6000) root.setAttempt(address, null); continue; }
+                const done = at.kind === "pair" ? d?.paired : d?.connected;
+                // 1,5 s de gracia: BlueZ tarda en pasar a "conectando"
+                const gaveUp = !d || age > 25000 || (age > 1500 && (at.kind === "pair" ? !d.pairing : d.state === BluetoothDeviceState.Disconnected));
+                if (done) root.setAttempt(address, null);
+                else if (gaveUp) root.setAttempt(address, { kind: at.kind, t: now, failed: true });
+            }
+        }
+    }
+
     ListView {
         id: list
         anchors.fill: parent
@@ -36,6 +68,10 @@ DetailPage {
         delegate: Rectangle {
             id: row
             required property var modelData
+            readonly property var attempt: root.attempts[modelData.address] ?? null
+            readonly property bool failed: !!attempt?.failed
+            readonly property bool working: !failed && (modelData.pairing || modelData.state === BluetoothDeviceState.Connecting
+                || modelData.state === BluetoothDeviceState.Disconnecting || !!attempt)
             width: list.width
             height: Theme.s(44)
             radius: Theme.radiusControl
@@ -51,24 +87,29 @@ DetailPage {
                 tint: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.text
             }
             Column {
-                anchors { left: ic.right; leftMargin: Theme.s(10); right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                anchors { left: ic.right; leftMargin: Theme.s(10); right: busySpin.visible ? busySpin.left : parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
                 Label { width: parent.width; text: row.modelData.name; color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.text; font.weight: row.modelData.connected ? Font.Medium : Font.Normal }
                 Label {
                     visible: text !== ""; width: parent.width; font.pixelSize: Theme.s(11)
-                    color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.textDim
-                    text: row.modelData.pairing ? "Pairing…"
+                    color: row.failed ? Theme.error : row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.textDim
+                    text: row.failed ? (row.attempt.kind === "pair" ? "Failed to pair · put it in pairing mode" : "Failed to connect")
+                        : row.modelData.pairing || row.attempt?.kind === "pair" ? "Pairing…"
+                        : row.modelData.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
+                        : row.modelData.state === BluetoothDeviceState.Connecting || (row.attempt && !row.modelData.connected) ? "Connecting…"
                         : row.modelData.connected ? "Connected" + (row.modelData.batteryAvailable ? ` · ${Math.round(row.modelData.battery * 100)}%` : "")
                         : row.modelData.paired ? "Paired" : "Tap to pair"
                 }
             }
+            Spinner {
+                id: busySpin
+                visible: row.working
+                anchors { right: parent.right; rightMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
+                size: Theme.s(16); color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.primary
+            }
             MouseArea {
                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    const d = row.modelData;
-                    if (d.connected) d.disconnect();
-                    else if (d.paired) d.connect();
-                    else { d.trusted = true; d.pair(); }
-                }
+                enabled: !row.working
+                onClicked: root.tap(row.modelData)
             }
         }
         Label { anchors.centerIn: parent; visible: list.count === 0; text: root.enabledState ? "Searching…" : "Bluetooth is off"; color: Theme.outline }
