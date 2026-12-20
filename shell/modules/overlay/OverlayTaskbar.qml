@@ -16,7 +16,7 @@ Rectangle {
     color: Theme.layer1
     border.width: 1
     border.color: Theme.line
-    opacity: OverlayState.open ? 1 : 0
+    opacity: parent?.editing ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 200 } }
     MouseArea { anchors.fill: parent }

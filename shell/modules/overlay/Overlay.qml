@@ -10,7 +10,8 @@ import qs.services
 
 // Overlay de widgets (Super+G), como el de end-4: arriba una barra para abrir widgets y los widgets
 // sueltos encima de todo. Esc o un clic en el fondo lo cierran; los widgets fijados quedan a la vista
-// en ese monitor. Una ventana por monitor, creada solo mientras hace falta (nunca cambia de `screen`).
+// en su monitor. Una ventana por monitor, creada solo mientras hace falta (nunca cambia de `screen`):
+// `editing` en el monitor donde se abrió; en los demás, solo sus fijados.
 Scope {
     id: root
 
@@ -19,8 +20,9 @@ Scope {
         Scope {
             id: perScreen
             required property ShellScreen modelData
-            readonly property bool here: OverlayState.screenName === modelData.name
-            readonly property bool wanted: here && (OverlayState.open || OverlayState.hasPinned)
+            readonly property bool editing: OverlayState.open && OverlayState.screenName === modelData.name
+            readonly property var pinnedHere: OverlayState.pinnedOn(modelData.name)
+            readonly property bool wanted: editing || pinnedHere.length > 0
             // Sigue un momento tras cerrar, para el fundido de salida
             property bool alive: false
             onWantedChanged: if (wanted) { linger.stop(); alive = true; } else linger.restart()
@@ -36,14 +38,20 @@ Scope {
                     color: "transparent"
                     WlrLayershell.layer: WlrLayer.Overlay
                     WlrLayershell.namespace: "shell:overlay"
-                    WlrLayershell.keyboardFocus: OverlayState.open && perScreen.here ? WlrKeyboardFocus.Exclusive
-                        : OverlayState.clickable.length > 0 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+                    readonly property bool editing: perScreen.editing
+                    // Widgets fijados de esta ventana que reciben clics (la lista es de todos los monitores)
+                    readonly property var clickableHere: OverlayState.clickable.filter(i => {
+                        for (let p = i; p; p = p.parent) if (p === content) return true;
+                        return false;
+                    })
+                    WlrLayershell.keyboardFocus: editing ? WlrKeyboardFocus.Exclusive
+                        : clickableHere.length > 0 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
                     // Abierto: toda la pantalla. Cerrado: solo los widgets fijados que reciben clics
                     Component { id: regionC; Region {} }
                     mask: Region {
-                        item: OverlayState.open ? content : null
-                        regions: OverlayState.clickable.map(i => regionC.createObject(win, { item: i }))
+                        item: win.editing ? content : null
+                        regions: win.clickableHere.map(i => regionC.createObject(win, { item: i }))
                     }
 
                     HyprlandFocusGrab {
@@ -51,8 +59,8 @@ Scope {
                         windows: [win]
                         onCleared: if (!active) OverlayState.open = false
                     }
-                    Timer { id: grabLater; interval: 150; onTriggered: grab.active = OverlayState.open }
-                    Connections { target: OverlayState; function onOpenChanged() { grab.active = false; grabLater.restart(); } }
+                    Timer { id: grabLater; interval: 150; onTriggered: grab.active = win.editing }
+                    onEditingChanged: { grab.active = false; grabLater.restart(); }
                     Component.onCompleted: grabLater.restart()
 
                     Item {
@@ -64,14 +72,16 @@ Scope {
                         Rectangle {
                             anchors.fill: parent
                             color: Qt.rgba(0, 0, 0, 0.45)
-                            opacity: OverlayState.open && Config.options.overlay.darken ? 1 : 0
+                            opacity: win.editing && Config.options.overlay.darken ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 200 } }
                         }
-                        MouseArea { anchors.fill: parent; enabled: OverlayState.open; onClicked: OverlayState.open = false }
+                        MouseArea { anchors.fill: parent; enabled: win.editing; onClicked: OverlayState.open = false }
 
                         Item {
                             id: canvas
                             anchors.fill: parent
+                            // Lo leen OverlayWidget y OverlayTaskbar (son hijos directos)
+                            readonly property bool editing: win.editing
                             // Entrada: se acerca un poco al crearse la ventana
                             scale: Config.options.overlay.zoomIn && !Theme.reduceMotion ? 1.05 : 1
                             Component.onCompleted: scale = 1
@@ -83,7 +93,7 @@ Scope {
 
                             Repeater {
                                 model: ScriptModel {
-                                    values: OverlayState.opened.map(id => ({ widget: id }))
+                                    values: (win.editing ? OverlayState.opened : perScreen.pinnedHere).map(id => ({ widget: id }))
                                     objectProp: "widget"
                                 }
                                 delegate: DelegateChooser {

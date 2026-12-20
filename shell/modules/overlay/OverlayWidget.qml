@@ -24,7 +24,8 @@ Item {
 
     readonly property var info: OverlayState.info(widgetId)
     readonly property var st: OverlayState.entry(widgetId)
-    readonly property bool overlayOpen: OverlayState.open
+    // Abierto en este monitor (en otro, aquí solo se ven los fijados)
+    readonly property bool overlayOpen: parent?.editing ?? false
     readonly property bool pinned: st.pinned
     readonly property bool clickthrough: forceClickthrough || st.clickthrough
     readonly property real pad: Theme.s(6)

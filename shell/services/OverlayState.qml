@@ -5,7 +5,8 @@ import Quickshell.Io
 import qs.common
 
 // Overlay de widgets (Super+G): si está abierto, en qué monitor, qué widgets hay y dónde.
-// Los fijados quedan a la vista con el overlay cerrado, en el último monitor donde se abrió.
+// Los fijados quedan a la vista con el overlay cerrado, cada uno en el monitor donde se acomodó o fijó por última vez
+// (entry.screen); abrir el overlay en otro monitor no los mueve.
 Singleton {
     id: root
     property bool open: false
@@ -38,13 +39,17 @@ Singleton {
         return Object.assign({ x: -1, y: -1, width: 0, height: 0, pinned: false, clickthrough: false, fx: 0.5, fy: 0.5 },
             defaults[id], store.widgets[id] ?? {});
     }
+    // Los cambios se hacen con el overlay abierto: el widget pasa a ser de ese monitor
     function update(id, values) {
+        if (open && screenName) values = Object.assign({ screen: screenName }, values);
         store.widgets = Object.assign({}, store.widgets, { [id]: Object.assign({}, store.widgets[id] ?? {}, values) });
     }
     function toggleWidget(id) { store.opened = isOpen(id) ? opened.filter(w => w !== id) : opened.concat([id]); }
     function closeWidget(id) { store.opened = opened.filter(w => w !== id); }
 
-    readonly property bool hasPinned: opened.some(id => entry(id).pinned)
+    // Monitor de un widget fijado (los guardados antes de esto, sin `screen`: el principal)
+    function screenOf(id) { return entry(id).screen || Screens.mainName; }
+    function pinnedOn(name) { return opened.filter(id => entry(id).pinned && screenOf(id) === name); }
     // Lo que recibe clics con el overlay cerrado (widgets fijados sin "clics a través"): la máscara de la ventana
     property var clickable: []
     function setClickable(item, on) {
