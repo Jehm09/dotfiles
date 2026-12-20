@@ -21,12 +21,17 @@ Singleton {
             id: w
             required property string modelData
             readonly property var screenSize: Screens.focused ?? Screens.main
+            // Medidas como se ve: girada de lado, ancho y alto se cambian
+            readonly property int imgW: stage.sideways ? pic.implicitHeight : pic.implicitWidth
+            readonly property int imgH: stage.sideways ? pic.implicitWidth : pic.implicitHeight
             // Tamaño real si cabe; si no, lo que entre en el 75 % de la pantalla
-            readonly property real fit: pic.implicitWidth > 0
-                ? Math.min(1, (screenSize?.width ?? 2560) * 0.75 / pic.implicitWidth, (screenSize?.height ?? 1440) * 0.75 / pic.implicitHeight) : 1
+            readonly property real fit: imgW > 0
+                ? Math.min(1, (screenSize?.width ?? 2560) * 0.75 / imgW, (screenSize?.height ?? 1440) * 0.75 / imgH) : 1
             title: "Shell Image"
-            implicitWidth: Math.max(Theme.s(360), Math.round(pic.implicitWidth * fit))
-            implicitHeight: Math.max(Theme.s(260), Math.round(pic.implicitHeight * fit) + titleBar.height)
+            implicitWidth: Math.max(Theme.s(360), Math.round(imgW * fit))
+            implicitHeight: Math.max(Theme.s(260), Math.round(imgH * fit) + titleBar.height)
+            // Al girar, la ventana toma el tamaño nuevo sin moverse de su centro (la redimensiona Hyprland: es flotante)
+            function refit() { Quickshell.execDetached([Paths.scripts + "/images/viewer-refit.sh", String(implicitWidth), String(implicitHeight)]); }
             minimumSize: Qt.size(Theme.s(240), Theme.s(180))
             visible: true
             color: Theme.bg
@@ -43,7 +48,7 @@ Singleton {
                     spacing: Theme.s(10)
                     Icon { text: "image"; color: Theme.primary; size: Theme.s(18); anchors.verticalCenter: parent.verticalCenter }
                     Label { anchors.verticalCenter: parent.verticalCenter; text: "Image"; color: Theme.textHi; font.pixelSize: Theme.s(13.5); font.weight: Font.DemiBold }
-                    Label { anchors.verticalCenter: parent.verticalCenter; text: `/  ${pic.implicitWidth} × ${pic.implicitHeight}`; color: Theme.textDim; font.pixelSize: Theme.s(13) }
+                    Label { anchors.verticalCenter: parent.verticalCenter; text: `/  ${w.imgW} × ${w.imgH}`; color: Theme.textDim; font.pixelSize: Theme.s(13) }
                 }
                 WinButton {
                     anchors { right: parent.right; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
@@ -63,7 +68,7 @@ Singleton {
                 // Cuartos de vuelta a la derecha; de lado se ajusta con el ancho y el alto cambiados
                 property int turns: 0
                 readonly property bool sideways: turns % 2 === 1
-                function rotate() { turns++; reset(); }
+                function rotate() { turns++; reset(); w.refit(); }
                 function reset() { zoom = 1; pic.x = Qt.binding(() => (stage.width - pic.width) / 2); pic.y = Qt.binding(() => (stage.height - pic.height) / 2); }
 
                 Image {
@@ -121,7 +126,7 @@ Singleton {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         leftPadding: Theme.s(6); rightPadding: Theme.s(6)
-                        text: (stage.sideways ? `${pic.implicitHeight} × ${pic.implicitWidth}` : `${pic.implicitWidth} × ${pic.implicitHeight}`)
+                        text: `${w.imgW} × ${w.imgH}`
                             + (stage.zoom > 1 ? ` · ${Math.round(stage.zoom * 100)}%` : "")
                         color: Theme.textDim; font.pixelSize: Theme.s(12)
                     }
