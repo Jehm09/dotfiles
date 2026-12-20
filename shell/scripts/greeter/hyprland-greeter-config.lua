@@ -127,10 +127,10 @@ local function matches(output, want)
 end
 
 -- Settings → Lock & login, copiado sin sudo por scripts/greeter/sync-greeter.sh del shell:
---   greeter=sysc|quickshell  — quickshell es la misma pantalla que el bloqueo (ii/greeter.qml)
+--   greeter=sysc|quickshell  — quickshell es la misma pantalla que el bloqueo (greeter.qml del shell)
 --   monitors=main|all        — all enciende todos los monitores habilitados en Display (los de WANT_FILE)
 local SETTINGS_FILE = "/var/lib/greeter/shared/greeter.conf"
-local QS_GREETER = "/usr/share/dotfiles-greeter/ii/greeter.qml"
+local QS_GREETER = "/usr/share/dotfiles-greeter/shell/greeter.qml"
 local QS_ENV = "cd /var/lib/greeter && env HOME=/var/lib/greeter"
     .. " XDG_CACHE_HOME=/var/lib/greeter/.cache"
     .. " XDG_CONFIG_HOME=/var/lib/greeter/shared/config"

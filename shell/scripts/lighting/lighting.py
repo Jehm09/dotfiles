@@ -9,11 +9,14 @@ Uso:
   lighting.py status              JSON con el estado de todo
   lighting.py apply '<json>'      aplica la escena (Config.options.lighting + colores del fondo)
   lighting.py power on|off        prende/apaga OpenLinkHub (off también apaga placa y RAM)
+  lighting.py fans Quiet|Balanced|Performance   velocidad de ventiladores y bomba
   lighting.py identify SERIAL CH  hace parpadear un ventilador de la cadena LINK
-  lighting.py lcd-image SERIAL CH RUTA   convierte una imagen/GIF a 480×480 y la pone en la pantalla
+  lighting.py find SERIAL CH      solo ese ventilador, parpadeando en blanco (Layout → Find my fans)
+  lighting.py lcd-image SERIAL CH RUTA [OPTS]   imagen/GIF a 480×480 (OPTS: {"crop": {x,y,size}, "start": s, "len": s})
   lighting.py rescan              vuelve a detectar placa y RAM (OpenRGB tarda unos segundos)
 """
 import json
+import math
 import re
 import os
 import shlex
@@ -28,13 +31,22 @@ API = "http://127.0.0.1:27003"
 SERVICE = "openlinkhub.service"
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "shell", "openrgb-devices.json")
 LCD_MAX = 5 * 1024 * 1024        # límite de subida de OpenLinkHub
+# Copia de lo que quedó en la pantalla para Settings: un nombre nuevo por subida (Qt sigue leyendo el archivo
+# viejo si se pisa el mismo, y la vista previa mezclaba el GIF anterior)
+LCD_SHOWN_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "shell", "lcd")
 
-# Efecto de Settings → perfil de OpenLinkHub / modo de OpenRGB
-OLH_FX = {"static": "static", "wallpaper": "static", "breathing": "colorpulse", "cycle": "rainbow",
-          "rainbow": "rainbowwave", "temp": "cpu-temperature", "spectrum": "colorwave", "off": "static"}
+# Efecto de Settings → perfil de OpenLinkHub (ver olh_effect) / modo de OpenRGB. El hub LINK no tiene
+# rainbowwave ni colorwave (no hacían nada) y colorpulse va de un color a negro y salta de golpe al color.
 ORGB_FX = {"static": ["static", "direct"], "wallpaper": ["static", "direct"], "temp": ["static", "direct"],
            "breathing": ["breathing"], "cycle": ["spectrum cycle", "color cycle"], "rainbow": ["rainbow", "rainbow wave"],
-           "spectrum": ["spectrum cycle", "rainbow"], "off": ["off"]}
+           "spectrum": ["static", "direct"], "spin": ["chase fade", "chase"], "off": ["off"],
+           # placa y RAM no tienen estos efectos: el más parecido que traen
+           **{fx: ["chase fade", "chase"] for fx in ("marquee", "spinner", "arc", "wave", "rotarystack", "sequential", "circleshift")},
+           # "Random Flicker" de la RAM/placa no usa el color (elige colores al azar): estos van con su color
+           "storm": ["static", "direct"], "flickering": ["static", "direct"], "rain": ["breathing"],
+           **{fx: ["spectrum cycle", "rainbow"] for fx in ("watercolor", "nebula", "colorwarp", "rotator")},
+           **{fx: ["rainbow", "spectrum cycle"] for fx in ("pastel", "spiral", "pastelspiral")},
+           "colorpulse": ["breathing"], "liquid": ["static", "direct"]}
 LCD_MODES = {"liquid": 0, "cpu": 2, "gpu": 3, "both": 6, "clock": 9, "image": 10}
 
 
@@ -56,22 +68,47 @@ def api(path, payload=None, method=None):
         return None
 
 
-def rgb(hexcolor):
+def led(hexcolor):
+    """Color de pantalla → color para LEDs. Los LEDs son lineales: sin corregir la gama, el poco verde y azul de un rojo
+    de pantalla (#ff2a2a) se ve como rosado. Devuelve "rrggbb"."""
     h = (hexcolor or "#ffffff").lstrip("#")[:6].ljust(6, "f")
+    return "".join(f"{round((int(h[i:i + 2], 16) / 255) ** 2.2 * 255):02x}" for i in (0, 2, 4))
+
+
+def rgb(hexcolor):
+    h = led(hexcolor)
     return {"red": int(h[0:2], 16), "green": int(h[2:4], 16), "blue": int(h[4:6], 16), "brightness": 1}
 
 
 # ---------------------------------------------------------------- OpenLinkHub
+CPU_SAMPLE = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "shell-lighting-cpu.json")
+
+
 def service_state():
-    r = run(["systemctl", "show", SERVICE, "-p", "ActiveState", "-p", "MemoryCurrent", "-p", "CPUUsageNSec",
-             "-p", "ActiveEnterTimestampMonotonic", "-p", "LoadState"])
+    """memory: RAM del proceso (VmRSS; MemoryCurrent de systemd suma la caché de disco). cpu: % de un núcleo desde la
+    lectura anterior (Settings lee cada 3 s); el promedio desde que arrancó incluía la carga inicial de las imágenes."""
+    r = run(["systemctl", "show", SERVICE, "-p", "ActiveState", "-p", "CPUUsageNSec", "-p", "MainPID", "-p", "LoadState"])
     props = dict(l.split("=", 1) for l in (r.stdout if r else "").splitlines() if "=" in l)
     num = lambda k: int(props[k]) if props.get(k, "").isdigit() else 0
-    up = time.monotonic() * 1e6 - num("ActiveEnterTimestampMonotonic")
-    return {"installed": props.get("LoadState") == "loaded", "active": props.get("ActiveState") == "active",
-            "memory": num("MemoryCurrent"),
-            # CPU promedio desde que arrancó, en % de un núcleo
-            "cpu": round(num("CPUUsageNSec") / 1e3 / up * 100, 2) if up > 0 and props.get("ActiveState") == "active" else 0}
+    active = props.get("ActiveState") == "active"
+    rss = 0
+    try:
+        rss = next(int(l.split()[1]) * 1024 for l in open(f"/proc/{num('MainPID')}/status") if l.startswith("VmRSS:"))
+    except (OSError, StopIteration, ValueError):
+        pass
+    now, used, cpu = time.monotonic(), num("CPUUsageNSec"), 0.0
+    try:
+        prev = json.load(open(CPU_SAMPLE))
+        if prev["pid"] == num("MainPID") and now > prev["t"]:
+            cpu = (used - prev["ns"]) / 1e9 / (now - prev["t"]) * 100
+    except (OSError, ValueError, KeyError):
+        pass
+    try:
+        json.dump({"pid": num("MainPID"), "t": now, "ns": used}, open(CPU_SAMPLE, "w"))
+    except OSError:
+        pass
+    return {"installed": props.get("LoadState") == "loaded", "active": active,
+            "memory": rss if active else 0, "cpu": round(max(0.0, cpu), 1) if active else 0}
 
 
 def link_hubs():
@@ -84,26 +121,122 @@ def link_hubs():
             continue
         hubs.append({"serial": serial, "product": d.get("Product", ""),
                      "members": sorted(({"channel": m.get("channelId"), "name": m.get("name", ""), "label": m.get("label", ""),
-                                         "rgb": m.get("rgb", ""), "temperature": m.get("temperature", 0),
+                                         "rgb": m.get("rgb", ""), "temperature": m.get("temperature", 0), "rpm": m.get("rpm", 0),
                                          # campos sin etiqueta json en OpenLinkHub: salen con el nombre de Go
                                          "pump": bool(m.get("AIO")), "lcd": bool(m.get("LCDSerial"))}
                                         for m in members.values()), key=lambda m: m["channel"])})
     return hubs
 
 
+# Velocidad de ventiladores y bomba (Settings → Lighting → Fans). Quiet y Performance son de OpenLinkHub y miden la
+# CPU; Balanced es propio y mide el líquido como "Equilibrado" de iCUE: ~60% (~1450 RPM en los QX) a 35 °C.
+FAN_PROFILES = ("Quiet", "Balanced", "Performance")
+BALANCED = {"fans": [(20, 50), (30, 55), (35, 60), (40, 70), (45, 85), (50, 100), (60, 100)],
+            "pump": [(20, 70), (35, 75), (45, 90), (50, 100), (60, 100)]}
+
+
+def olh_fan_profile(name):
+    name = name if name in FAN_PROFILES else "Balanced"
+    if name == "Balanced":
+        existing = (api("/api/temperatures/") or {}).get("data") or {}
+        if "Balanced" not in existing:
+            api("/api/temperatures/new", {"profile": "Balanced", "sensor": 2, "static": False, "linear": False, "zeroRpm": False})
+            for kind, points in ((0, BALANCED["pump"]), (1, BALANCED["fans"])):
+                api("/api/temperatures/updateGraph", {"profile": "Balanced", "updateType": kind,
+                                                      "points": [{"x": x, "y": y} for x, y in points]}, "PUT")
+    return name
+
+
+def olh_set_fans(name):
+    name = olh_fan_profile(name)
+    for hub in link_hubs():
+        api("/api/speed", {"deviceId": hub["serial"], "channelId": -1, "profile": name})
+
+
+def olh_heal_speed(fans="Balanced"):
+    """Si quedó guardado el perfil de emergencia (aioCriticalTemperature) con el refrigerante normal, vuelve al elegido."""
+    for hub in link_hubs():
+        pump = next((m for m in hub["members"] if m["pump"]), None)
+        temp = pump["temperature"] if pump else 0
+        for _ in range(10):                  # recién arrancado, OpenLinkHub tarda en leer la temperatura
+            if not pump or temp > 1:
+                break
+            time.sleep(0.5)
+            pump = next((m for h in link_hubs() if h["serial"] == hub["serial"] for m in h["members"] if m["pump"]), None)
+            temp = pump["temperature"] if pump else 0
+        devices = ((api("/api/devices/") or {}).get("devices") or {}).get(hub["serial"], {}).get("GetDevice", {}).get("devices") or {}
+        stuck = any(m.get("profile") == "aioCriticalTemperature" for m in devices.values())
+        if stuck and 1 < temp < 45:
+            api("/api/speed", {"deviceId": hub["serial"], "channelId": -1, "profile": olh_fan_profile(fans)})
+
+
+def hue_shift(hexcolor, degrees):
+    import colorsys
+    h = (hexcolor or "#ffffff").lstrip("#")[:6]
+    hh, l, sat = colorsys.rgb_to_hls(*(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+    return "#" + "".join(f"{round(c * 255):02x}" for c in colorsys.hls_to_rgb((hh + degrees / 360) % 1, l, sat))
+
+
+def zones(colors):
+    """Paradas del perfil gradient de OpenLinkHub (repartidas en el tiempo, vuelve de la última a la primera)."""
+    return {str(i): dict(rgb(c), position=round(i / len(colors), 3)) for i, c in enumerate(colors)}
+
+
+# Más efectos del hub: fx → (perfil de OpenLinkHub, segundos por vuelta con la velocidad al 45%, color final).
+# Visor no está: el perfil existe pero el hub LINK no lo dibuja (lsh.go 0.9.7 no tiene ese caso).
+# El color final: "same" = el elegido, "black" = apagado, "near"/"far" = el elegido corrido 40°/90° de tono.
+# La vista previa de Settings (lightfx.js → ring) los dibuja con las mismas cuentas que OpenLinkHub 0.9.7.
+OLH_MORE = {
+    "marquee": ("marquee", 5, "same"), "spinner": ("spinner", 1, "same"), "arc": ("arc", 2, "near"),
+    "wave": ("wave", 5, "same"), "rain": ("rain", 2, "near"),
+    "storm": ("storm", 4, "white"), "flickering": ("flickering", 1, "same"), "watercolor": ("watercolor", 8, "same"),
+    "nebula": ("nebula", 5, "same"), "colorwarp": ("colorwarp", 3, "same"), "pastel": ("pastelrainbow", 4, "same"),
+    "spiral": ("spiralrainbow", 2, "same"), "pastelspiral": ("pastelspiralrainbow", 2, "same"),
+    "rotator": ("rotator", 5, "same"), "rotarystack": ("rotarystack", 5, "near"), "sequential": ("sequential", 5, "black"),
+    "circleshift": ("circleshift", 5, "far"), "colorpulse": ("colorpulse", 2, "black"),
+}
+
+
+def olh_effect(look, speed):
+    """Perfil de OpenLinkHub y lo que se le manda. Los tiempos imitan la vista previa de Settings (lightfx.js):
+    sp = 0.2 + speed / 40. OpenLinkHub mide `speed` en segundos (1–10)."""
+    fx, color = look["fx"], look["color"]
+    sp = 0.2 + speed / 40
+    secs = lambda x: round(max(1.0, min(10.0, x)), 2)
+    black = rgb("#000000")
+    if fx == "off":
+        return "static", {"startColor": black, "endColor": black, "speed": 1}
+    if fx == "breathing":           # de ida y vuelta entre el color y apagado (colorshift), sin saltos
+        return "colorshift", {"startColor": rgb(color), "endColor": black, "speed": secs(math.pi / (2 * sp))}
+    if fx == "cycle":               # todo el PC del mismo color, recorriendo el círculo de colores
+        wheel = ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff"]
+        return "gradient", {"startColor": rgb(color), "endColor": rgb(color), "speed": secs(9 / sp), "colorZones": zones(wheel)}
+    if fx == "rainbow":             # arcoíris girando en cada ventilador
+        return "rainbow", {"startColor": rgb(color), "endColor": rgb(color), "speed": secs(6 / sp)}
+    if fx == "spectrum":            # el color va y viene hacia sus vecinos (±50°)
+        stops = [color, hue_shift(color, 50), color, hue_shift(color, -50)]
+        return "gradient", {"startColor": rgb(color), "endColor": rgb(color), "speed": secs(2 * math.pi / sp), "colorZones": zones(stops)}
+    if fx == "spin":                # una luz que da vueltas en el aro de cada ventilador
+        return "circle", {"startColor": rgb(color), "endColor": rgb(color), "speed": secs(2.5 / sp)}
+    if fx in OLH_MORE:              # el resto de efectos del hub, tal cual
+        profile, base, end = OLH_MORE[fx]
+        end = {"same": color, "black": "#000000", "white": "#ffffff", "near": hue_shift(color, 40), "far": hue_shift(color, 90)}[end]
+        start = "#ffffff" if fx == "rotator" else color
+        return profile, {"startColor": rgb(start), "endColor": rgb(end), "speed": secs(base * 1.325 / sp)}
+    if fx == "liquid":              # frío → caliente según el líquido del AIO (cambia despacio)
+        return "liquid-temperature", {"startColor": rgb("#2a5bff"), "endColor": rgb("#ff2a2a"), "speed": 4}
+    if fx == "temp":                # frío → caliente según la CPU
+        return "cpu-temperature", {"startColor": rgb("#2a5bff"), "endColor": rgb("#ff2a2a"), "speed": 4}
+    return "static", {"startColor": rgb(color), "endColor": rgb(color), "speed": 1}
+
+
 def olh_apply(look, brightness, speed, lcd):
     for hub in link_hubs():
         serial = hub["serial"]
-        fx, color = look["fx"], look["color"]
-        profile = OLH_FX.get(fx, "static")
-        start, end = rgb("#000000" if fx == "off" else color), rgb("#000000")
-        if fx == "spectrum":
-            end = rgb(look.get("color2") or color)
-        if fx == "temp":                           # frío → caliente
-            start, end = rgb("#2a5bff"), rgb("#ff2a2a")
-        api("/api/color/change", {"deviceId": serial, "profile": profile, "startColor": start, "middleColor": rgb("#ffd21e"),
-                                  "endColor": end, "speed": max(1, min(10, round(10 - (speed - 1) * 9 / 99))),
-                                  "rgbMinTemp": 35, "rgbMaxTemp": 85}, "PUT")
+        fx = look["fx"]
+        profile, data = olh_effect(look, speed)
+        api("/api/color/change", dict({"deviceId": serial, "profile": profile, "middleColor": rgb("#ffd21e"),
+                                       "rgbMinTemp": 35, "rgbMaxTemp": 85}, **data), "PUT")
         api("/api/color", {"deviceId": serial, "channelId": -1, "profile": profile})
         api("/api/brightness/gradual", {"deviceId": serial, "brightness": 0 if fx == "off" else int(brightness)})
         for m in hub["members"]:
@@ -117,6 +250,35 @@ def olh_apply(look, brightness, speed, lcd):
 
 
 # ---------------------------------------------------------------- OpenRGB
+ORGB_USER = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "OpenRGB", "OpenRGB.json")
+# Config propia de OpenRGB (--config): solo detectores de placa y RAM. Con todos, cada orden tardaba ~10 s (detecta
+# mouse, receptor Logitech…) y le hablaba al hub Corsair mientras lo maneja OpenLinkHub → lecturas basura del
+# refrigerante (200 °C) y OpenLinkHub en modo crítico (todo al 100%). La config del usuario no se toca.
+ORGB_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "shell", "openrgb")
+ORGB_KEEP = ("dram", "motherboard", "aura", "mystic light", "rgb fusion", "polychrome")
+
+
+def openrgb_config():
+    path = os.path.join(ORGB_DIR, "OpenRGB.json")
+    if os.path.exists(path):
+        return ORGB_DIR
+    try:
+        names = list(json.load(open(ORGB_USER))["Detectors"]["detectors"])
+    except (OSError, ValueError, KeyError):
+        names = []
+    names = names or ["Corsair iCUE Link System Hub"]
+    detectors = {n: any(k in n.lower() for k in ORGB_KEEP) and "corsair" not in n.lower() for n in names}
+    os.makedirs(ORGB_DIR, exist_ok=True)
+    json.dump({"Detectors": {"detectors": detectors}}, open(path, "w"), indent=4)
+    if os.path.exists(CACHE):
+        os.remove(CACHE)       # con otros detectores cambian los índices
+    return ORGB_DIR
+
+
+def openrgb(*args, timeout=60):
+    return run(["openrgb", "--config", openrgb_config(), "--noautoconnect", *args], timeout=timeout)
+
+
 def openrgb_devices(rescan=False):
     if not shutil.which("openrgb"):
         return []
@@ -128,7 +290,7 @@ def openrgb_devices(rescan=False):
         except ValueError:
             pass
     # -l solo da los nombres (OpenRGB 1.1); -ld trae tipo y modos
-    r = run(["openrgb", "--noautoconnect", "-ld"], timeout=60)
+    r = openrgb("-ld")
     devices, cur = [], None
     for line in (r.stdout if r else "").splitlines():
         head = re.match(r"^(\d+): (.+)$", line)     # "3: ASUS ROG …" (los serial del hub Corsair van sueltos)
@@ -166,9 +328,9 @@ def openrgb_apply(looks, brightness, speed):
             continue
         args += ["-d", str(dev["index"]), "-m", mode]
         if look["fx"] != "off":
-            args += ["-c", look["color"].lstrip("#")[:6], "-b", str(int(brightness)), "-s", str(int(speed))]
+            args += ["-c", led(look["color"]), "-b", str(int(brightness)), "-s", str(int(speed))]
     if args:
-        run(["openrgb", "--noautoconnect"] + args, timeout=60)
+        openrgb(*args)
 
 
 # ---------------------------------------------------------------- comandos
@@ -194,24 +356,55 @@ def cmd_apply(cfg):
     looks = looks_from(cfg)
     bri, spd = cfg.get("scene", {}).get("brightness", 80), cfg.get("scene", {}).get("speed", 45)
     if service_state()["active"]:
+        olh_heal_speed(cfg.get("fans", "Balanced"))
         olh_apply(looks["link"], bri, spd, cfg.get("lcd") if cfg.get("enabled", True) else {"mode": "off"})
     openrgb_apply({"board": looks["board"], "ram": looks["ram"]}, bri, spd)
+
+
+POLKIT_STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "shell", "lighting-polkit")
+
+
+def systemctl(verb):
+    """start/stop sin contraseña; anota si la regla de polkit dejó hacerlo (la carpeta de reglas no se puede leer)."""
+    r = run(["systemctl", verb, "--no-ask-password", SERVICE])
+    os.makedirs(os.path.dirname(POLKIT_STATE), exist_ok=True)
+    with open(POLKIT_STATE, "w") as f:
+        f.write("1" if r and r.returncode == 0 else "0")
+
+
+def polkit_ok():
+    try:
+        return open(POLKIT_STATE).read().strip() == "1"
+    except OSError:
+        return False
+
+
+def cmd_fans(name):
+    if service_state()["active"]:
+        olh_set_fans(name)
 
 
 def cmd_power(on, cfg):
     if on:
         if service_state()["installed"]:
-            run(["systemctl", "start", "--no-ask-password", SERVICE])
-            for _ in range(20):                   # espera a que la API conteste
+            systemctl("start")
+            # Espera a que la API conteste (1–25 s según las imágenes del LCD) y, después, al hub: la API responde
+            # con la lista vacía ~1 s antes de registrarlo, y la escena aplicada ahí no llegaba a los ventiladores
+            for _ in range(120):
                 if api("/api/devices/") is not None:
                     break
                 time.sleep(0.5)
+            for _ in range(40):
+                if any(h["members"] for h in link_hubs()):
+                    break
+                time.sleep(0.5)
+            olh_set_fans(cfg.get("fans", "Balanced"))
         cmd_apply(cfg)
     else:
         if service_state()["active"]:
             olh_apply({"fx": "off", "color": "#000000"}, 0, 50, {"mode": "off"})
         openrgb_apply({"board": {"fx": "off", "color": "#000000"}, "ram": {"fx": "off", "color": "#000000"}}, 0, 0)
-        run(["systemctl", "stop", "--no-ask-password", SERVICE])
+        systemctl("stop")
 
 
 def cmd_identify(serial, channel):
@@ -223,25 +416,66 @@ def cmd_identify(serial, channel):
     api("/api/color", {"deviceId": serial, "channelId": channel, "profile": member["rgb"] or "static"})
 
 
-def cmd_lcd_image(serial, channel, path):
-    """480×480 recortada al centro; si pasa de 5 MB baja cuadros por segundo y tamaño."""
+def cmd_find(serial, channel):
+    """Settings → Layout → Find my fans: ese ventilador parpadea en blanco y el resto se apaga. Lo devuelve a la
+    escena el próximo apply (Settings lo pide al terminar)."""
+    api("/api/color/change", {"deviceId": serial, "profile": "colorshift", "startColor": rgb("#ffffff"), "endColor": rgb("#000000"),
+                              "middleColor": rgb("#ffffff"), "speed": 1, "rgbMinTemp": 35, "rgbMaxTemp": 85}, "PUT")
+    for hub in link_hubs():
+        if hub["serial"] != serial:
+            continue
+        for m in hub["members"]:
+            api("/api/color", {"deviceId": serial, "channelId": m["channel"], "profile": "colorshift" if m["channel"] == channel else "off"})
+
+
+def gif(src, out, size, fps):
+    run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf",
+         f"scale={size}:{size}:flags=lanczos,fps={fps},split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=diff_mode=rectangle",
+         "-loop", "0", out], timeout=300)
+    return os.path.getsize(out) if os.path.exists(out) else LCD_MAX + 1
+
+
+# De mejor a peor; el GIF entra entero (sin recortar la duración), así que uno largo baja de tamaño y cuadros
+LCD_STEPS = ((480, 20), (480, 15), (400, 15), (360, 12), (320, 12), (280, 10), (240, 10), (240, 8), (200, 8), (160, 6))
+
+
+def cmd_lcd_image(serial, channel, path, opts=None):
+    """480×480 del encuadre elegido en Settings (o el centro), bajo 5 MB. opts: {crop: {x, y, size}, start, len}
+    en px del original y segundos. El original se lee una sola vez (uno de 300 MB tarda ~5 s en decodificarse); una
+    pasada chica estima el peso y se codifica directo el mejor paso que entra."""
     if not shutil.which("ffmpeg") or not os.path.exists(path):
         return print(json.dumps({"ok": False, "error": "ffmpeg or the file is missing"}))
-    name = "shell" + str(int(time.time()))     # OpenLinkHub solo acepta nombres alfanuméricos
+    # Siempre el mismo nombre: OpenLinkHub guarda cada imagen subida y al arrancar decodifica TODOS los cuadros de
+    # todos los GIF (con varios, 1.2 GB y ~25 s). Subir con el mismo nombre pisa el archivo y la copia en memoria.
+    name = "shell"
     with tempfile.TemporaryDirectory() as tmp:
-        out = os.path.join(tmp, name + ".gif")
-        for size, fps in ((480, 20), (400, 15), (320, 12), (240, 10)):
-            run(["ffmpeg", "-v", "error", "-y", "-i", path, "-vf",
-                 f"crop='min(iw,ih)':'min(iw,ih)',scale={size}:{size}:flags=lanczos,fps={fps},split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=diff_mode=rectangle",
-                 "-loop", "0", out], timeout=300)
-            if os.path.exists(out) and os.path.getsize(out) <= LCD_MAX:
+        src, out = os.path.join(tmp, "src.mkv"), os.path.join(tmp, name + ".gif")
+        crop = (opts or {}).get("crop") or {}
+        box = (f"crop={int(crop['size'])}:{int(crop['size'])}:{int(crop['x'])}:{int(crop['y'])}" if crop.get("size")
+               else "crop='min(iw,ih)':'min(iw,ih)'")
+        start, length = float((opts or {}).get("start") or 0), float((opts or {}).get("len") or 0)
+        clip = (["-ss", str(start)] if start > 0 else []) + (["-t", str(length)] if length > 0 else [])
+        run(["ffmpeg", "-v", "error", "-y", *clip, "-i", path,
+             "-vf", f"{box},scale=480:480:flags=lanczos,fps=20", "-c:v", "ffv1", src], timeout=300)
+        probe = gif(src, os.path.join(tmp, "probe.gif"), 160, 6)
+        fits = [st for st in LCD_STEPS if probe * (st[0] / 160) ** 2 * st[1] / 6 <= LCD_MAX * 0.9]
+        first = LCD_STEPS.index(fits[0]) if fits else len(LCD_STEPS) - 1
+        for size, fps in LCD_STEPS[first:]:
+            if gif(src, out, size, fps) <= LCD_MAX:
                 break
         else:
             return print(json.dumps({"ok": False, "error": "Couldn't fit the image under 5 MB"}))
         r = run(["curl", "-s", "-F", f"animationFile=@{out}", API + "/api/lcd/upload"], timeout=60)
+        shown = ""
+        if r and r.returncode == 0:
+            os.makedirs(LCD_SHOWN_DIR, exist_ok=True)
+            for old in os.listdir(LCD_SHOWN_DIR):
+                os.remove(os.path.join(LCD_SHOWN_DIR, old))
+            shown = os.path.join(LCD_SHOWN_DIR, f"screen-{time.time_ns()}.gif")
+            shutil.copyfile(out, shown)
     api("/api/lcd/image", {"deviceId": serial, "channelId": channel, "image": name})
     api("/api/lcd", {"deviceId": serial, "channelId": channel, "mode": LCD_MODES["image"]})
-    print(json.dumps({"ok": bool(r and r.returncode == 0), "name": name}))
+    print(json.dumps({"ok": bool(shown), "name": name, "shown": shown}))
 
 
 def cmd_status():
@@ -251,7 +485,7 @@ def cmd_status():
         "olh": dict(svc, hubs=link_hubs() if svc["active"] else []),
         "openrgb": {"installed": bool(shutil.which("openrgb")), "devices": openrgb_devices()},
         "i2c": {"loaded": bool(i2c), "access": bool(i2c) and all(os.access("/dev/" + f, os.R_OK | os.W_OK) for f in i2c)},
-        "polkit": os.path.exists("/etc/polkit-1/rules.d/50-shell-lighting.rules"),
+        "polkit": polkit_ok(),
     }))
 
 
@@ -263,10 +497,14 @@ def main(argv):
         cmd_apply(json.loads(argv[2]))
     elif cmd == "power":
         cmd_power(argv[2] == "on", json.loads(argv[3]) if len(argv) > 3 else {})
+    elif cmd == "fans":
+        cmd_fans(argv[2])
+    elif cmd == "find":
+        cmd_find(argv[2], int(argv[3]))
     elif cmd == "identify":
         cmd_identify(argv[2], int(argv[3]))
     elif cmd == "lcd-image":
-        cmd_lcd_image(argv[2], int(argv[3]), argv[4])
+        cmd_lcd_image(argv[2], int(argv[3]), argv[4], json.loads(argv[5]) if len(argv) > 5 else None)
     elif cmd == "rescan":
         print(json.dumps(openrgb_devices(rescan=True)))
     else:

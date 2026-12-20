@@ -13,7 +13,9 @@ import qs.common
 Singleton {
     id: root
     property bool active: false
-    property string action: "copy"        // copy | ocr | search | record
+    property string action: "copy"        // copy | ocr | search | record | share
+    // Región para compartir pantalla (modules/sharePicker): se avisa en vez de recortar
+    signal sharePicked(string output, int x, int y, int w, int h)
     readonly property string dir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-region"
 
     function frozen(screenName) { return dir + "/" + screenName + ".png"; }
@@ -68,6 +70,10 @@ Singleton {
         const out = dir + "/snip-" + Date.now() + ".png";
         if (w < 2 || h < 2) { cleanup(); return; }
         switch (action) {
+        case "share":
+            cleanup();
+            sharePicked(screen.name, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+            break;
         case "copy":
             // Con carpeta en Settings → Interface → Save paths también queda guardada ahí ($5)
             Quickshell.execDetached(["bash", "-c",

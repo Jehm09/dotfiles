@@ -14,6 +14,13 @@ Page {
     title: "Background"
     description: "Pick a wallpaper; the colors of everything follow it."
     readonly property var clock: Config.options.background.clock
+    // Monitor al que se aplica el fondo elegido ("" = todos); Inicio lo fija al tocar un monitor.
+    // Los monitores de izquierda a derecha.
+    readonly property string target: GlobalState.wallpaperTarget
+    readonly property var screens: [...Quickshell.screens].sort((a, b) => a.x - b.x)
+    function screenLabel(s) { return s.model || s.name; }
+    // Distintos por monitor: cada fondo marcado dice en cuál está
+    readonly property bool split: IiConfig.wallpapers.length > 1
 
     Section {
         icon: "wallpaper"; title: "Wallpaper"; subtitle: Wallpapers.directory
@@ -54,7 +61,7 @@ Page {
                 BarButton { implicitHeight: Theme.s(30); padding: Theme.s(10); baseColor: Theme.layer2
                     Icon { text: "shuffle"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
                     Label { text: "Random"; anchors.verticalCenter: parent.verticalCenter }
-                    onClicked: Wallpapers.random() }
+                    onClicked: Wallpapers.random(page.target) }
             }
             Process {
                 id: dirPicker
@@ -64,6 +71,17 @@ Page {
                 }
             }
         }
+        SettingRow {
+            visible: page.screens.length > 1
+            label: "Apply to"; description: "Each monitor can have its own wallpaper"
+            Segmented {
+                options: [{ value: "", label: page.screens.length === 2 ? "Both" : "All" }]
+                    .concat(page.screens.map(s => ({ value: s.name, label: page.screenLabel(s) })))
+                value: page.target
+                onPicked: v => GlobalState.wallpaperTarget = v
+            }
+        }
+        WallpaperThumbs { id: thumbCache; dir: Wallpapers.directory }
         GridView {
             id: grid
             width: parent.width
@@ -77,7 +95,9 @@ Page {
                 id: cell
                 required property string filePath
                 required property string fileName
-                readonly property bool current: filePath === Wallpapers.current
+                // En qué monitores está este fondo (con uno elegido, solo ese cuenta)
+                readonly property var owners: page.screens.filter(s => (!page.target || s.name === page.target) && IiConfig.wallpaperFor(s.name) === filePath)
+                readonly property bool current: owners.length > 0
                 readonly property bool video: /\.(mp4|webm|mkv)$/i.test(fileName)
                 width: grid.cellWidth; height: grid.cellHeight
                 ClippingRectangle {
@@ -89,8 +109,9 @@ Page {
                     Image {
                         anchors.fill: parent
                         visible: !cell.video
-                        source: cell.video ? "" : "file://" + cell.filePath
-                        sourceSize.width: grid.cellWidth
+                        // Miniatura del caché (los originales pesan 10+ MB y dejaban la grilla vacía)
+                        source: thumbCache.source(cell.filePath)
+                        sourceSize.width: thumbCache.fallback(cell.filePath) ? grid.cellWidth : 0
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         opacity: status === Image.Ready ? 1 : 0
@@ -105,11 +126,24 @@ Page {
                     Rectangle {
                         visible: cell.current
                         anchors { right: parent.right; top: parent.top; margins: Theme.s(8) }
-                        width: Theme.s(22); height: width; radius: width / 2; color: Theme.primary
-                        Icon { anchors.centerIn: parent; text: "check"; size: Theme.s(15); color: Theme.onPrimary }
+                        width: badge.implicitWidth + (badgeName.visible ? Theme.s(14) : Theme.s(4)); height: Theme.s(22); radius: height / 2
+                        color: Theme.primary
+                        Row {
+                            id: badge
+                            anchors.centerIn: parent
+                            spacing: Theme.s(4)
+                            Icon { text: "check"; size: Theme.s(15); color: Theme.onPrimary; anchors.verticalCenter: parent.verticalCenter }
+                            Label {
+                                id: badgeName
+                                visible: page.split && !page.target
+                                text: cell.owners.map(s => page.screenLabel(s)).join(" · ")
+                                color: Theme.onPrimary; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
                     }
                 }
-                MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpapers.set(cell.filePath) }
+                MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Wallpapers.set(cell.filePath, page.target) }
             }
             Label { anchors.centerIn: parent; visible: grid.count === 0; text: "No images in this folder"; color: Theme.textDim }
         }
@@ -182,6 +216,8 @@ Page {
                 required property string modelData
                 required property int index
                 readonly property var entry: page.bg.images.find(i => i.id === modelData) ?? ({})
+                FileCheck { id: imgFile; path: (imgRow.entry.path ?? "").startsWith("/") ? imgRow.entry.path : "" }
+                readonly property bool missing: imgFile.checked && !imgFile.exists
                 width: parent.width
                 Rectangle { visible: imgRow.index > 0; width: parent.width; height: 1; color: Theme.line }
                 Item {
@@ -191,12 +227,14 @@ Page {
                         width: Theme.s(44); height: width; radius: Theme.s(8); color: Theme.layer2; clip: true
                         anchors.verticalCenter: parent.verticalCenter
                         AnimatedImage { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; playing: false   // miniatura: el primer cuadro
-                            source: imgRow.entry.path ? "file://" + imgRow.entry.path : "" }
+                            source: imgFile.exists ? "file://" + imgRow.entry.path : "" }
+                        Icon { anchors.centerIn: parent; visible: imgRow.missing; text: "broken_image"; size: Theme.s(20); color: Theme.error }
                     }
                     Column {
                         anchors { left: thumb.right; leftMargin: Theme.s(12); right: imgButtons.left; rightMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
                         Label { width: parent.width; text: (imgRow.entry.path ?? "").split("/").pop(); color: Theme.textHi }
-                        Label { width: parent.width; text: imgRow.entry.path ?? ""; color: Theme.textDim; font.pixelSize: Theme.s(11.5); elide: Text.ElideMiddle }
+                        Label { width: parent.width; text: imgRow.missing ? "File not found: " + imgRow.entry.path : imgRow.entry.path ?? ""
+                            color: imgRow.missing ? Theme.error : Theme.textDim; font.pixelSize: Theme.s(11.5); elide: Text.ElideMiddle }
                     }
                     Row {
                         id: imgButtons

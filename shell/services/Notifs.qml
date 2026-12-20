@@ -17,7 +17,16 @@ Singleton {
     property bool paused: false              // mouse sobre los popups: no se van
 
     function clearAll() { for (const n of [...list]) n.dismiss(); }
-    function hidePopup(n) { popups = popups.filter(p => p !== n); }
+    // Quitar un popup: primero se marca y el popup se va animado (NotificationPopups); al terminar llama a dropPopup
+    property var leaving: ({})               // id → true mientras sale
+    function hidePopup(n) {
+        if (!n || leaving[n.id] || !popups.includes(n)) return;
+        leaving = Object.assign({}, leaving, { [n.id]: true });
+    }
+    function dropPopup(n) {
+        popups = popups.filter(p => p && p !== n);
+        if (n) { const l = Object.assign({}, leaving); delete l[n.id]; leaving = l; }
+    }
 
     // Cuánto dura un popup: lo que pida la app si es razonable; si no, el valor de Settings
     // (las de baja prioridad, un poco menos). Las críticas se quedan hasta cerrarlas.
@@ -40,12 +49,12 @@ Singleton {
         repeat: true
         onTriggered: {
             const now = Date.now();
-            for (const n of root.popups) if (root.expiry[n.id] && root.expiry[n.id] <= now) root.hidePopup(n);
+            for (const n of root.popups) if (n && root.expiry[n.id] && root.expiry[n.id] <= now) root.hidePopup(n);
         }
     }
 
     function timeAgo(n, now) {
-        const t = arrived[n.id];
+        const t = n ? arrived[n.id] : 0;
         if (!t) return "";
         const m = Math.floor((now - t) / 60000);
         return m < 1 ? "now" : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : `${Math.floor(m / 1440)}d`;

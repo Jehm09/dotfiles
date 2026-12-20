@@ -73,6 +73,8 @@ jq --argjson map "$map_json" --arg user "$user" '
     | .lock.login.user = $user' "$CONFIG" \
     | write_if_changed "$SHARED/config/settings/quickshell/config.json"
 
+# Config propia del shell (tamaño, reloj, bloqueo): greeter.qml usa la misma LockSurface
+copy_if_changed "${XDG_CONFIG_HOME:-$HOME/.config}/settings/shell/config.json" "$SHARED/config/settings/shell/config.json"
 copy_if_changed "$GENERATED/colors.json" "$SHARED/state/quickshell/user/generated/colors.json"
 copy_if_changed "$GENERATED/wallpaper/category.txt" "$SHARED/state/quickshell/user/generated/wallpaper/category.txt"
 

@@ -91,20 +91,17 @@ GREETD_OUTPUT_FILE=/etc/greetd/greeter-output
 # actualice sin sudo, igual que greeter-output.
 GREETD_KEYBOARD_FILE=/etc/greetd/greeter-keyboard
 
-# Pantalla de inicio igual al bloqueo (Settings → Lock & login → greeter Quickshell). El greeter corre como
-# `greeter` y no puede leer $HOME: se le copia el shell ii (solo lectura) y una carpeta de joe donde
+# Pantalla de inicio igual al bloqueo (Settings → Lock screen → Login screen). El greeter corre como
+# `greeter` y no puede leer $HOME: se le copia el shell (solo lectura) y una carpeta de joe donde
 # scripts/greeter/sync-greeter.sh deja greeter.conf, config, colores y fondos, sin sudo.
-GREETER_QS_DIR=/usr/share/dotfiles-greeter/ii
+GREETER_QS_DIR=/usr/share/dotfiles-greeter/shell
 GREETER_SHARED_DIR=/var/lib/greeter/shared
-# Todavía es el greeter de ii (shell viejo): se copia desde el clon de end-4, que sigue en disco aunque ya no se
-# enlace en ~/.config. Pendiente pasarlo al shell propio.
-GREETER_QS_SOURCE="${DOTFILES_UPSTREAM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/upstream}/dots/.config/quickshell/ii"
+GREETER_QS_SOURCE="$DOTFILES_DIR/shell"
 GREETER_SYNC="$GREETER_QS_SOURCE/scripts/greeter/sync-greeter.sh"
 # Lo privilegiado (copia del shell, fuentes, carpeta compartida, Lua) lo hace un solo script, que Settings también
 # corre con pkexec.
 GREETER_INSTALL="$GREETER_QS_SOURCE/scripts/greeter/install-greeter.sh"
-# La config de Hyprland del greeter se lee del shell propio (es igual a la de ii salvo un comentario).
-GREETER_LUA="$DOTFILES_DIR/shell/scripts/greeter/hyprland-greeter-config.lua"
+GREETER_LUA="$GREETER_QS_SOURCE/scripts/greeter/hyprland-greeter-config.lua"
 
 # Left behind by the Cagebreak variant, which needed a wrapper to turn the
 # description into a connector name. Removed on apply.
@@ -486,7 +483,7 @@ cmd_check() {
     step "Quickshell greeter"
     if [[ ! -f "$GREETER_QS_DIR/greeter.qml" ]]; then
         info "not installed — 'setup greeter apply' copies it (sysc-greet is used meanwhile)"
-    elif ! diff -rq "$(readlink -f "$GREETER_QS_SOURCE")" "$GREETER_QS_DIR" &>/dev/null; then
+    elif ! diff -rq --exclude=target --exclude=.runtime --exclude=__pycache__ "$(readlink -f "$GREETER_QS_SOURCE")" "$GREETER_QS_DIR" &>/dev/null; then
         warn "the copy in $GREETER_QS_DIR is older than the shell — run 'setup greeter apply'"
     else
         success "copy in $GREETER_QS_DIR up to date"

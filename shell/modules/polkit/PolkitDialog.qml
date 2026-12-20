@@ -202,7 +202,7 @@ Scope {
                             ActionButton { text: "Cancel"; onClicked: root.cancel() }
                             ActionButton {
                                 primary: true
-                                icon: root.waiting ? "progress_activity" : "lock_open"
+                                icon: "lock_open"
                                 spinning: root.waiting
                                 text: "Authenticate"
                                 enabled: field.text !== "" && !root.waiting

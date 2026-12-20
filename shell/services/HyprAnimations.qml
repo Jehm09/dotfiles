@@ -28,6 +28,12 @@ Singleton {
         if (k) for (const key in base) a[key] = Math.round(base[key] * k / 10) * 10;
     }
 
+    // Valores de fábrica (los mismos que Config.qml → animations); Settings → Animations → Reset
+    readonly property var defaults: ({ enabled: true, preset: "default", windowsIn: "popin", windowsInMs: 300, windowsOut: "popin",
+        windowsOutMs: 200, windowsMove: "slide", windowsMoveMs: 300, workspaces: "slide", workspacesMs: 700, scratchpad: "top",
+        curve: "emphasizedDecel", curvePoints: [0.05, 0.7, 0.1, 1], dimInactive: true, dimStrength: 0.05, panelsSpeed: 100, reduceMotion: false })
+    function reset() { for (const key in defaults) a[key] = defaults[key]; }
+
     // Hyprland mide la velocidad en décimas de segundo
     function sp(ms) { return Math.max(0.1, Math.round(ms / 10) / 10); }
     function anim(leaf, ms, curve, style, enabled) {
@@ -40,7 +46,7 @@ Singleton {
         // Con rebote al salir se ve raro: el cierre usa una aceleración simple
         const out = p[1] > 1 || p[3] > 1 ? "emphasizedAccel" : c;
         const winStyle = s => s === "slide" ? "slide" : s === "fade" ? "" : "popin 80%";
-        const ws = ({ slide: "slide", slidevert: "slidevert", fade: "fade", slidefade: "slidefade 20%" })[a.workspaces] ?? "slide";
+        const ws = ({ slide: "slide", slidevert: "slidevert", fade: "fade", slidefade: "slidefade 20%", slidefadevert: "slidefadevert 20%" })[a.workspaces] ?? "slide";
         return [
             "-- Generado por Settings → Animations del shell. No editar a mano.",
             `hl.curve("linear", { type = "bezier", points = {{0, 0}, {1, 1}} })`,
@@ -61,7 +67,8 @@ Singleton {
     function apply() {
         const code = lua();
         file_.setText(code);
-        Quickshell.execDetached(["hyprctl", "eval", code]);
+        // Sin los comentarios: si el código empieza con "--", hyprctl lo toma como una opción y no aplica nada
+        Quickshell.execDetached(["hyprctl", "eval", code.replace(/^--.*\n/gm, "")]);
     }
 
     FileView { id: file_; path: root.file; preload: false }

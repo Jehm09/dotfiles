@@ -496,6 +496,15 @@ if [[ $_do_hwfix == true ]]; then
     done
     lsmod | grep -q '^i2c_dev' || sudo modprobe i2c-dev
 
+    # OpenLinkHub decodifica al arrancar todos los GIF de su carpeta: solo queda el que sube Settings (shell.gif).
+    # Los de ejemplo del paquete se borran y pacman no los vuelve a instalar al actualizar (NoExtract)
+    _olh_gifs="var/lib/openlinkhub/database/lcd/images/*.gif"
+    if ! grep -qF "$_olh_gifs" /etc/pacman.conf; then
+        info "Skipping OpenLinkHub's sample GIFs on updates (pacman.conf NoExtract)..."
+        sudo sed -i "/^\[options\]/a NoExtract   = $_olh_gifs" /etc/pacman.conf
+    fi
+    sudo rm -f /var/lib/openlinkhub/database/lcd/images/{concentric,openlinkhub}.gif
+
     _modprobe_src="$REPO_ROOT/packages/modprobe/blacklist-hid-logitech-hidpp.conf"
     _modprobe_dst="/etc/modprobe.d/blacklist-hid-logitech-hidpp.conf"
 

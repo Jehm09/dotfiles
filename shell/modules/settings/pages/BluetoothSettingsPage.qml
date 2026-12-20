@@ -67,7 +67,7 @@ Page {
     }
     function startScan() {
         if (!adapter || !powered) return;
-        adapter.discovering = true;
+        BluetoothScan.hold("settings", true);
         scanStop.restart();
     }
     function pair(d) { error = ""; pairingDevice = d; d.pair(); }
@@ -86,9 +86,9 @@ Page {
 
     // Busca solo mientras la página está abierta, y se detiene sola (gasta batería y radio)
     Component.onCompleted: startScan()
-    Component.onDestruction: if (scanning) adapter.discovering = false
+    Component.onDestruction: BluetoothScan.hold("settings", false)
     onPoweredChanged: if (powered) startScan()
-    Timer { id: scanStop; interval: 30000; onTriggered: if (page.scanning) page.adapter.discovering = false }
+    Timer { id: scanStop; interval: 30000; onTriggered: BluetoothScan.hold("settings", false) }
 
     // Agente de emparejamiento: confirma códigos con la persona en vez de fallar
     Process {

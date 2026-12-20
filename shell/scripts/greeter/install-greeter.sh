@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Instala, como root, lo que la pantalla de inicio necesita del shell (el greeter corre como `greeter` y no puede
-# leer $HOME): la config de Hyprland del greeter, una copia de solo lectura del shell ii, las fuentes que solo
+# leer $HOME): la config de Hyprland del greeter, una copia de solo lectura del shell, las fuentes que solo
 # están en ~/.local/share/fonts y la carpeta compartida a nombre del usuario (la llena sync-greeter.sh sin sudo).
-# Lo corren Settings → Lock & login (con pkexec) y `setup greeter apply` (con sudo).
+# Lo corren Settings → Lock screen → Login screen (con pkexec) y `setup greeter apply` (con sudo).
 #
 # Uso: install-greeter.sh USUARIO
 
@@ -20,7 +20,8 @@ shell_dir=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 install -Dm644 "$shell_dir/scripts/greeter/hyprland-greeter-config.lua" /etc/greetd/hyprland-greeter-config.lua
 
 install -d -m755 /usr/share/dotfiles-greeter
-rsync -a --delete --chown=root:root --chmod=Da+rx,Fa+r "$shell_dir/" /usr/share/dotfiles-greeter/ii/
+rsync -a --delete --exclude=target --exclude=.runtime --exclude=__pycache__ --chown=root:root --chmod=Da+rx,Fa+r \
+    "$shell_dir/" /usr/share/dotfiles-greeter/shell/
 
 install -d -m755 /usr/local/share/fonts
 for font in "$home/.local/share/fonts/illogical-impulse-google-sans-flex"; do

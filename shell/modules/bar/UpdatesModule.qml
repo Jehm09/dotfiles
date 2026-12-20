@@ -14,10 +14,11 @@ BarButton {
         : "Reboot to finish the last update"
     onClicked: GlobalState.openSettings("update")
     Icon {
+        visible: !Updates.busy
         anchors.verticalCenter: parent.verticalCenter
-        text: Updates.busy ? "progress_activity" : Updates.count > 0 ? "deployed_code" : "restart_alt"
+        text: Updates.count > 0 ? "deployed_code" : "restart_alt"
         color: Updates.news.length > 0 ? Theme.error : Theme.tertiary
-        RotationAnimation on rotation { running: Updates.busy; from: 0; to: 360; duration: 1000; loops: Animation.Infinite }
     }
+    Spinner { visible: Updates.busy; anchors.verticalCenter: parent.verticalCenter; color: Theme.tertiary }
     Label { visible: Updates.count > 0 && !Updates.busy; text: Updates.count; color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
 }

@@ -42,6 +42,11 @@ output_path = '~/.local/share/color-schemes/MaterialYouShell.colors'
 input_path = 'templates/vscode/color.txt'
 output_path = '~/.local/state/quickshell/user/generated/color.txt'
 
+# Apps de hyprtoolkit: hyprland-share-picker (elegir qué compartir) y diálogos de hyprland-guiutils
+[templates.hyprtoolkit]
+input_path = 'templates/hyprtoolkit/hyprtoolkit.conf'
+output_path = '~/.config/hypr/hyprtoolkit.conf'
+
 [templates.zed]
 input_path = 'templates/zed/material-you.json'
 output_path = '~/.config/zed/themes/material-you.json'

@@ -23,7 +23,7 @@ Page {
         SettingRow { label: "Values"; description: "Percentages next to each ring"
             Switch { checked: Config.options.bar.resourcesShowValues; onToggled: Config.options.bar.resourcesShowValues = !Config.options.bar.resourcesShowValues } }
         SettingRow { label: "Ring labels"; description: "What identifies each ring in the bar"
-            Segmented { options: [{ value: "text", label: "CPU · RAM · GPU" }, { value: "icon", label: "Icons" }]
+            Segmented { options: [{ value: "letter", label: "Letters" }, { value: "icon", label: "Icons" }, { value: "text", label: "CPU · RAM · GPU" }]
                 value: page.perf.ringLabels; onPicked: v => page.perf.ringLabels = v } }
         SettingRow { label: "Only on warning"; description: "Rings stay hidden and appear while they're over their warning level"
             Switch { checked: page.perf.onlyOnWarn; onToggled: page.perf.onlyOnWarn = !page.perf.onlyOnWarn } }

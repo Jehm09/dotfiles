@@ -10,6 +10,7 @@ Singleton {
     readonly property string home: Quickshell.env("HOME")
     readonly property string state: Quickshell.env("XDG_STATE_HOME") || home + "/.local/state"
     readonly property string cache: Quickshell.env("XDG_CACHE_HOME") || home + "/.cache"
+    readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"
     readonly property string scripts: Quickshell.shellPath("scripts")
     // Imagen animada por defecto (escritorio y overlay) cuando no se eligió ninguna
     readonly property string defaultGif: Quickshell.shellPath("assets/images/shigure.webp")
@@ -17,9 +18,12 @@ Singleton {
     readonly property string shellctl: Quickshell.shellPath("tools/shellctl/target/release/shellctl")
     readonly property string hyprDir: Quickshell.env("SHELL_HYPR_DIR") || home + "/.config/hypr"
     readonly property string statesJson: state + "/quickshell/states.json"
-    readonly property string holidaysJson: home + "/.config/settings/quickshell/holidays.json"
-    readonly property string iiConfigJson: home + "/.config/settings/quickshell/config.json"
+    readonly property string holidaysJson: config + "/settings/quickshell/holidays.json"
+    readonly property string iiConfigJson: config + "/settings/quickshell/config.json"
     readonly property string shellState: state + "/shell"
+    // URI escapada como GLib (encodeURI deja ? y # sin escapar): su md5 es el nombre de la miniatura freedesktop
+    function fileUrl(path: string): string { return "file://" + encodeURI(path).replace(/\?/g, "%3F").replace(/#/g, "%23"); }
+    function thumbnail(path: string): string { return "file://" + cache + "/thumbnails/large/" + Qt.md5(fileUrl(path)) + ".png"; }
     // Eventos sincronizados desde Evolution (compartido con ii: calendar_sync.py escribe acá)
     readonly property string calendarDir: state + "/quickshell/user/calendar"
     // Árbol de Hyprland: el propio (hypr/config/, con ./session) o el de end-4 (~/.config/hypr, con ./dev).

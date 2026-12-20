@@ -29,6 +29,10 @@ Row {
     readonly property real k: tileW / monW
     readonly property string wallpaper: IiConfig.wallpaperFor(screen?.name ?? "")
     property int dropTarget: -1
+    // Las capturas se piden cuando termina la animación de entrada: pedirlas todas al abrir le quitaba
+    // cuadros al compositor justo mientras el launcher aparecía
+    property bool capture: false
+    Timer { running: true; interval: 320; onTriggered: root.capture = true }
 
     spacing: Theme.s(10)
 
@@ -93,8 +97,10 @@ Row {
                         ScreencopyView {
                             anchors.fill: parent
                             anchors.margins: 1
-                            captureSource: win.modelData.wayland
+                            captureSource: root.capture ? win.modelData.wayland : null
                             live: false
+                            opacity: hasContent ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 180 } }
                         }
                     }
                     AppIcon {

@@ -11,8 +11,9 @@ Singleton {
     id: root
     readonly property string file: Paths.shellState + "/hypr-blur.lua"
     readonly property bool enabled: Config.options.appearance.blur
-    // Paneles con fondo semitransparente; los popovers de la barra se difuminan con blur_popups
-    readonly property string namespaces: "^shell:(bar|sidebar|notifications|media|launcher|osd|session)$"
+    // Paneles con fondo semitransparente; los popovers de la barra se difuminan con blur_popups. El launcher no:
+    // es opaco y el blur solo se notaba cortándose de golpe al desvanecerse (cierre a tirones)
+    readonly property string namespaces: "^shell:(bar|sidebar|notifications|media|osd|session)$"
 
     function lua() {
         return [
@@ -27,7 +28,8 @@ Singleton {
     function apply() {
         const code = lua();
         file_.setText(code);
-        Quickshell.execDetached(["hyprctl", "eval", code]);
+        // Sin los comentarios: si el código empieza con "--", hyprctl lo toma como una opción y no aplica nada
+        Quickshell.execDetached(["hyprctl", "eval", code.replace(/^--.*\n/gm, "")]);
     }
     onEnabledChanged: apply()
 

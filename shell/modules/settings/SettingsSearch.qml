@@ -1,125 +1,164 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQml
+import Quickshell
+import Quickshell.Io
 import qs.common
 import qs.common.widgets
+import "searchindex.js" as SearchIndex
 
-// Buscador de ajustes (Ctrl+F): busca en las páginas y en los ajustes de cada una.
+// Buscador de ajustes (Ctrl+F): busca en las páginas, en cada ajuste de cada página (leído de su archivo) y en
+// palabras clave extra. Al elegir uno abre la página y lo resalta (label: la fila; section: su sección).
 Item {
     id: root
     property var pages: []
     readonly property bool active: input.activeFocus
-    signal chosen(string key)
+    signal chosen(string key, string label, string section)
     height: Theme.s(36)
 
     function open() { input.forceActiveFocus(); input.selectAll(); }
     function close() { input.text = ""; input.focus = false; }
 
-    // Ajustes sueltos que se pueden encontrar por nombre
+    // Archivo de cada página
+    readonly property var files: ({
+        quick: "QuickPage", display: "DisplayPage", network: "NetworkPage", bluetooth: "BluetoothSettingsPage", sound: "SoundPage",
+        apps: "DefaultAppsPage", lighting: "LightingPage", appearance: "AppearancePage", themes: "ThemesPage", bar: "BarPage",
+        animations: "AnimationsPage", background: "BackgroundPage", keybinds: "KeybindsPage", interface: "InterfacePage",
+        calendar: "CalendarPage", lock: "LockPage", services: "ServicesPage", monitor: "MonitorPage", performance: "PerformancePage",
+        update: "UpdatePage", about: "AboutPage"
+    })
+    // { key: [{ label, description, section }] } a medida que se leen los archivos
+    property var parsed: ({})
+    Instantiator {
+        model: Object.keys(root.files)
+        delegate: FileView {
+            required property string modelData
+            path: Quickshell.shellPath("modules/settings/pages/" + root.files[modelData] + ".qml")
+            onLoaded: { const all = Object.assign({}, root.parsed); all[modelData] = SearchIndex.parse(text()); root.parsed = all; }
+        }
+    }
+
+    // Palabras clave extra (sinónimos) para un ajuste o sección de la página, con su nombre tal cual aparece.
+    // Las filas que no son SettingRow (p. ej. Fan speed) van con un 4.º campo: la sección que se resalta
     readonly property var settings: [
-        ["appearance", "Scale / interface size", "zoom size big small 2k"],
+        ["appearance", "Scale", "zoom size big small 2k interface size"],
         ["appearance", "Dark mode", "light theme"],
-        ["appearance", "Color scheme", "palette tonal vibrant"],
-        ["themes", "Theme transition", "animation circle glitch fade wipe dissolve wave blur reveal"],
-        ["bar", "Bar modules", "layout left center right"],
-        ["bar", "Start button icon", "arch logo"],
+        ["appearance", "Scheme", "palette tonal vibrant color scheme"],
+        ["appearance", "Background blur", "blur glass transparency"],
+        ["themes", "Transition", "theme animation circle glitch fade wipe dissolve wave blur reveal"],
+        ["bar", "Layout", "bar modules left center right"],
+        ["bar", "Icon", "start button arch logo"],
         ["bar", "Workspaces shown", "bubbles"],
-        ["bar", "Media in the bar", "music chip"],
-        ["bar", "Bar height", "size"],
-        ["bar", "Bar style", "hug inverted corners flat floating round"],
+        ["bar", "Media", "music chip spectrum cava bars"],
+        ["bar", "Height", "bar size"],
+        ["bar", "Style", "bar hug inverted corners flat floating round"],
         ["bar", "Sidebar & volume zone", "right left center side click wheel volume open sidebar area range zones"],
-        ["animations", "Window animations", "open close popin slide"],
-        ["animations", "Workspace animation", "switch slide"],
-        ["animations", "Animation speed", "calm snappy preset"],
-        ["animations", "Dim inactive windows", "dim"],
+        ["bar", "Center on", "center alignment middle module workspaces"],
+        ["animations", "Windows", "window animations open close popin slide"],
+        ["animations", "Switch", "workspace animation slide"],
+        ["animations", "Preset", "animation speed calm snappy"],
         ["background", "Wallpaper", "background image"],
         ["background", "Desktop clock", "widget cookie"],
         ["background", "Desktop images", "gif picture photo widget sticker"],
-        ["background", "Default wallpaper folder", "wallpapers directory pictures folder"],
-        ["sound", "Output device", "speakers headphones"],
-        ["sound", "Input device", "microphone mic"],
+        ["background", "Default folder", "wallpapers directory pictures folder"],
+        ["sound", "Output", "speakers headphones output device"],
+        ["sound", "Input", "microphone mic input device level meter"],
         ["sound", "Volume mixer", "apps streams"],
-        ["network", "Wi-Fi", "wireless network"],
-        ["network", "Ethernet", "wired cable lan"],
-        ["network", "VPN", "tailscale wireguard proton vpn"],
-        ["network", "Hidden network", "ssid hidden wifi"],
-        ["network", "Static IP and DNS", "ip address dns gateway manual dhcp mtu mac metered"],
-        ["bluetooth", "Bluetooth devices", "devices pair connect headphones controller"],
-        ["bluetooth", "Visible to other devices", "discoverable"],
-        ["bluetooth", "Fixed volume on connect", "headphones volume start"],
         ["sound", "Per-device volume", "remember output level"],
-        ["bar", "Center on", "center alignment middle module workspaces"],
+        ["sound", "Equalizer", "eq bass vocal presets easyeffects"],
+        ["sound", "Noise suppression", "rnnoise mic microphone denoise"],
+        ["network", "Wi-Fi", "wireless network hidden ssid"],
+        ["network", "Ethernet", "wired cable lan"],
+        ["network", "VPN", "tailscale wireguard proton"],
+        ["network", "Connection editor", "static ip address dns gateway manual dhcp mtu mac metered"],
+        ["bluetooth", "Paired devices", "bluetooth devices pair connect headphones controller"],
+        ["bluetooth", "Visible to other devices", "discoverable"],
+        ["bluetooth", "Start at a fixed volume", "headphones volume on connect"],
         ["performance", "Ring labels", "icons text cpu ram gpu"],
         ["performance", "Only on warning", "hide rings alert threshold"],
+        ["performance", "Hover details", "temperature disks network totals popup"],
         ["display", "Main monitor", "primary screen order"],
         ["display", "Workspaces per monitor", "workspace count each monitor"],
         ["display", "Cycle workspaces", "wrap circular loop rotation"],
-        ["display", "FreeSync", "vrr variable refresh rate adaptive sync"],
+        ["display", "FreeSync (VRR)", "vrr variable refresh rate adaptive sync"],
         ["display", "Arrangement", "monitor layout position drag arrange"],
-        ["display", "Resolution and refresh rate", "monitor mode hz resolution"],
+        ["display", "Resolution and refresh rate", "monitor mode hz"],
         ["display", "Scale", "monitor zoom hidpi fractional"],
-        ["display", "HDR", "hdr 10 bit color brightness"],
-        ["display", "Turn a monitor off", "disable enable monitor on off"],
+        ["display", "HDR (experimental)", "hdr 10 bit color brightness"],
+        ["display", "On", "turn a monitor off disable enable"],
         ["quick", "Sidebar buttons", "toggles tiles order size wide small reorder edit"],
         ["quick", "Power profile", "performance balanced saver"],
         ["quick", "Game mode", "gaming"],
         ["quick", "Do not disturb", "notifications dnd"],
         ["quick", "Keep awake", "idle inhibit"],
-        ["keybinds", "Keyboard shortcuts", "keys cheatsheet"],
-        ["interface", "Web search engine", "google"],
+        ["keybinds", "Keyboard shortcuts", "keys cheatsheet keybinds"],
+        ["interface", "Web search", "google search engine"],
+        ["interface", "Sidebar card", "music player style media vinyl spectrum cava ambient visualizer"],
+        ["interface", "Bar player", "music player popup"],
         ["interface", "Terminal", "kitty"],
-        ["interface", "Volume popup", "osd"],
-        ["interface", "Search position", "launcher height center"],
-        ["interface", "Notification duration", "popup timeout seconds"],
+        ["interface", "On-screen display", "volume popup osd"],
+        ["interface", "Position", "search launcher height center"],
+        ["interface", "Popup duration", "notification timeout seconds"],
         ["interface", "Widget overlay", "super g overlay widgets pinned"],
-        ["interface", "Crosshair", "crosshair valorant code mira"],
+        ["interface", "Crosshair code", "crosshair valorant mira"],
         ["interface", "Floating image", "gif picture overlay"],
         ["lock", "Fingerprint", "fprint unlock"],
         ["lock", "Unlock keyring", "gnome keyring"],
-        ["lock", "Preview lock screen", "test"],
-        ["services", "Weather city", "location"],
-        ["calendar", "Holidays API key", "festivos keyring token"],
+        ["lock", "Preview", "preview lock screen test"],
+        ["services", "City", "weather location"],
+        ["calendar", "API key", "holidays festivos keyring token"],
         ["update", "System packages", "pacman paru aur upgrade sudo news pacnew"],
-        ["update", "New end-4 commits", "upstream illogical impulse heads-up"],
-        ["performance", "Hover details", "temperature disks network totals popup"],
-        ["appearance", "Background blur", "blur glass transparency"],
-        ["sound", "Equalizer", "eq bass vocal presets easyeffects"],
-        ["sound", "Noise suppression", "rnnoise mic microphone denoise"],
-        ["sound", "Level meter", "mic microphone input level"],
-        ["monitor", "CPU usage per core", "processor threads temperature frequency load governor"],
-        ["monitor", "Memory, zram and swap", "ram usage compression cache"],
-        ["monitor", "GPU usage and VRAM", "nvidia amd graphics card temperature power"],
-        ["monitor", "Disk activity", "read write nvme ssd space partitions"],
-        ["monitor", "Network traffic", "download upload bandwidth ethernet"],
+        ["update", "Notify me", "new dotfiles commits github repo pull other computer"],
+        ["monitor", "CPU", "usage per core processor threads temperature frequency load governor"],
+        ["monitor", "Memory", "ram zram swap usage compression cache"],
+        ["monitor", "GPU", "nvidia amd graphics card vram temperature power"],
+        ["monitor", "Disks", "disk activity read write nvme ssd space partitions"],
+        ["monitor", "Network", "traffic download upload bandwidth ethernet"],
         ["monitor", "Processes", "task manager apps kill end htop top"],
-        ["lighting", "Lights on or off", "rgb leds lighting openrgb openlinkhub corsair asus aura"],
-        ["lighting", "Scene: effect, color and brightness", "rgb wallpaper rainbow breathing static color fans"],
-        ["lighting", "Layout of the fans", "case top front rear position order identify link chain"],
+        ["lighting", "Lights", "on off rgb leds lighting openrgb openlinkhub corsair asus aura", "Scene"],
+        ["lighting", "Scene", "effect color brightness rgb wallpaper rainbow breathing static fans"],
+        ["lighting", "Fan speed", "quiet balanced performance rpm pump fans cooling noise", "Devices"],
+        ["lighting", "Own look", "device follow scene ram memory board motherboard color", "Devices"],
+        ["lighting", "Layout", "fans case top front rear position order identify link chain find"],
         ["lighting", "Cooler screen", "aio lcd pump display gif image liquid temperature"],
-        ["lighting", "Lighting setup", "install openrgb openlinkhub i2c memory polkit"],
-        ["apps", "Web browser", "default browser links http"],
-        ["apps", "File manager", "default folders dolphin"],
-        ["apps", "Image viewer", "default images png jpg photos"],
-        ["apps", "Video player", "default videos mp4 mkv mpv"],
-        ["apps", "PDF viewer", "default documents pdf"],
-        ["apps", "Open with by file type", "mime extension mimeapps xdg-mime associations"],
-        ["about", "Version", "credits end-4"],
-        ["about", "Hardware and system", "cpu gpu kernel distro arch motherboard monitors"]
+        ["lighting", "Setup", "install openrgb openlinkhub i2c memory polkit"],
+        ["apps", "Web browser", "default browser links http", "Main apps"],
+        ["apps", "File manager", "default folders dolphin", "Main apps"],
+        ["apps", "Image viewer", "default images png jpg photos", "Media and documents"],
+        ["apps", "Video player", "default videos mp4 mkv mpv", "Media and documents"],
+        ["apps", "PDF viewer", "default documents pdf", "Media and documents"],
+        ["apps", "Open with by file type", "mime extension mimeapps xdg-mime associations", "By file type"],
+        ["about", "Credits", "version end-4"],
+        ["about", "Hardware", "cpu gpu kernel distro arch motherboard monitors system"]
     ]
 
-    readonly property var results: {
-        const q = input.text.trim().toLowerCase();
-        if (!q) return [];
-        const out = [];
-        for (const p of pages)
-            if ((p.title + " " + p.sub).toLowerCase().includes(q)) out.push({ key: p.key, icon: p.icon, label: p.title, where: "Page" });
-        for (const [key, label, kw] of settings) {
-            if ((label + " " + kw).toLowerCase().includes(q)) {
-                const p = pages.find(x => x.key === key);
-                out.push({ key, icon: p?.icon ?? "settings", label, where: p?.title ?? "" });
+    // { key, icon, name, where, label, section, place, extra }: páginas, lo leído de cada página y las palabras clave
+    readonly property var entries: {
+        const out = pages.map(p => ({ key: p.key, icon: p.icon, name: p.title, where: "Page", label: "", section: "", place: "", extra: p.sub }));
+        for (const p of pages) {
+            for (const e of parsed[p.key] ?? []) {
+                const name = e.label || e.section;
+                out.push({ key: p.key, icon: p.icon, name, where: e.label && e.section ? `${p.title} › ${e.section}` : p.title,
+                    label: e.label, section: e.section, place: p.title + " " + e.section, extra: e.description });
             }
         }
-        return out.slice(0, 8);
+        // Las palabras clave se suman al ajuste con ese nombre; si no está en la página, entrada aparte
+        for (const [key, name, kw, section] of settings) {
+            const same = out.find(e => e.key === key && e.name.toLowerCase() === name.toLowerCase());
+            if (same) { same.extra += " " + kw; continue; }
+            const p = pages.find(x => x.key === key);
+            out.push({ key, icon: p?.icon ?? "settings", name, where: section ? `${p?.title ?? ""} › ${section}` : p?.title ?? "",
+                label: name, section: section ?? name, place: (p?.title ?? "") + " " + (section ?? ""), extra: kw });
+        }
+        return out;
     }
+    readonly property var results: {
+        const q = input.text.trim();
+        if (!q) return [];
+        return entries.map((e, i) => ({ e, i, score: SearchIndex.score(q, e) })).filter(r => r.score > 0)
+            .sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 8).map(r => r.e);
+    }
+    function pick(r) { root.chosen(r.key, r.label, r.section); root.close(); }
     property int current: 0
     onResultsChanged: current = 0
 
@@ -141,7 +180,7 @@ Item {
                 const n = root.results.length;
                 if (e.key === Qt.Key_Down && n) root.current = (root.current + 1) % n;
                 else if (e.key === Qt.Key_Up && n) root.current = (root.current - 1 + n) % n;
-                else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && n) { root.chosen(root.results[root.current].key); root.close(); }
+                else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && n) root.pick(root.results[root.current]);
                 else if (e.key === Qt.Key_Escape) root.close();
                 else return;
                 e.accepted = true;
@@ -178,18 +217,21 @@ Item {
                 id: res
                 required property var modelData
                 required property int index
-                width: list.width; height: Theme.s(38)
+                width: list.width; height: Theme.s(46)
                 radius: Theme.radiusControl
                 color: index === root.current ? Theme.layer4 : "transparent"
                 Icon { id: ri; x: Theme.s(10); anchors.verticalCenter: parent.verticalCenter; text: res.modelData.icon; color: Theme.primary; size: Theme.s(18) }
-                Label { anchors { left: ri.right; leftMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
-                    text: res.modelData.label; color: Theme.textHi }
-                Label { anchors { right: parent.right; rightMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
-                    text: res.modelData.where; color: Theme.textDim; font.pixelSize: Theme.s(11) }
+                // Nombre y, debajo, dónde está (página › sección)
+                Column {
+                    anchors { left: ri.right; leftMargin: Theme.s(10); right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                    spacing: Theme.s(1)
+                    Label { width: parent.width; text: res.modelData.name; color: Theme.textHi; elide: Text.ElideRight }
+                    Label { width: parent.width; text: res.modelData.where; color: Theme.textDim; font.pixelSize: Theme.s(11); elide: Text.ElideRight }
+                }
                 MouseArea {
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onEntered: root.current = res.index
-                    onClicked: { root.chosen(res.modelData.key); root.close(); }
+                    onClicked: root.pick(res.modelData)
                 }
             }
         }

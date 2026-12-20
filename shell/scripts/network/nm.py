@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 # Interfaces que no son "redes" para el usuario: se listan aparte (Docker, puentes, loopback).
 VIRTUAL_TYPES = {"loopback", "bridge", "tun", "veth", "dummy", "macvlan", "vlan"}
@@ -198,12 +199,47 @@ def signal_icon(signal):
             "signal_wifi_4_bar")[min(4, max(0, (signal + 10) // 22))]
 
 
+def last_scans():
+    """LastScan (ms desde el arranque) de cada placa Wi-Fi, por ruta D-Bus."""
+    scans = {}
+    for line in run("nmcli", "-t", "-f", "DEVICE,TYPE", "device").splitlines():
+        device, dtype = terse(line)[:2]
+        if dtype != "wifi":
+            continue
+        try:
+            path = run("nmcli", "-g", "GENERAL.DBUS-PATH", "device", "show", device).strip()
+            value = run("busctl", "get-property", "org.freedesktop.NetworkManager", path,
+                        "org.freedesktop.NetworkManager.Device.Wireless", "LastScan")
+            scans[path] = value.split()[-1]
+        except (RuntimeError, IndexError):
+            pass
+    return scans
+
+
+def rescan():
+    """`nmcli device wifi rescan` vuelve al instante y NetworkManager escanea por detrás (o lo ignora si
+    escaneó hace poco): se espera a que termine un escaneo nuevo, como mucho 5 s, para no mostrar la lista vieja."""
+    try:
+        before = last_scans()
+    except RuntimeError:
+        before = {}
+    try:
+        run("nmcli", "device", "wifi", "rescan", timeout=15)
+    except RuntimeError:
+        return  # "scanning not allowed" si se pidió hace poco: se usa la lista que haya
+    deadline = time.monotonic() + 5
+    while before and time.monotonic() < deadline:
+        time.sleep(0.25)
+        try:
+            if last_scans() != before:
+                return
+        except RuntimeError:
+            return
+
+
 def cmd_scan(args):
     if "--rescan" in args:
-        try:
-            run("nmcli", "device", "wifi", "rescan", timeout=15)
-        except RuntimeError:
-            pass  # "scanning not allowed" si se pidió hace poco: se usa la lista que haya
+        rescan()
     saved = {}
     for line in run("nmcli", "-t", "-f", "UUID,TYPE", "connection", "show").splitlines():
         uuid, ctype = terse(line)

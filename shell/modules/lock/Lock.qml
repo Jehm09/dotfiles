@@ -14,6 +14,7 @@ import qs.services
 Scope {
     id: root
     property bool locked: false
+    readonly property string user: Quickshell.env("USER") ?? ""
     property string text: ""
     property bool busy: false
     property bool failed: false

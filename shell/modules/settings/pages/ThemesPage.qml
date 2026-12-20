@@ -58,7 +58,6 @@ Page {
         return hours < 24 ? `${hours} h ago` : `${Math.floor(hours / 24)} d ago`;
     }
 
-    readonly property string wallpaperThumb: IiConfig.wallpaperThumb
     Process {
         id: targetsProc
         running: true
@@ -116,7 +115,7 @@ Page {
                         visible: !page.themeSource
                         anchors.centerIn: parent
                         width: Theme.s(72); height: Theme.s(44); radius: Theme.radiusSmall
-                        Image { anchors.fill: parent; source: page.wallpaperThumb; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: Theme.s(144) }
+                        WallpaperPreview { anchors.fill: parent; sourceWidth: Theme.s(144) }
                     }
                     Icon { visible: page.themeSource; anchors.centerIn: parent; text: "palette"; size: Theme.s(30); color: page.activeTheme?.primary ?? Theme.primary }
                 }
@@ -237,7 +236,7 @@ Page {
             color: Theme.layer2
             border.width: !page.themeSource ? 2 : 0
             border.color: Theme.primary
-            Image { anchors.fill: parent; source: page.wallpaperThumb; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: Theme.s(900) }
+            WallpaperPreview { anchors.fill: parent; sourceWidth: Theme.s(900) }
             Rectangle {
                 x: Theme.s(12); anchors.verticalCenter: parent.verticalCenter
                 width: wl.implicitWidth + Theme.s(20); height: Theme.s(30); radius: Theme.radiusSmall

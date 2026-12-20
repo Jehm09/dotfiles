@@ -19,13 +19,14 @@ import qs.modules.polkit
 import qs.modules.region
 import qs.modules.session
 import qs.modules.settings
+import qs.modules.sharePicker
 import qs.modules.sidebar
 import qs.modules.themeTransition
 import qs.modules.wallpaperSelector
 
 ShellRoot {
-    // Reglas de Hyprland que dependen de Settings; luces RGB como quedaron (si estaban prendidas)
-    Component.onCompleted: { HyprBlur.apply(); Lighting.boot(); }
+    // Reglas de Hyprland que dependen de Settings; luces RGB como quedaron (si estaban prendidas); copia para el greeter; aviso de commits nuevos del repo
+    Component.onCompleted: { HyprBlur.apply(); Lighting.boot(); GreeterSync.load(); ShellRepo.load(); }
     Shortcuts {}
     Background {}
     ScreenCorners {}
@@ -43,6 +44,7 @@ ShellRoot {
     RecordingFrame {}
     Lock {}
     PolkitDialog {}
+    SharePicker {}
     ThemeTransition {}
     WallpaperSelector {}
 }

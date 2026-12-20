@@ -14,8 +14,12 @@ Row {
     property int decimals: 0
     signal moved(real value)
     spacing: Theme.s(10)
+    // El número cuenta hasta el valor nuevo al mismo ritmo que se desliza la perilla
+    property real shownValue: value
+    Behavior on shownValue { enabled: !slider.pressed && !Theme.reduceMotion; Anim { duration: 350 } }
 
     Slider {
+        id: slider
         width: Theme.s(200)
         anchors.verticalCenter: parent.verticalCenter
         value: (root.value - root.from) / (root.to - root.from)
@@ -30,7 +34,7 @@ Row {
         width: Math.max(Theme.s(64), implicitWidth)
         anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignRight
-        text: (root.value * root.displayFactor).toFixed(root.decimals) + root.suffix
+        text: ((slider.pressed ? root.value : root.shownValue) * root.displayFactor).toFixed(root.decimals) + root.suffix
         color: Theme.textHi
     }
 }

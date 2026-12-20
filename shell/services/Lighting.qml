@@ -17,9 +17,11 @@ Singleton {
     readonly property var members: hubs.reduce((all, h) => all.concat(h.members.map(m => Object.assign({ serial: h.serial }, m))), [])
     readonly property var wallpaper: [String(Theme.primary), String(Theme.secondary), String(Theme.tertiary)]
 
+    // Un color es un hex fijo o "wp:0|1|2" (primario/secundario/terciario del fondo: cambia con el fondo)
+    function resolve(c) { return String(c).startsWith("wp:") ? (wallpaper[Number(c.slice(3))] ?? wallpaper[0]) : c; }
     function look(key) {
         const d = cfg.devices[key] ?? {};
-        return d.follow === false ? { fx: d.fx ?? "static", color: d.color ?? "#ffffff" } : { fx: cfg.scene.fx, color: cfg.scene.color };
+        return d.follow === false ? { fx: d.fx ?? "static", color: resolve(d.color ?? "#ffffff") } : { fx: cfg.scene.fx, color: resolve(cfg.scene.color) };
     }
     function setDevice(key, changes) {
         const all = Object.assign({}, cfg.devices);
@@ -29,8 +31,9 @@ Singleton {
     }
     function payload() {
         return JSON.stringify({ enabled: cfg.enabled, wallpaper,
-            scene: { fx: cfg.scene.fx, color: cfg.scene.color, brightness: cfg.scene.brightness, speed: cfg.scene.speed },
-            devices: cfg.devices, lcd: { mode: cfg.lcd.mode, rotation: cfg.lcd.rotation, brightness: cfg.lcd.brightness } });
+            scene: { fx: cfg.scene.fx, color: resolve(cfg.scene.color), brightness: cfg.scene.brightness, speed: cfg.scene.speed },
+            devices: Object.keys(cfg.devices).reduce((all, k) => { all[k] = Object.assign({}, cfg.devices[k], { color: resolve(cfg.devices[k].color ?? "#ffffff") }); return all; }, {}),
+            fans: cfg.fans, lcd: { mode: cfg.lcd.mode, rotation: cfg.lcd.rotation, brightness: cfg.lcd.brightness } });
     }
 
     // Una orden a la vez; si llega otra mientras corre, queda la última
@@ -42,6 +45,8 @@ Singleton {
     }
     Process {
         id: worker
+        // lcd-image devuelve { shown }: la copia nueva para la vista previa
+        stdout: StdioCollector { onStreamFinished: { try { const r = JSON.parse(text); if (r?.shown) root.cfg.lcd.shown = r.shown; } catch (e) {} } }
         onExited: {
             if (root.pending) { const next = root.pending; root.pending = null; root.run(next); }
             else root.refresh();
@@ -55,13 +60,24 @@ Singleton {
         cfg.enabled = on;
         run(["power", on ? "on" : "off", payload()]);
     }
-    function identify(serial, channel) { run(["identify", serial, String(channel)]); }
-    function setLcdImage(serial, channel, path) {
+    // Aparte de la cola: no espera a que termine de aplicarse la escena
+    function identify(serial, channel) { Quickshell.execDetached(["python3", script, "identify", serial, String(channel)]); }
+    // crop: { x, y, size, w, h } en píxeles del original; clip: { start, len } en segundos del GIF (null = todo)
+    function setLcdImage(serial, channel, path, crop, clip) {
         cfg.lcd.image = path;
+        cfg.lcd.crop = crop ?? {};
+        cfg.lcd.clip = clip ?? {};
         cfg.lcd.mode = "image";
-        run(["lcd-image", serial, String(channel), path]);
+        run(["lcd-image", serial, String(channel), path, JSON.stringify({ crop: crop ?? null, start: clip?.start ?? 0, len: clip?.len ?? 0 })]);
     }
     function rescan() { run(["rescan"]); }
+    // Layout → Find my fans: uno parpadea en blanco y el resto se apaga; endFind vuelve a la escena
+    function find(serial, channel) { run(["find", serial, String(channel)]); }
+    function endFind() { apply(); }
+    function setFans(name) {
+        cfg.fans = name;
+        if (cfg.enabled) run(["fans", name]);
+    }
 
     function refresh() { if (!statusProc.running) statusProc.running = true; }
     Process {
@@ -76,5 +92,6 @@ Singleton {
     function boot() { bootTimer.start(); }
     Timer { id: bootTimer; interval: 4000; onTriggered: if (root.cfg.enabled) root.run(["power", "on", root.payload()]) }
     // Cambió el fondo: lo que sigue sus colores se vuelve a aplicar
-    onWallpaperChanged: if (cfg.scene.fx === "wallpaper" || ["link", "board", "ram"].some(k => look(k).fx === "wallpaper")) apply()
+    onWallpaperChanged: if (cfg.scene.fx === "wallpaper" || String(cfg.scene.color).startsWith("wp:")
+        || ["link", "board", "ram"].some(k => look(k).fx === "wallpaper" || String(cfg.devices[k]?.color).startsWith("wp:"))) apply()
 }

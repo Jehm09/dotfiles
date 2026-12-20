@@ -7,7 +7,7 @@ import qs.modules.settings.widgets
 Page {
     id: page
     title: "Interface"
-    description: "Search, on-screen display, notifications and the widget overlay."
+    description: "Search, on-screen display, notifications, music player and the widget overlay."
     readonly property var l: Config.options.launcher
     readonly property var ov: Config.options.overlay
     readonly property var search: IiConfig.data?.search ?? ({})
@@ -99,6 +99,17 @@ Page {
         }
         SettingRow { label: "Actions"; description: "dark, light, accentcolor, theme, todo, wallpaper, wipeclipboard, superpaste"
             Label { text: Search.prefix.action + "theme tokyo"; color: Theme.textDim; font.family: Theme.fontMono } }
+    }
+
+    // Reproductor del sidebar y de la ventana de la barra (mockup 12): pueden ser iguales o distintos
+    readonly property var media: Config.options.media
+    readonly property var playerStyles: [{ value: "vinyl", label: "Vinyl" }, { value: "spectrum", label: "Spectrum" }, { value: "ambient", label: "Ambient" }]
+    Section {
+        icon: "album"; title: "Music player"
+        SettingRow { divider: false; label: "Sidebar card"; description: "Vinyl: the cover spins while it plays · Spectrum: live bars (cava) · Ambient: blurred cover behind"
+            Segmented { options: page.playerStyles; value: page.media.sidebarStyle; onPicked: v => page.media.sidebarStyle = v } }
+        SettingRow { label: "Bar player"; description: "The window that opens from the music chip in the bar"
+            Segmented { options: page.playerStyles; value: page.media.popupStyle; onPicked: v => page.media.popupStyle = v } }
     }
 
     // Reconocer música (botón de la búsqueda): cada cuánto escucha y cuándo se rinde

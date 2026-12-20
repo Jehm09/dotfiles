@@ -43,7 +43,7 @@ Page {
                 onPicked: IiConfig.useWallpaperColors()
                 ClippingRectangle {
                     anchors.fill: parent; radius: Theme.radiusControl; color: "transparent"
-                    Image { anchors.fill: parent; source: IiConfig.wallpaperThumb; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: Theme.s(260); opacity: 0.85 }
+                    WallpaperPreview { anchors.fill: parent; sourceWidth: Theme.s(260); opacity: 0.85 }
                 }
             }
             Repeater {

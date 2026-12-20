@@ -38,9 +38,21 @@ Scope {
         function alive(): void {}
         function reload(): void { Quickshell.reload(true); }
     }
+    // Super+I: abierta en otro workspace o monitor → la trae a donde estás; ya ahí → la enfoca; enfocada → la cierra
+    function toggleSettings() {
+        const t = GlobalState.settingsOpen ? Hyprland.toplevels.values.find(w => w.title === "Shell Settings") : null;
+        if (!t) { GlobalState.settingsOpen = !GlobalState.settingsOpen; return; }
+        const here = Hyprland.focusedMonitor?.activeWorkspace;
+        const win = `address:${t.address.startsWith("0x") ? t.address : "0x" + t.address}`;
+        if (here && t.workspace?.id !== here.id) {
+            Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${here.id}, follow = false, window = "${win}" })`);
+            Hyprland.dispatch(`hl.dsp.focus({ window = "${win}" })`);
+        } else if (!t.activated) Hyprland.dispatch(`hl.dsp.focus({ window = "${win}" })`);
+        else GlobalState.settingsOpen = false;
+    }
     IpcHandler {
         target: "settings"
-        function toggle(): void { GlobalState.settingsOpen = !GlobalState.settingsOpen; }
+        function toggle(): void { root.toggleSettings(); }
         function open(page: string): void { GlobalState.openSettings(page); }
         function close(): void { GlobalState.settingsOpen = false; }
     }
@@ -80,4 +92,10 @@ Scope {
     // Al arrancar este shell pasa a ser el tray: Discord y otras apps de Electron no se vuelven a
     // registrar solas, así que se buscan y se registran (tools/shellctl/src/tray.rs)
     Timer { interval: 3000; running: true; onTriggered: Quickshell.execDetached([Paths.shellctl, "tray", "rescan"]) }
+    // Una vez al día: miniaturas huérfanas o de más (tope 200 MB) y reportes de fallos viejos (tools/shellctl/src/cache.rs).
+    // Al minuto de arrancar y después cada hora; --daily no hace nada si ya corrió en las últimas 24 h
+    Timer {
+        interval: 60000; running: true; repeat: true
+        onTriggered: { interval = 3600000; Quickshell.execDetached([Paths.shellctl, "cache-clean", "--apply", "--daily"]); }
+    }
 }

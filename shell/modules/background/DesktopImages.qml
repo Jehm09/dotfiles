@@ -41,7 +41,9 @@ Item {
             x: placedX()
             y: placedY()
             onSavedPosChanged: { x = Qt.binding(placedX); y = Qt.binding(placedY); }
-            source: { const p = img.entry.path ?? ""; return !p ? "" : p.startsWith("/") ? "file://" + p : p; }
+            // Rutas locales: solo si el archivo sigue existiendo
+            FileCheck { id: file; path: (img.entry.path ?? "").startsWith("/") ? img.entry.path : "" }
+            source: { const p = img.entry.path ?? ""; return !p ? "" : p.startsWith("/") ? (file.exists ? "file://" + p : "") : p; }
             playing: root.desktopClear || !(root.cfg.pauseImagesBehindWindows ?? true)
             opacity: (entry.opacity ?? 1) * (status === AnimatedImage.Ready ? 1 : 0)
             Behavior on opacity { NumberAnimation { duration: 400 } }

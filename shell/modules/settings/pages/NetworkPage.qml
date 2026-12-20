@@ -31,7 +31,8 @@ Page {
     property string confirmForget: ""
     property string busy: ""          // acción en curso, p. ej. "up:<uuid>"
     property string error: ""
-    property bool manualRefresh: false
+    property bool manualRefresh: false     // Refresh de Wi-Fi
+    property bool vpnRefresh: false        // Refresh de VPN (cada uno con su propio estado)
 
     readonly property var wiredConnections: data.connections.filter(c => !c.virtual && c.type === "ethernet")
     // Guardadas que no están al alcance (las que sí, salen en la lista de redes)
@@ -94,6 +95,7 @@ Page {
     Process {
         id: listProc
         command: ["python3", page.script, "list"]
+        onRunningChanged: if (!running) page.vpnRefresh = false
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -370,8 +372,8 @@ Page {
     }
     Section {
         icon: "vpn_lock"; title: "VPN"
-        actions: ActionButton { icon: "refresh"; text: listProc.running && page.manualRefresh ? "Refreshing…" : "Refresh"; spinning: listProc.running && page.manualRefresh
-            onClicked: { page.manualRefresh = true; if (!listProc.running) listProc.running = true; } }
+        actions: ActionButton { icon: "refresh"; text: listProc.running && page.vpnRefresh ? "Refreshing…" : "Refresh"; spinning: listProc.running && page.vpnRefresh
+            onClicked: { page.vpnRefresh = true; if (!listProc.running) listProc.running = true; } }
         // Tailscale no es una conexión de NetworkManager: va con su CLI
         ListRow {
             id: tailscale

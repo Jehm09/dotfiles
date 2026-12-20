@@ -50,12 +50,12 @@ Rectangle {
         Row {
             width: parent.width
             spacing: Theme.s(12)
-            Icon {
+            Item {
                 id: spinner
+                width: Theme.s(26); height: width
                 anchors.verticalCenter: parent.verticalCenter
-                text: Updates.powerPending ? "power_settings_new" : "progress_activity"
-                size: Theme.s(26); color: Theme.primary
-                RotationAnimation on rotation { running: root.visible && !Updates.powerPending; from: 0; to: 360; duration: 1000; loops: Animation.Infinite }
+                Icon { anchors.centerIn: parent; visible: Updates.powerPending; text: "power_settings_new"; size: Theme.s(26); color: Theme.primary }
+                Spinner { anchors.centerIn: parent; visible: !Updates.powerPending; running: root.visible && visible; size: Theme.s(26); color: Theme.primary }
             }
             Column {
                 width: parent.width - spinner.width - parent.spacing
@@ -120,12 +120,7 @@ Rectangle {
                             color: Theme.primary
                             Icon { anchors.centerIn: parent; text: "check"; size: Theme.s(14); fill: true; color: Theme.onPrimary }
                         }
-                        Icon {
-                            visible: step.current
-                            anchors.centerIn: parent
-                            text: "progress_activity"; size: Theme.s(20); color: Theme.primary
-                            RotationAnimation on rotation { running: step.current; from: 0; to: 360; duration: 1000; loops: Animation.Infinite }
-                        }
+                        Spinner { visible: step.current; anchors.centerIn: parent; size: Theme.s(18); color: Theme.primary }
                         Rectangle {
                             visible: !step.done && !step.current
                             anchors.centerIn: parent

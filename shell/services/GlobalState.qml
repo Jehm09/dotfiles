@@ -18,10 +18,13 @@ Singleton {
     property real superPeekEnd: 0
     // Settings → Bar resalta en la barra la zona de clic/rueda del lado derecho mientras se ajusta
     property bool previewSidebarArea: false
-    onSettingsOpenChanged: if (!settingsOpen) previewSidebarArea = false
+    // Al cerrar Settings: se apaga la vista previa de la zona del sidebar y vuelve al inicio (abrirla de nuevo con
+    // Super+I no debe caer en la última página que pidió alguien, p. ej. System monitor desde la barra)
+    onSettingsOpenChanged: if (!settingsOpen) { previewSidebarArea = false; settingsPage = ""; }
     property bool mediaOpen: false          // Super+M
     property bool sessionOpen: false        // Ctrl+Alt+Supr
     property bool wallpaperSelectorOpen: false   // Super+Ctrl+T
+    property string wallpaperTarget: ""     // Settings → Background: monitor al que se aplica ("" = todos)
     property bool settingsOpen: false
     property bool lockPreview: false        // pantalla de bloqueo de muestra, sin bloquear
     property string settingsPage: ""

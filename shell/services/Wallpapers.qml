@@ -42,10 +42,12 @@ Singleton {
         onTriggered: if (IiConfig.ready && IiConfig.wallpaperPath === "") root.useDefault()
     }
 
-    function random() {
+    // output: solo ese monitor ("" = todos)
+    function random(output) {
         if (folder.count === 0) return;
+        const now = output ? IiConfig.wallpaperFor(output) : current;
         let i = Math.floor(Math.random() * folder.count);
-        if (folder.get(i, "filePath") === current && folder.count > 1) i = (i + 1) % folder.count;
-        set(folder.get(i, "filePath"));
+        if (folder.get(i, "filePath") === now && folder.count > 1) i = (i + 1) % folder.count;
+        set(folder.get(i, "filePath"), output);
     }
 }

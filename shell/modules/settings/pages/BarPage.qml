@@ -323,6 +323,8 @@ Page {
             Segmented { options: [{ value: "class", label: "Class" }, { value: "classTitle", label: "Class + title" }]; value: page.bar.appName; onPicked: v => page.bar.appName = v } }
         SettingRow { icon: "music_note"; label: "Media"; description: "Only visible while something is playing"
             Segmented { options: [{ value: "chip", label: "Chip" }, { value: "icon", label: "Icon only" }, { value: "off", label: "In sidebar" }]; value: page.bar.mediaMode; onPicked: v => page.bar.mediaMode = v } }
+        SettingRow { icon: "graphic_eq"; label: "Media spectrum"; description: "Small live bars next to the song (cava runs only while music plays)"
+            Switch { checked: Config.options.media.chipSpectrum; onToggled: Config.options.media.chipSpectrum = !Config.options.media.chipSpectrum } }
         SettingRow { icon: "monitoring"; label: "Resources"; description: "Values shown next to each ring"
             Segmented { options: [{ value: false, label: "Rings" }, { value: true, label: "Rings + %" }]; value: page.bar.resourcesShowValues; onPicked: v => page.bar.resourcesShowValues = v } }
         SettingRow { icon: "wifi"; label: "Status icons"; description: "Mic and audio only when muted (off: always). Recording only while recording."

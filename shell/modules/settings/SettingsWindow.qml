@@ -47,22 +47,22 @@ Scope {
                     { key: "network", icon: "wifi", title: "Network", sub: "Wi-Fi, Ethernet and VPN" },
                     { key: "bluetooth", icon: "bluetooth", title: "Bluetooth", sub: "Devices and pairing" },
                     { key: "sound", icon: "volume_up", title: "Sound", sub: "Output, input and apps" },
-                    { key: "apps", icon: "apps", title: "Default apps", sub: "What opens each file and link", isNew: true },
-                    { key: "lighting", icon: "lightbulb", title: "Lighting", sub: "Fans, cooler screen, board and memory RGB", isNew: true } ] },
+                    { key: "apps", icon: "apps", title: "Default apps", sub: "What opens each file and link" },
+                    { key: "lighting", icon: "lightbulb", title: "Lighting", sub: "Fans, cooler screen, board and memory RGB" } ] },
                 { title: "Look & feel", pages: [
                     { key: "appearance", icon: "palette", title: "Appearance", sub: "Size, mode, shape and type" },
                     { key: "themes", icon: "format_paint", title: "Themes", sub: "Wallpaper colors or a fixed theme" },
                     { key: "bar", icon: "toolbar", title: "Bar", sub: "Modules and layout" },
-                    { key: "animations", icon: "animation", title: "Animations", sub: "Windows and workspaces", isNew: true },
+                    { key: "animations", icon: "animation", title: "Animations", sub: "Windows and workspaces" },
                     { key: "background", icon: "wallpaper", title: "Background", sub: "Wallpaper and desktop clock" } ] },
                 { title: "Desktop", pages: [
-                    { key: "keybinds", icon: "keyboard", title: "Keybinds", sub: "Keyboard layout and every shortcut", isNew: true },
+                    { key: "keybinds", icon: "keyboard", title: "Keybinds", sub: "Keyboard layout and every shortcut" },
                     { key: "interface", icon: "dashboard", title: "Interface", sub: "Search and on-screen display" },
                     { key: "calendar", icon: "calendar_month", title: "Calendar", sub: "Accounts, reminders, holidays" },
                     { key: "lock", icon: "lock", title: "Lock & login", sub: "Fingerprint and keyring" },
                     { key: "services", icon: "apps", title: "Services", sub: "Weather" } ] },
                 { title: "Maintenance", pages: [
-                    { key: "monitor", icon: "monitoring", title: "System monitor", sub: "Live CPU, memory, GPU, disks and network", isNew: true },
+                    { key: "monitor", icon: "monitoring", title: "System monitor", sub: "Live CPU, memory, GPU, disks and network" },
                     { key: "performance", icon: "speed", title: "Performance", sub: "Kernel, CPU and services" },
                     { key: "update", icon: "update", title: "Update", sub: "System and dotfiles" },
                     { key: "about", icon: "info", title: "About", sub: "Version and credits" } ] }
@@ -162,13 +162,13 @@ Scope {
                     clip: true
                     maximumFlickVelocity: Theme.s(3500)
 
-                    // ---------- inicio: fondo + monitores ----------
+                    // ---------- inicio: pantallas + colores ----------
                     HomeHero {
                         id: hero
                         x: body.homePad
                         y: Theme.s(24) + (win.home ? 0 : -Theme.s(30))
                         width: body.width - body.homePad * 2
-                        height: Theme.s(178)
+                        height: implicitHeight
                         opacity: win.home ? 1 : 0
                         visible: opacity > 0
                         Behavior on opacity { NumberAnimation { duration: 220 } }
@@ -241,7 +241,14 @@ Scope {
                     Behavior on width { Anim { duration: 380 } }
                     Behavior on y { enabled: !navFlick.moving; Anim { duration: 380 } }
                     pages: win.pages
-                    onChosen: (key) => win.page = key
+                    // Abre la página y, cuando ya se armó, va al ajuste y lo resalta
+                    onChosen: (key, label, section) => { win.page = key; reveal.label = label; reveal.section = section; reveal.restart(); }
+                    Timer {
+                        id: reveal
+                        property string label; property string section
+                        interval: 380
+                        onTriggered: if (pageLoader.item?.reveal) pageLoader.item.reveal(label, section)
+                    }
                 }
 
                 // ---------- página ----------

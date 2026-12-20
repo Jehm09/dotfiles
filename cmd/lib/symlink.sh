@@ -267,6 +267,21 @@ if [[ "$UNLINK" == false ]]; then
     fi
 fi
 
+# Compartir pantalla: xdg-desktop-portal-hyprland abre el selector del shell (shellctl → modules/sharePicker).
+# Se genera en vez de enlazarse porque xdph no expande ~ ni $HOME en la ruta del binario.
+if [[ "$UNLINK" == false ]]; then
+    _xdph="$TARGET_DIR/hypr/xdph.conf"
+    _picker="$TARGET_DIR/quickshell/shell/tools/shellctl/target/release/shellctl"
+    if [[ -e "$_xdph" ]] && ! grep -q "shellctl" "$_xdph"; then
+        echo "[skip]      hypr/xdph.conf  (ya hay uno propio)"
+    elif [[ "$DRY_RUN" == true ]]; then
+        echo "[dry-run]   hypr/xdph.conf  (selector para compartir pantalla del shell)"
+    else
+        printf '# Generado por setup (cmd/lib/symlink.sh): el selector para compartir pantalla es el del shell.\n# Si el shell no corre, shellctl abre hyprland-share-picker.\nscreencopy {\n    custom_picker_binary = %s\n}\n' "$_picker" > "$_xdph"
+        echo "[written]   hypr/xdph.conf"
+    fi
+fi
+
 # Archivos que cada equipo maneja por su cuenta (monitores, fondo, tema de Zed…): no están en el repo, así un
 # cambio en Settings o en Zed no lo ensucia. La primera vez se copian de una base del repo; después no se tocan.
 seed_file() {   # seed_file <base> <destino>

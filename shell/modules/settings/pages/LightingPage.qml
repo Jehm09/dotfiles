@@ -7,7 +7,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
-import "lighting.js" as Fx
+import "lightfx.js" as Fx
 
 // Lighting (mockup 10): escena, dispositivos, dónde va cada ventilador, pantalla del AIO y lo que hace falta
 // instalar. El trabajo lo hace services/Lighting.qml (scripts/lighting/lighting.py).
@@ -31,14 +31,6 @@ Page {
 
     function setScene(key, v) { cfg.scene[key] = v; Lighting.apply(); }
     function pickColor(c) { if (!Fx.COLOR_FX.includes(cfg.scene.fx)) cfg.scene.fx = "static"; setScene("color", c); }
-    function setLayout(changes) { cfg.layout = Object.assign({}, cfg.layout, changes); }
-    function setSlot(serial, channel, slot) {
-        const slots = Object.assign({}, cfg.layout.slots ?? {});
-        // Un lugar lo ocupa un solo ventilador
-        for (const k in slots) if (slots[k] === slot && slot !== "") delete slots[k];
-        slots[serial + ":" + channel] = slot;
-        setLayout({ slots });
-    }
     function inTerminal(script) {
         Quickshell.execDetached([Config.options.launcher.terminal, "--hold", "bash", "-c", script, "_", Quickshell.shellPath("")]);
     }
@@ -50,33 +42,6 @@ Page {
     ]
 
     // ---------- piezas ----------
-    component Swatch: Rectangle {
-        id: sw
-        property color tone
-        property bool selected: false
-        signal picked()
-        width: Theme.s(26); height: width; radius: width / 2
-        color: tone
-        border.width: selected ? Theme.s(2) : 0; border.color: Theme.textHi
-        scale: swHover.hovered ? 1.08 : 1
-        Behavior on scale { NumberAnimation { duration: 120 } }
-        HoverHandler { id: swHover; cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: sw.picked() }
-    }
-    component HexBox: Rectangle {
-        id: hb
-        property string value
-        signal done(string hex)
-        width: Theme.s(104); height: Theme.s(28); radius: Theme.radiusControl
-        color: Theme.layer2; border.width: 1; border.color: hexIn.activeFocus ? Theme.primary : Theme.line
-        Rectangle { id: hexDot; x: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; width: Theme.s(14); height: width; radius: Theme.s(4); color: hb.value }
-        TextInput {
-            id: hexIn
-            anchors { left: hexDot.right; leftMargin: Theme.s(6); right: parent.right; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
-            text: hb.value.toUpperCase(); color: Theme.textHi; font.family: Theme.fontMono; font.pixelSize: Theme.s(12)
-            onEditingFinished: { const v = text.trim().replace(/^#?/, "#"); if (/^#[0-9a-fA-F]{6}$/.test(v)) hb.done(v.toLowerCase()); }
-        }
-    }
     component Chip: Rectangle {
         id: chip
         property string icon
@@ -107,10 +72,10 @@ Page {
         readonly property real k: width / 360
         readonly property var fans: {
             const out = [], L = layout;
-            for (let i = 0; i < Math.min(3, L.top ?? 0); i++) out.push({ x: 150 + i * 72, y: 46, r: 28 });
-            for (let i = 0; i < Math.min(3, L.front ?? 0); i++) out.push({ x: 46, y: 120 + i * 72, r: 28 });
-            for (let i = 0; i < Math.min(1, L.rear ?? 0); i++) out.push({ x: 318, y: 124, r: 24 });
-            for (let i = 0; i < Math.min(3, L.bottom ?? 0); i++) out.push({ x: 150 + i * 60, y: 306, r: 20 });
+            for (let i = 0; i < Math.min(3, L.top ?? 0); i++) out.push({ x: 210 - i * 72, y: 46, r: 28 });
+            for (let i = 0; i < Math.min(3, L.front ?? 0); i++) out.push({ x: 314, y: 120 + i * 72, r: 28 });
+            for (let i = 0; i < Math.min(1, L.rear ?? 0); i++) out.push({ x: 42, y: 124, r: 24 });
+            for (let i = 0; i < Math.min(3, L.bottom ?? 0); i++) out.push({ x: 210 - i * 60, y: 306, r: 20 });
             return out;
         }
         function c(look, i, n) { return Fx.led(look.fx, look.color, i, n, time, speed, wp); }
@@ -118,14 +83,14 @@ Page {
         radius: Theme.radiusCard
         color: Theme.layer2
         Rectangle { x: 10 * cp.k; y: 10 * cp.k; width: 340 * cp.k; height: 320 * cp.k; radius: 10 * cp.k; color: Theme.layer1; border.width: 1; border.color: Theme.line }
-        Label { x: 22 * cp.k; y: 30 * cp.k; text: "TOP"; visible: (cp.layout.top ?? 0) > 0; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k); font.letterSpacing: 1 }
-        Label { x: 22 * cp.k; y: 76 * cp.k; text: "FRONT"; visible: (cp.layout.front ?? 0) > 0; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k); font.letterSpacing: 1 }
-        Label { x: 296 * cp.k; y: 152 * cp.k; text: "REAR"; visible: (cp.layout.rear ?? 0) > 0; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k); font.letterSpacing: 1 }
+        Label { x: 338 * cp.k - width; y: 30 * cp.k; text: "TOP"; visible: (cp.layout.top ?? 0) > 0; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k); font.letterSpacing: 1 }
+        Label { x: 338 * cp.k - width; y: 76 * cp.k; text: "FRONT"; visible: (cp.layout.front ?? 0) > 0; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k); font.letterSpacing: 1 }
+        Label { x: 22 * cp.k; y: 152 * cp.k; text: "REAR"; visible: (cp.layout.rear ?? 0) > 0; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k); font.letterSpacing: 1 }
         Label { x: 22 * cp.k; y: 318 * cp.k - height; visible: (cp.layout.side ?? 0) > 0; text: `+ ${cp.layout.side} ON THE SIDE PANEL`; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k) }
-        // placa, GPU, RAM, bomba
-        Rectangle { x: 96 * cp.k; y: 96 * cp.k; width: 196 * cp.k; height: 196 * cp.k; radius: 6 * cp.k; color: Qt.darker(Theme.layer2, 1.1); border.width: 1; border.color: Theme.line }
-        Rectangle { x: 270 * cp.k; y: 98 * cp.k; width: 18 * cp.k; height: 74 * cp.k; radius: 3 * cp.k; color: cp.c(cp.boardLook, 0, 1) }   // logo ROG de la tapa de I/O, la única luz de la placa
-        Rectangle { x: 108 * cp.k; y: 222 * cp.k; width: 150 * cp.k; height: 26 * cp.k; radius: 4 * cp.k; color: Theme.layer3
+        // placa, GPU, RAM, bomba. Vista por el vidrio lateral: frente a la derecha, trasera (tapa de I/O) a la izquierda
+        Rectangle { x: 68 * cp.k; y: 96 * cp.k; width: 196 * cp.k; height: 196 * cp.k; radius: 6 * cp.k; color: Qt.darker(Theme.layer2, 1.1); border.width: 1; border.color: Theme.line }
+        Rectangle { x: 72 * cp.k; y: 98 * cp.k; width: 18 * cp.k; height: 74 * cp.k; radius: 3 * cp.k; color: cp.c(cp.boardLook, 0, 1) }   // logo ROG de la tapa de I/O, la única luz de la placa
+        Rectangle { x: 102 * cp.k; y: 222 * cp.k; width: 150 * cp.k; height: 26 * cp.k; radius: 4 * cp.k; color: Theme.layer3
             Label { anchors.centerIn: parent; text: "GPU · NO RGB"; color: Theme.textDim; font.pixelSize: Math.max(8, 9 * cp.k) } }
         Repeater {
             model: 2
@@ -135,20 +100,16 @@ Page {
                 Rectangle { width: parent.width; height: 14 * cp.k; radius: parent.radius; color: cp.c(cp.ramLook, parent.index, 2) }
             }
         }
-        Rectangle { x: 150 * cp.k; y: 130 * cp.k; width: 60 * cp.k; height: width; radius: width / 2; color: "#0b0b10"
-            border.width: 3 * cp.k; border.color: cp.c(cp.link, cp.fans.length, cp.fans.length + 1)
+        LedRing { preview: cp; fan: 99; x: 150 * cp.k; y: 130 * cp.k; width: 60 * cp.k; thickness: 3 * cp.k; color: "#0b0b10"; hub: false
             Label { anchors.centerIn: parent; text: cp.pumpTemp; color: Theme.textHi; font.pixelSize: Math.max(9, 13 * cp.k); font.weight: Font.DemiBold } }
         Repeater {
             model: cp.fans
-            Rectangle {
+            LedRing {
                 required property var modelData
                 required property int index
+                preview: cp; fan: index
                 x: (modelData.x - modelData.r) * cp.k; y: (modelData.y - modelData.r) * cp.k
-                width: modelData.r * 2 * cp.k; height: width; radius: width / 2
-                color: "#0d0d12"
-                border.width: 4 * cp.k; border.color: cp.c(cp.link, index, cp.fans.length + 1)
-                opacity: 0.35 + 0.65 * cp.glow
-                Rectangle { anchors.centerIn: parent; width: parent.width * 0.32; height: width; radius: width / 2; color: Theme.layer3 }
+                width: modelData.r * 2 * cp.k; thickness: 4 * cp.k
             }
         }
     }
@@ -199,7 +160,7 @@ Page {
                             id: fxTile
                             required property var modelData
                             readonly property bool on: page.cfg.scene.fx === modelData[0]
-                            width: (fxGrid.width - Theme.s(24)) / 4; height: Theme.s(62); radius: Theme.radiusControl
+                            width: (fxGrid.width - Theme.s(24)) / 4; height: Theme.s(58); radius: Theme.radiusControl
                             color: on ? Theme.primaryContainer : Theme.layer2
                             border.width: Theme.s(2); border.color: on ? Theme.primary : "transparent"
                             Column {
@@ -212,22 +173,26 @@ Page {
                         }
                     }
                 }
-                Label { text: "Color"; color: Theme.textDim; font.pixelSize: Theme.s(12); topPadding: Theme.s(4) }
-                Flow {
-                    width: parent.width; spacing: Theme.s(8)
-                    opacity: Fx.COLOR_FX.includes(page.cfg.scene.fx) ? 1 : 0.4
-                    Repeater { model: Lighting.wallpaper
-                        Swatch { required property string modelData; tone: modelData; selected: page.cfg.scene.color === modelData; onPicked: page.pickColor(modelData) } }
-                    Label { height: Theme.s(26); verticalAlignment: Text.AlignVCenter; text: "from your wallpaper"; color: Theme.textDim; font.pixelSize: Theme.s(11) }
-                    Repeater { model: Fx.PRESETS
-                        Swatch { required property string modelData; tone: modelData; selected: page.cfg.scene.color === modelData; onPicked: page.pickColor(modelData) } }
-                    HexBox { value: page.cfg.scene.color; onDone: hex => page.pickColor(hex) }
-                }
                 SettingRow { divider: false; label: "Brightness"
                     ValueSlider { value: page.cfg.scene.brightness; from: 0; to: 100; stepSize: 1; suffix: "%"; onMoved: v => page.setScene("brightness", v) } }
                 SettingRow { divider: false; label: "Speed"; opacity: Fx.SPEED_FX.includes(page.cfg.scene.fx) ? 1 : 0.4
                     ValueSlider { value: page.cfg.scene.speed; from: 1; to: 100; stepSize: 1; suffix: "%"; onMoved: v => page.setScene("speed", v) } }
             }
+        }
+        // Color de la escena (mockup 15 A)
+        Column {
+            width: parent.width; spacing: Theme.s(12); topPadding: Theme.s(6)
+            opacity: page.cfg.enabled ? (Fx.COLOR_FX.includes(page.cfg.scene.fx) ? 1 : 0.55) : 0.4
+            enabled: page.cfg.enabled
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Rectangle { width: parent.width; height: 1; color: Theme.line }
+            Row {
+                spacing: Theme.s(10)
+                Icon { text: "palette"; size: Theme.s(18); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: "Color"; color: Theme.textHi; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: "Used by Static, Breathing, Gradient and Spin"; color: Theme.textDim; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
+            }
+            LightingColorPicker { width: parent.width; value: page.cfg.scene.color; onPicked: v => page.pickColor(v) }
         }
     }
 
@@ -277,7 +242,7 @@ Page {
                                     height: Theme.s(20); width: memRow.implicitWidth + Theme.s(12); radius: Theme.s(4); color: Theme.layer3
                                     Row { id: memRow; anchors.centerIn: parent; spacing: Theme.s(5)
                                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Theme.s(8); height: width; radius: width / 2
-                                            color: page.cfg.enabled ? Fx.led(Lighting.look("link").fx, Lighting.look("link").color, mem.index, Lighting.members.length, page.t, page.cfg.scene.speed, Lighting.wallpaper) : Fx.OFF }
+                                            color: page.cfg.enabled ? Fx.ring(Lighting.look("link").fx, Lighting.look("link").color, 0, 24, page.t, page.cfg.scene.speed, Lighting.wallpaper) : Fx.OFF }
                                         Label { anchors.verticalCenter: parent.verticalCenter; text: mem.slot ? Fx.slotName(mem.slot) : mem.modelData.pump ? "Pump" : `${mem.modelData.channel}`; color: Theme.textDim; font.pixelSize: Theme.s(11) } }
                                 }
                             }
@@ -295,98 +260,76 @@ Page {
                 // Look propio
                 Rectangle {
                     visible: !devRow.follow
+                    x: Theme.s(44); width: parent.width - x; height: ownCol.implicitHeight + Theme.s(24); radius: Theme.radiusControl; color: Theme.layer2
+                    Column {
+                        id: ownCol
+                        x: Theme.s(12); y: Theme.s(12); width: parent.width - Theme.s(24); spacing: Theme.s(12)
+                        Item {
+                            width: parent.width; height: Theme.s(30)
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter; spacing: Theme.s(10)
+                                Label { text: "Own look"; color: Theme.textDim; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
+                                Dropdown {
+                                    anchors.verticalCenter: parent.verticalCenter; minWidth: Theme.s(150)
+                                    options: Fx.FX.filter(f => !["wallpaper", "temp", "liquid"].includes(f[0])).map(f => ({ value: f[0], label: f[2] }))
+                                    value: devRow.own.fx ?? "static"
+                                    onPicked: v => Lighting.setDevice(devRow.modelData.key, { fx: v })
+                                }
+                            }
+                            Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Brightness follows the scene"; color: Theme.textDim; font.pixelSize: Theme.s(11.5) }
+                        }
+                        LightingColorPicker {
+                            width: parent.width; showCurrent: false
+                            value: devRow.own.color ?? "#ffffff"
+                            onPicked: v => Lighting.setDevice(devRow.modelData.key, { color: v })
+                        }
+                    }
+                }
+                Item { visible: !devRow.follow; width: 1; height: Theme.s(10) }
+                // Velocidad de ventiladores y bomba (perfil de OpenLinkHub)
+                Rectangle {
+                    id: fanRow
+                    readonly property var fanMembers: Lighting.members.filter(m => !m.pump && m.rpm > 0)
+                    readonly property var pump: Lighting.members.find(m => m.pump) ?? null
+                    visible: devRow.modelData.key === "link"
                     x: Theme.s(44); width: parent.width - x; height: Theme.s(44); radius: Theme.radiusControl; color: Theme.layer2
                     Row {
                         anchors { left: parent.left; leftMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
                         spacing: Theme.s(10)
-                        Label { text: "Own look"; color: Theme.textDim; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
-                        Dropdown {
-                            anchors.verticalCenter: parent.verticalCenter; minWidth: Theme.s(150)
-                            options: Fx.FX.filter(f => f[0] !== "wallpaper" && f[0] !== "temp").map(f => ({ value: f[0], label: f[2] }))
-                            value: devRow.own.fx ?? "static"
-                            onPicked: v => Lighting.setDevice(devRow.modelData.key, { fx: v })
+                        Label { text: "Fan speed"; color: Theme.textDim; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
+                        Segmented {
+                            anchors.verticalCenter: parent.verticalCenter
+                            options: ["Quiet", "Balanced", "Performance"]
+                            value: page.cfg.fans
+                            onPicked: v => Lighting.setFans(v)
                         }
-                        Repeater { model: Fx.PRESETS.slice(0, 6)
-                            Swatch { required property string modelData; anchors.verticalCenter: parent ? parent.verticalCenter : undefined; width: Theme.s(22); tone: modelData
-                                selected: devRow.own.color === modelData; onPicked: Lighting.setDevice(devRow.modelData.key, { color: modelData }) } }
-                        HexBox { anchors.verticalCenter: parent ? parent.verticalCenter : undefined; value: devRow.own.color ?? "#ffffff"; onDone: hex => Lighting.setDevice(devRow.modelData.key, { color: hex }) }
                     }
-                    Label { anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter } text: "Brightness follows the scene"; color: Theme.textDim; font.pixelSize: Theme.s(11.5) }
+                    Label {
+                        anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                        visible: fanRow.fanMembers.length > 0
+                        text: `Fans ${Math.round(fanRow.fanMembers.reduce((a, m) => a + m.rpm, 0) / Math.max(1, fanRow.fanMembers.length))} RPM`
+                            + (fanRow.pump ? ` · pump ${fanRow.pump.rpm} RPM · liquid ${(fanRow.pump.temperature ?? 0).toFixed(1)} °C` : "")
+                        color: Theme.textDim; font.pixelSize: Theme.s(11.5)
+                    }
                 }
-                Item { visible: !devRow.follow; width: 1; height: Theme.s(10) }
+                Item { visible: devRow.modelData.key === "link"; width: 1; height: Theme.s(10) }
             }
         }
     }
 
-    // ---------- layout ----------
+    // ---------- layout (mockup 16) ----------
     Section {
         icon: "grid_view"; title: "Layout"; subtitle: "Where each fan is in your case, so the preview and the names match it"
-        Item {
-            width: parent.width; height: Math.max(layoutPreview.height, layoutCol.implicitHeight) + Theme.s(8)
-            CasePreview {
-                id: layoutPreview
-                y: Theme.s(4); width: Theme.s(280)
-                layout: page.cfg.layout; time: page.t; speed: page.cfg.scene.speed; wp: Lighting.wallpaper
-                link: page.cfg.enabled ? Lighting.look("link") : ({ fx: "off", color: "#000" })
-                boardLook: ({ fx: "off", color: "#000" }); ramLook: ({ fx: "off", color: "#000" })
-            }
-            Column {
-                id: layoutCol
-                anchors { left: layoutPreview.right; leftMargin: Theme.s(16); right: parent.right; top: parent.top }
-                SettingRow { divider: false; label: "Fans per side"; description: "How many LINK fans each side of the case has" }
-                Repeater {
-                    model: Fx.SIDES
-                    SettingRow {
-                        required property var modelData
-                        label: modelData[1]
-                        Segmented {
-                            options: Array.from({ length: modelData[2] + 1 }, (_, i) => ({ value: i, label: String(i) }))
-                            value: page.cfg.layout[modelData[0]] ?? 0
-                            onPicked: v => { const ch = {}; ch[modelData[0]] = v; page.setLayout(ch); }
-                        }
-                    }
-                }
-                Label { topPadding: Theme.s(14); bottomPadding: Theme.s(4); text: "Fans on the LINK chain · in the order the hub sees them"; color: Theme.textDim; font.pixelSize: Theme.s(12) }
-                Label {
-                    visible: Lighting.members.length === 0
-                    width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; topPadding: Theme.s(6)
-                    text: page.st?.olh?.active ? "OpenLinkHub doesn't see a LINK hub." : "Turn Lights on (with OpenLinkHub installed) to see the fans on the chain."
-                    color: Theme.textDim
-                }
-                Repeater {
-                    model: Lighting.members
-                    SettingRow {
-                        id: chainRow
-                        required property var modelData
-                        required property int index
-                        icon: modelData.pump ? "water_drop" : "mode_fan"
-                        label: `${index + 1}. ${modelData.name}`
-                        Row {
-                            spacing: Theme.s(6)
-                            Dropdown {
-                                anchors.verticalCenter: parent.verticalCenter; minWidth: Theme.s(130)
-                                options: ["", ...Fx.slots(page.cfg.layout)].map(v => ({ value: v, label: Fx.slotName(v) }))
-                                value: page.cfg.layout.slots?.[chainRow.modelData.serial + ":" + chainRow.modelData.channel] ?? ""
-                                onPicked: v => page.setSlot(chainRow.modelData.serial, chainRow.modelData.channel, v)
-                            }
-                            BarButton { anchors.verticalCenter: parent.verticalCenter; implicitHeight: Theme.s(30); padding: Theme.s(10); baseColor: Theme.layer2
-                                tooltip: "Makes this one blink for a moment"
-                                onClicked: Lighting.identify(chainRow.modelData.serial, chainRow.modelData.channel)
-                                Icon { text: "flare"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
-                                Label { text: "Identify"; anchors.verticalCenter: parent.verticalCenter } }
-                        }
-                    }
-                }
-            }
-        }
+        LightingLayout { width: parent.width }
     }
 
     // ---------- pantalla del AIO ----------
     Process {
         id: lcdPicker
         command: ["zenity", "--file-selection", "--title=Cooler screen image", "--file-filter=Images and GIFs | *.gif *.png *.jpg *.jpeg *.webp"]
-        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p.startsWith("/") && page.lcdMember) Lighting.setLcdImage(page.lcdMember.serial, page.lcdMember.channel, p); } }
+        stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p.startsWith("/") && page.lcdMember) cropModal.openFor(p); } }
     }
+    LcdCropModal { id: cropModal; member: page.lcdMember }
     Section {
         icon: "radio_button_checked"; title: "Cooler screen"; subtitle: page.lcdMember ? `${page.lcdMember.name} · 480 × 480` : "iCUE LINK AIO LCD · 480 × 480"
         Item {
@@ -399,10 +342,12 @@ Page {
                 readonly property string mode: page.cfg.lcd.mode
                 rotation: page.cfg.lcd.rotation
                 opacity: mode === "off" ? 0.4 : 0.3 + 0.7 * page.cfg.lcd.brightness / 100
-                AnimatedImage {
-                    anchors.fill: parent; visible: lcd.mode === "image"; fillMode: Image.PreserveAspectCrop; cache: false; asynchronous: true
+                LcdImage {
+                    anchors.fill: parent; visible: lcd.mode === "image"
                     playing: visible && page.visible
-                    source: lcd.mode === "image" && page.cfg.lcd.image ? "file://" + page.cfg.lcd.image : ""
+                    // Lo que de verdad quedó en la pantalla; si todavía no hay copia, el original con su encuadre
+                    path: lcd.mode === "image" ? page.cfg.lcd.shown : ""
+                    fallback: lcd.mode === "image" ? page.cfg.lcd.image : ""; fallbackCrop: page.cfg.lcd.crop
                 }
                 Column {
                     anchors.centerIn: parent; visible: lcd.mode !== "image" && lcd.mode !== "off"
@@ -443,13 +388,18 @@ Page {
                     visible: page.cfg.lcd.mode === "image"
                     width: parent.width; height: Theme.s(60); radius: Theme.radiusControl; color: Theme.layer2
                     ClippingRectangle { id: lcdThumb; x: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; width: Theme.s(44); height: width; radius: width / 2; color: Theme.layer3
-                        AnimatedImage { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; cache: false; playing: false; asynchronous: true
-                            source: page.cfg.lcd.image ? "file://" + page.cfg.lcd.image : "" } }
+                        LcdImage { anchors.fill: parent; playing: false; path: page.cfg.lcd.shown; fallback: page.cfg.lcd.image; fallbackCrop: page.cfg.lcd.crop } }
                     Column {
-                        anchors { left: lcdThumb.right; leftMargin: Theme.s(10); right: lcdPick.left; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                        anchors { left: lcdThumb.right; leftMargin: Theme.s(10); right: lcdAdjust.left; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
                         Label { width: parent.width; text: page.cfg.lcd.image.split("/").pop() || "No image yet"; color: Theme.textHi }
-                        Label { width: parent.width; text: "Converted once to 480 × 480 (under 5 MB) for the screen"; color: Theme.textDim; font.pixelSize: Theme.s(11.5) }
+                        Label { width: parent.width; text: "Framed and converted once to 480 × 480 (under 5 MB)"; color: Theme.textDim; font.pixelSize: Theme.s(11.5) }
                     }
+                    BarButton { id: lcdAdjust; anchors { right: lcdPick.left; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
+                        visible: page.cfg.lcd.image !== ""
+                        implicitHeight: Theme.s(30); padding: Theme.s(10); baseColor: Theme.layer3; enabled: !!page.lcdMember
+                        onClicked: cropModal.openFor(page.cfg.lcd.image, page.cfg.lcd.crop, page.cfg.lcd.clip)
+                        Icon { text: "crop"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
+                        Label { text: "Adjust…"; anchors.verticalCenter: parent.verticalCenter } }
                     BarButton { id: lcdPick; anchors { right: parent.right; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                         implicitHeight: Theme.s(30); padding: Theme.s(10); baseColor: Theme.layer3; enabled: !lcdPicker.running && !!page.lcdMember
                         onClicked: lcdPicker.running = true

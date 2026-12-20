@@ -32,12 +32,8 @@ Item {
             implicitWidth: Theme.s(32); implicitHeight: Theme.s(32)
             tooltip: root.refreshable ? "Refresh" : ""
             onClicked: root.refresh()
-            Icon {
-                id: refreshIcon
-                text: root.refreshable ? "refresh" : "progress_activity"; size: Theme.s(18); color: Theme.textDim
-                RotationAnimation on rotation { running: root.busy; loops: Animation.Infinite; from: 0; to: 360; duration: 1000 }
-                Connections { target: root; function onBusyChanged() { if (!root.busy) refreshIcon.rotation = 0; } }
-            }
+            Icon { visible: !root.busy; text: "refresh"; size: Theme.s(18); color: Theme.textDim }
+            Spinner { visible: root.busy; size: Theme.s(18); color: Theme.textDim }
         }
         BarButton {
             id: gear

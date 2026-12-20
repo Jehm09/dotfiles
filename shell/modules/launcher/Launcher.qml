@@ -12,7 +12,7 @@ import qs.services
 // Búsqueda (soltar Super): barra de búsqueda arriba y, debajo, los workspaces si no se escribió nada
 // o los resultados si sí. Misma estructura que la de end-4, con la forma del resto del shell.
 Scope {
-    FocusedScreen { id: fs; shown: Search.open }
+    FocusedScreen { id: fs; shown: Search.open; keep: true }
 
     LazyLoader {
         active: fs.alive
@@ -30,6 +30,8 @@ Scope {
             WlrLayershell.namespace: "shell:launcher"
             WlrLayershell.keyboardFocus: Search.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             color: "transparent"
+            // Cerrado queda creado pero sin mapear (FocusedScreen.keep): se vuelve a mostrar sin rearmarse
+            visible: Search.open || content.opacity > 0 || veil.color.a > 0
             // Cerrándose no atrapa clics: lo de abajo responde mientras se desvanece
             mask: Search.open ? null : noInput
             Region { id: noInput }
@@ -49,6 +51,7 @@ Scope {
 
             // Velo: oscurece un poco el escritorio; clic afuera cierra
             Rectangle {
+                id: veil
                 anchors.fill: parent
                 color: Qt.rgba(0, 0, 0, win.open ? 0.25 : 0)
                 Behavior on color { ColorAnim { duration: 200 } }
@@ -65,9 +68,10 @@ Scope {
                 spacing: Theme.s(10)
                 opacity: win.open ? 1 : 0
                 scale: win.open || Theme.reduceMotion ? 1 : 0.97
-                Behavior on opacity { NumberAnimation { duration: win.open ? 200 : 120; easing.type: Easing.OutCubic } }
-                Behavior on y { Anim { duration: win.open ? 300 : 160 } }
-                Behavior on scale { Anim { duration: win.open ? 300 : 160 } }
+                // Al cerrar, un poco más largo y con la curva de salida: en 120 ms se perdían cuadros y se sentía cortado
+                Behavior on opacity { NumberAnimation { duration: win.open ? 200 : 170; easing.type: win.open ? Easing.OutCubic : Easing.InOutQuad } }
+                Behavior on y { Anim { duration: win.open ? 300 : 200; easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
+                Behavior on scale { Anim { duration: win.open ? 300 : 200; easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
 
                 // ---------- barra de búsqueda ----------
                 Rectangle {

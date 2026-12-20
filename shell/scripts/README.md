@@ -15,7 +15,7 @@ Solo está lo que algo usa; si un script deja de llamarse desde ningún lado, se
 | `images/` | `ocr-region.sh`, `lens-search.sh`, `snip_to_search.sh` (recorte → OCR / Google Lens) | `services/RegionTools`, Super+Shift+A |
 | `keyring/` | desbloquear y leer secretos del keyring | bloqueo, festivos del calendario |
 | `lighting/` | `lighting.py`: luces RGB (OpenLinkHub para Corsair, OpenRGB para placa y RAM), pantalla del AIO, encender/apagar | `services/Lighting`, Settings → Lighting |
-| `media/` | `recognize-music.sh` (qué canción suena) | sidebar → Recognize |
+| `media/` | `recognize-music.sh` (qué canción suena); `cava.conf` (espectro del reproductor, salida raw 0–100) | sidebar → Recognize; `services/Cava.qml` |
 | `search/` | `fuzzel-emoji.sh` (lista de emojis; también la usa la búsqueda `:`) | `services/Search`, atajo de emoji |
 | `session/` | `start_geoclue_agent.sh` (ubicación para clima/luz nocturna) | `hypr/config/autostart.lua` |
 | `videos/` | `record.sh` (grabar pantalla o región) | `services/RegionTools`, Ctrl+Alt+R |
@@ -31,6 +31,8 @@ directo con el socket de Hyprland):
 | `shellctl display primary` | primario de XWayland = primero de `display.order` (Steam y juegos X11 abren ahí) | `hypr/hyprland.lua` (al arrancar y al conectar monitores) |
 | `shellctl display sync-greeter` | `display.order` → `/etc/greetd/greeter-output` (si el archivo es tuyo) | `apply-monitors` |
 | `shellctl idle` | demonio: pausa hypridle con una ventana en pantalla completa o "Keep awake", y lo reinicia si cambia `hypridle.conf` | `hypr/config/autostart.lua` |
+| `shellctl mic-button` | demonio: el botón de mute de un micrófono USB (BTN_0, Seiren X) alterna el mute de ese micrófono en PipeWire; `--list` muestra los encontrados | `hypr/config/autostart.lua` |
+| `shellctl share-picker` | selector para compartir pantalla: xdph lo lanza sin argumentos (`~/.config/hypr/xdph.conf`, generado por setup); pasa las listas de xdph a JSON, abre `modules/sharePicker` por IPC y devuelve `[SELECTION]…`; sin shell abre `hyprland-share-picker` | xdg-desktop-portal-hyprland |
 
 `videos/`, `images/`, `colors/` y `settings/` conservan sus rutas porque los atajos de end-4 las
 llaman por `$qsConfig` mientras corre `./dev`.

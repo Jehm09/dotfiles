@@ -8,7 +8,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.background
 
-// Lo que se ve en cada monitor bloqueado: fondo desenfocado, reloj, campo de contraseña y apagado.
+// Lo que se ve en cada monitor bloqueado (y en la pantalla de inicio, greeter.qml): fondo desenfocado, reloj,
+// campo de contraseña y apagado.
 // Arranca igual que el escritorio (fondo nítido, reloj en su lugar) y de ahí desenfoca y lleva el reloj al centro.
 Item {
     id: root
@@ -123,7 +124,7 @@ Item {
                 x: Theme.s(8); anchors.verticalCenter: parent.verticalCenter
                 width: Theme.s(34); height: width; radius: Theme.radiusControl
                 gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.primaryContainer, 1.3) } GradientStop { position: 1; color: Theme.primaryContainer } }
-                Label { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?")[0].toUpperCase(); color: Theme.onPrimaryContainer; font.weight: Font.DemiBold; font.pixelSize: Theme.s(15) }
+                Label { anchors.centerIn: parent; text: (root.lock.user || "?")[0].toUpperCase(); color: Theme.onPrimaryContainer; font.weight: Font.DemiBold; font.pixelSize: Theme.s(15) }
             }
 
             TextInput {
@@ -196,10 +197,11 @@ Item {
                     baseColor: root.lock.text.length > 0 ? Theme.primary : "transparent"
                     onClicked: root.lock.tryUnlock()
                     Icon {
-                        text: root.lock.busy ? "progress_activity" : "arrow_forward"
+                        visible: !root.lock.busy
+                        text: "arrow_forward"
                         color: root.lock.text.length > 0 ? Theme.onPrimary : Theme.textDim
-                        RotationAnimation on rotation { running: root.lock.busy; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
                     }
+                    Spinner { visible: root.lock.busy; color: Theme.onPrimary }
                 }
             }
         }

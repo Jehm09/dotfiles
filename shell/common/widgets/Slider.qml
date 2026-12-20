@@ -13,19 +13,23 @@ Item {
     // Acotado: un valor fuera de rango (p. ej. 150 % al apagar la sobreamplificación) no saca la perilla del riel
     readonly property real shown: Math.max(0, Math.min(1, mouse.pressed ? dragValue : value))
     property real dragValue: value
+    readonly property alias pressed: mouse.pressed
+    // Lo que se dibuja: sigue al mouse al arrastrar; si el valor cambia de otra forma (un preset, la rueda), se desliza
+    property real eased: shown
+    Behavior on eased { enabled: !mouse.pressed && !Theme.reduceMotion; Anim { duration: 350 } }
 
     Rectangle {
         id: track
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width; height: Theme.s(4); radius: height / 2
         color: Theme.layer4
-        Rectangle { width: parent.width * root.shown; height: parent.height; radius: parent.radius; color: Theme.primary }
+        Rectangle { width: parent.width * root.eased; height: parent.height; radius: parent.radius; color: Theme.primary }
     }
     Rectangle {
         id: knob
         width: Theme.s(14); height: width; radius: width / 2
         anchors.verticalCenter: parent.verticalCenter
-        x: root.shown * (root.width) - width / 2
+        x: root.eased * root.width - width / 2
         color: Theme.textHi
         scale: mouse.pressed ? 1.15 : 1
         Behavior on scale { Anim { duration: 150 } }

@@ -9,6 +9,7 @@ import qs.services
 
 // Popups de notificación arriba a la derecha bajo la barra, en el monitor enfocado. Entran deslizándose
 // desde el borde, se van solos (Settings → Interface; las críticas se quedan) y se pausan con el mouse encima.
+// Se cierran con la X o arrastrándolas hacia un costado.
 // Monitor fijo mientras haya popups: cambiar screen de una ventana viva hace crashear a Quickshell.
 Scope {
     FocusedScreen { id: fs; shown: Notifs.popups.length > 0; closeDelay: 800 }
@@ -37,7 +38,6 @@ Scope {
             Column {
                 id: column
                 width: parent.width
-                spacing: Theme.s(8)
 
                 Repeater {
                     // ScriptModel conserva los popups que ya estaban al llegar uno nuevo (no se recrean ni reanima)
@@ -45,21 +45,62 @@ Scope {
                     delegate: Item {
                         id: slot
                         required property var modelData
+                        property bool shown: false
+                        property bool dismissing: false     // cerrada con la X: al terminar de salir se descarta
+                        property real collapse: 1           // al salir se cierra el hueco y los de abajo suben
+                        property real swipe: 0              // corrimiento al arrastrarla o al salir
+                        transform: Translate { x: slot.swipe }
+                        readonly property bool leaving: !!modelData && !!Notifs.leaving[modelData.id]
                         width: column.width
-                        implicitHeight: item.implicitHeight
+                        // El espacio entre popups va dentro de cada uno, así también se cierra animado
+                        implicitHeight: (item.implicitHeight + Theme.s(8)) * collapse
+                        clip: collapse < 1
                         x: shown || Theme.reduceMotion ? 0 : width + Theme.s(20)
                         opacity: shown ? 1 : 0
-                        property bool shown: false
                         Component.onCompleted: shown = true
-                        Behavior on x { Anim { duration: 380 } }
-                        Behavior on opacity { NumberAnimation { duration: 250 } }
+                        Behavior on x { enabled: !slot.leaving; Anim { duration: 380 } }
+                        Behavior on opacity { enabled: !slot.leaving; NumberAnimation { duration: 250 } }
+
+                        function leave() { if (!out.running) out.start(); }
+                        onLeavingChanged: if (leaving) leave()
+                        SequentialAnimation {
+                            id: out
+                            ParallelAnimation {
+                                // Sale hacia el lado al que se arrastró (sola, hacia el borde)
+                                NumberAnimation { target: slot; property: "swipe"; to: Theme.reduceMotion ? slot.swipe : (slot.swipe < 0 ? -1 : 1) * (slot.width + Theme.s(20)); duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
+                                NumberAnimation { target: slot; property: "opacity"; to: 0; duration: 220 }
+                            }
+                            NumberAnimation { target: slot; property: "collapse"; to: 0; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
+                            ScriptAction {
+                                script: {
+                                    const n = slot.modelData, dismiss = slot.dismissing;
+                                    Notifs.dropPopup(n);
+                                    if (dismiss) n?.dismiss();
+                                }
+                            }
+                        }
+
+                        // Arrastrarla un tercio de su ancho (o soltarla rápido) la cierra; si no, vuelve a su lugar
+                        DragHandler {
+                            target: null
+                            yAxis.enabled: false
+                            enabled: !out.running
+                            onTranslationChanged: if (active) slot.swipe = translation.x
+                            onActiveChanged: {
+                                if (active) { back.stop(); return; }
+                                if (Math.abs(slot.swipe) > slot.width / 3 || Math.abs(centroid.velocity.x) > Theme.s(900)) { slot.dismissing = true; slot.leave(); }
+                                else back.start();
+                            }
+                        }
+                        NumberAnimation { id: back; target: slot; property: "swipe"; to: 0; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
 
                         NotificationItem {
                             id: item
+                            opacity: 1 - Math.min(1, Math.abs(slot.swipe) / slot.width) * 0.7
                             width: parent.width
                             popup: true
                             notification: slot.modelData
-                            onDismissed: slot.modelData.dismiss()
+                            onDismissed: { slot.dismissing = true; slot.leave(); }
                         }
                     }
                 }

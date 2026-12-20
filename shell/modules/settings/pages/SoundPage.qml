@@ -367,37 +367,59 @@ Page {
                 Label { id: micPct; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Theme.s(38); horizontalAlignment: Text.AlignRight
                     text: Math.round(Audio.micVolume * 100) + "%"; font.pixelSize: Theme.s(11.5); color: Theme.textDim }
             }
-            // Nivel en vivo, en bloques: los últimos en el color de "fuerte" y una marca del pico que cae despacio
+            // Nivel en vivo como onda: las últimas muestras corren de derecha a izquierda (la más nueva a la derecha);
+            // el silencio queda como puntos apagados. A la derecha, el pico actual en dB
             PwNodePeakMonitor { id: micPeak; node: Audio.source; enabled: page.visible && !!Audio.source }
             Item {
                 id: meter
-                width: parent.width; height: Theme.s(44)
-                readonly property int blocks: 26
-                readonly property real level: {
+                width: parent.width; height: Theme.s(56)
+                readonly property int bars: 44
+                readonly property real peak: {
                     let max = 0;
                     for (const p of micPeak.peaks) max = Math.max(max, p);
-                    return Audio.sourceMuted ? 0 : Math.min(1, Math.sqrt(max));
+                    return Audio.sourceMuted ? 0 : Math.min(1, max);
                 }
-                readonly property int lit: Math.round(level * blocks)
-                property real hold: 0
-                Timer { interval: 90; repeat: true; running: micPeak.enabled
-                    onTriggered: meter.hold = Math.max(meter.lit, meter.hold - 0.35) }
+                property var history: Array(bars).fill(0)
+                Timer { interval: 60; repeat: true; running: micPeak.enabled
+                    onTriggered: meter.history = meter.history.slice(1).concat([Math.sqrt(meter.peak)]) }
                 Rectangle { width: parent.width; height: 1; color: Theme.line }
-                Icon { id: meterIcon; text: "graphic_eq"; size: Theme.s(18); color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter; x: Theme.s(6) }
-                Row {
-                    id: blockRow
-                    anchors { left: meterIcon.right; leftMargin: Theme.s(14); right: parent.right; verticalCenter: parent.verticalCenter }
-                    spacing: Theme.s(3)
-                    Repeater {
-                        model: meter.blocks
-                        Rectangle {
-                            required property int index
-                            width: (blockRow.width - blockRow.spacing * (meter.blocks - 1)) / meter.blocks
-                            height: Theme.s(10); radius: Theme.s(2)
-                            color: index < meter.lit ? (index >= meter.blocks - 6 ? Theme.tertiary : Theme.primary)
-                                 : index === Math.round(meter.hold) && meter.hold > 0.5 ? Theme.onPrimaryContainer : Theme.layer4
+                Rectangle {
+                    id: meterIcon
+                    width: Theme.s(36); height: width; radius: width / 2
+                    color: Theme.layer2
+                    anchors.verticalCenter: parent.verticalCenter
+                    Icon { anchors.centerIn: parent; text: "graphic_eq"; size: Theme.s(18); color: Audio.sourceMuted ? Theme.error : Theme.textDim }
+                }
+                Rectangle {
+                    id: track
+                    anchors { left: meterIcon.right; leftMargin: Theme.s(12); right: dbLabel.left; rightMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
+                    height: Theme.s(36); radius: height / 2
+                    color: Theme.layer2
+                    Row {
+                        id: waveRow
+                        anchors { fill: parent; leftMargin: Theme.s(14); rightMargin: Theme.s(14) }
+                        spacing: Theme.s(3)
+                        Repeater {
+                            model: meter.bars
+                            Rectangle {
+                                required property int index
+                                readonly property real v: meter.history[index] ?? 0
+                                readonly property bool lit: v > 0.06
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: (waveRow.width - waveRow.spacing * (meter.bars - 1)) / meter.bars
+                                height: lit ? Math.max(width, v * track.height * 0.78) : width
+                                radius: width / 2
+                                color: lit ? Theme.primary : Theme.layer4
+                            }
                         }
                     }
+                }
+                Label {
+                    id: dbLabel
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: Theme.s(52); horizontalAlignment: Text.AlignRight
+                    text: Audio.sourceMuted ? "Muted" : meter.peak > 0.001 ? `${Math.round(20 * Math.log10(meter.peak))} dB` : "−∞ dB"
+                    font.family: Theme.fontMono; font.pixelSize: Theme.s(12); color: Theme.textDim
                 }
             }
             SettingRow {

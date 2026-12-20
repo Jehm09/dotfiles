@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import qs.common
 import qs.common.widgets
+import qs.services
 
 // Dispositivos Bluetooth: conectados, luego emparejados, luego los encontrados al buscar.
 DetailPage {
@@ -14,11 +15,12 @@ DetailPage {
     busy: adapter?.discovering ?? false
     refreshable: true
     onToggleEnabled: if (adapter) adapter.enabled = !adapter.enabled
-    onRefresh: if (adapter?.enabled) { adapter.discovering = false; adapter.discovering = true; }
+    onRefresh: BluetoothScan.hold("sidebar", true)
     // Buscar solo mientras está a la vista (por binding: también si la página nace visible)
     readonly property bool wantScan: visible && (adapter?.enabled ?? false)
-    onWantScanChanged: if (adapter) adapter.discovering = wantScan
-    Component.onCompleted: if (wantScan) adapter.discovering = true
+    onWantScanChanged: BluetoothScan.hold("sidebar", wantScan)
+    Component.onCompleted: if (wantScan) BluetoothScan.hold("sidebar", true)
+    Component.onDestruction: BluetoothScan.hold("sidebar", false)
 
     readonly property var devices: [...Bluetooth.devices.values]
         .filter(d => d.name && (d.paired || d.connected || d.name !== d.address))

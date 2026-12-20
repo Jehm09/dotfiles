@@ -1,5 +1,6 @@
 # Generated at runtime — do not commit
 arch-install.log
+__pycache__/
 
 # Settings that describe one machine rather than the configuration: which
 # monitor the login is pinned to, and the like. Committing it would stop the

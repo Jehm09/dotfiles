@@ -25,7 +25,7 @@ Scope {
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.namespace: "shell:region"
-                WlrLayershell.keyboardFocus: modelData.name === Screens.focused.name ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+                WlrLayershell.keyboardFocus: modelData.name === Screens.focused?.name ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
                 color: "black"
 
                 readonly property var mon: Hyprland.monitorFor(modelData)?.lastIpcObject ?? ({})
@@ -150,7 +150,7 @@ Scope {
                     Keys.onEscapePressed: RegionTools.cancel()
                     Keys.onPressed: e => {
                         const k = { "1": "copy", "2": "ocr", "3": "search", "4": "record" }[e.text];
-                        if (k) RegionTools.action = k;
+                        if (k && RegionTools.action !== "share") RegionTools.action = k;
                     }
                     onPositionChanged: m => { if (win.done) return; win.mx = m.x; win.my = m.y; if (pressed && !win.dragging && Math.hypot(m.x - win.sx, m.y - win.sy) > Theme.s(4)) win.dragging = true; }
                     onPressed: m => {
@@ -169,9 +169,9 @@ Scope {
                     onExited: if (!pressed && !win.done) { win.mx = -1; win.my = -1; }
                 }
 
-                // Barra de acciones (solo en el monitor enfocado)
+                // Barra de acciones (solo en el monitor enfocado; eligiendo qué compartir no hay acciones)
                 Rectangle {
-                    visible: win.modelData.name === Screens.focused.name
+                    visible: win.modelData.name === Screens.focused?.name && RegionTools.action !== "share"
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.s(36) - (1 - win.appear) * Theme.s(20) }
                     opacity: win.dragging ? 0.25 : win.appear
                     Behavior on opacity { NumberAnimation { duration: 150 } }

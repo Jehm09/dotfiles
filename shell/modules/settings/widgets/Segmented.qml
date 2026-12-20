@@ -3,7 +3,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Selector de opciones en línea. options: [{ value, label, icon? }] o lista de strings.
+// Selector de opciones en línea. options: [{ value, label, icon?, hint? }] o lista de strings (hint: atajo, p. ej. "1").
 Rectangle {
     id: root
     property var options: []
@@ -51,6 +51,7 @@ Rectangle {
                     spacing: Theme.s(5)
                     Icon { visible: !!opt.modelData.icon; text: opt.modelData.icon ?? ""; size: Theme.s(15); color: opt.selected ? Theme.primary : Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
                     Label { text: opt.modelData.label; font.pixelSize: Theme.s(12.5); font.weight: opt.selected ? Font.DemiBold : Font.Normal; color: opt.selected ? Theme.textHi : Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                    Label { visible: !!opt.modelData.hint; text: opt.modelData.hint ?? ""; font.family: Theme.fontMono; font.pixelSize: Theme.s(10); color: Theme.outline; anchors.verticalCenter: parent.verticalCenter }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.picked(opt.modelData.value) }
             }

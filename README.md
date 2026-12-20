@@ -17,7 +17,9 @@ scratch.
 - `shell/tools/shellctl` (Rust) does the always-on work — workspaces, displays,
   idle, colours — and `setup dotfiles` builds it.
 - The old end-4-based shell is kept in `backup/` (gitignored) in case it is
-  ever needed again. The login screen still uses its greeter for now.
+  ever needed again.
+- The login screen (greetd) is sysc-greet or the shell's own lock screen
+  (`shell/greeter.qml`), chosen in Settings → Lock screen → Login screen.
 
 ## Quick install
 

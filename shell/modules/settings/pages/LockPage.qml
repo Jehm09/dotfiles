@@ -35,4 +35,29 @@ Page {
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
                 Label { text: "Preview" } onClicked: GlobalState.lockPreview = true } }
     }
+    // Pantalla de inicio (greetd): sysc-greet o esta misma pantalla (greeter.qml). Lo lee el Lua del greeter al arrancar
+    Section {
+        icon: "login"; title: "Login screen"
+        Component.onCompleted: GreeterSync.checkInstall()
+        SettingRow { divider: false; label: "Greeter"; description: "The first login after booting always asks for the password: it also unlocks the keyring"
+            Segmented { value: GreeterSync.greeter; onPicked: v => GreeterSync.set("greeter", v)
+                options: [{ value: "quickshell", label: "Same as lock screen", icon: "lock" }, { value: "sysc", label: "sysc-greet", icon: "terminal" }] } }
+        SettingRow { label: "Show it on"; description: "Main = first monitor in Display order. Monitors disabled in Display stay off"
+            Segmented { value: GreeterSync.monitors; onPicked: v => GreeterSync.set("monitors", v)
+                options: [{ value: "main", label: "Main monitor", icon: "desktop_windows" }, { value: "all", label: "All monitors", icon: "desktop_landscape" }] } }
+        SettingRow {
+            visible: GreeterSync.greeter === "quickshell"
+            label: "Install"
+            description: GreeterSync.installError !== "" ? GreeterSync.installError
+                : GreeterSync.installState === "installing" ? "Installing…"
+                : GreeterSync.installState === "missing" ? "Not installed yet: the login screen falls back to sysc-greet"
+                : GreeterSync.installState === "stale" ? "The shell changed since it was installed: update it so the login screen matches"
+                : GreeterSync.installState === "ready" ? "Installed. Changes apply on the next login" : "Checking…"
+            ActionButton {
+                visible: GreeterSync.installState === "missing" || GreeterSync.installState === "stale"
+                icon: "download"; text: GreeterSync.installState === "stale" ? "Update" : "Install"
+                onClicked: GreeterSync.install()
+            }
+        }
+    }
 }

@@ -105,22 +105,28 @@ Page {
                     NumberAnimation { target: ws2; property: "tx"; duration: demo.on ? page.a.workspacesMs : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: page.easing; to: 0
                         from: demo.wsStyle === "slide" ? demo.width : demo.wsStyle === "slidefade" ? demo.width * 0.2 : 0 }
                     NumberAnimation { target: ws1; property: "ty"; from: 0; duration: demo.on ? page.a.workspacesMs : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: page.easing
-                        to: demo.wsStyle === "slidevert" ? -demo.height : 0 }
+                        to: demo.wsStyle === "slidevert" ? -demo.height : demo.wsStyle === "slidefadevert" ? -demo.height * 0.2 : 0 }
                     NumberAnimation { target: ws2; property: "ty"; to: 0; duration: demo.on ? page.a.workspacesMs : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: page.easing
-                        from: demo.wsStyle === "slidevert" ? demo.height : 0 }
+                        from: demo.wsStyle === "slidevert" ? demo.height : demo.wsStyle === "slidefadevert" ? demo.height * 0.2 : 0 }
                     NumberAnimation { target: ws1; property: "opacity"; from: 1; duration: demo.on ? page.a.workspacesMs : 0
-                        to: demo.wsStyle === "fade" || demo.wsStyle === "slidefade" ? 0 : 1 }
+                        to: ["fade", "slidefade", "slidefadevert"].includes(demo.wsStyle) ? 0 : 1 }
                     NumberAnimation { target: ws2; property: "opacity"; to: 1; duration: demo.on ? page.a.workspacesMs : 0
-                        from: demo.wsStyle === "fade" || demo.wsStyle === "slidefade" ? 0 : 1 }
+                        from: ["fade", "slidefade", "slidefadevert"].includes(demo.wsStyle) ? 0 : 1 }
                 }
             }
         }
         SettingRow {
             label: "Preset"; description: "Starting point; every value stays editable"
-            Segmented {
-                options: [{ value: "calm", label: "Calm" }, { value: "default", label: "Current" }, { value: "snappy", label: "Snappy" }, { value: "off", label: "Off" }]
-                value: page.a.enabled ? page.a.preset : "off"
-                onPicked: v => { HyprAnimations.applyPreset(v); applyLater.restart(); }
+            Row {
+                spacing: Theme.s(10)
+                Segmented {
+                    anchors.verticalCenter: parent.verticalCenter
+                    options: [{ value: "calm", label: "Calm" }, { value: "default", label: "Current" }, { value: "snappy", label: "Snappy" }, { value: "off", label: "Off" }]
+                    value: page.a.enabled ? page.a.preset : "off"
+                    onPicked: v => { HyprAnimations.applyPreset(v); applyLater.restart(); }
+                }
+                // Todo de fábrica: presets, estilos, curva, atenuado y velocidad del shell
+                ActionButton { anchors.verticalCenter: parent.verticalCenter; icon: "restart_alt"; text: "Reset"; onClicked: { HyprAnimations.reset(); applyLater.restart(); } }
             }
         }
     }
@@ -163,7 +169,7 @@ Page {
         SettingRow { divider: false; label: "Switch"; description: "workspaces"
             Row { spacing: Theme.s(16)
                 Segmented { anchors.verticalCenter: parent.verticalCenter
-                    options: [{ value: "slide", label: "Slide" }, { value: "slidevert", label: "Vertical" }, { value: "slidefade", label: "Slide + fade" }, { value: "fade", label: "Fade" }]
+                    options: [{ value: "slide", label: "Slide" }, { value: "slidevert", label: "Vertical" }, { value: "slidefade", label: "Slide + fade" }, { value: "slidefadevert", label: "Vertical + fade" }, { value: "fade", label: "Fade" }]
                     value: page.a.workspaces; onPicked: v => page.set("workspaces", v) }
                 ValueSlider { anchors.verticalCenter: parent.verticalCenter; value: page.a.workspacesMs; from: 150; to: 1000; stepSize: 10; suffix: " ms"; onMoved: v => page.set("workspacesMs", v) } } }
         SettingRow { label: "Scratchpad"; description: "specialWorkspace · Super S"

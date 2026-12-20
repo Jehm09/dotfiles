@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
 import qs.services
@@ -122,12 +123,20 @@ Page {
             const ys = [T, B - ss.h, T + (os.h - ss.h) / 2], xs = [L, R - ss.w, L + (os.w - ss.w) / 2];
             for (const c of [{ x: R, y: near(clamp(y, T - ss.h + 1, B - 1), ys) }, { x: L - ss.w, y: near(clamp(y, T - ss.h + 1, B - 1), ys) },
                              { x: near(clamp(x, L - ss.w + 1, R - 1), xs), y: B }, { x: near(clamp(x, L - ss.w + 1, R - 1), xs), y: T - ss.h }]) {
-                if (c.x < 0 || c.y < 0) continue;
                 const d = Math.hypot(c.x - x, c.y - y);
                 if (!best || d < best.d) best = { x: c.x, y: c.y, d };
             }
         }
         return best ? { x: best.x, y: best.y } : { x: near(x, [0]), y: near(y, [0]) };
+    }
+    // Suelto un monitor: todos se corren para que el de más arriba a la izquierda quede en (0, 0) (si no, al pasar el
+    // de la izquierda a la derecha quedaba un hueco en 0 y el dibujo se descentraba)
+    function drop(m, x, y) {
+        const all = {};
+        for (const o of active) all[o.name] = o.name === m.name ? { x, y } : posOf(o);
+        const vals = Object.values(all), minX = Math.min(...vals.map(v => v.x)), minY = Math.min(...vals.map(v => v.y));
+        for (const n in all) all[n] = { x: Math.round(all[n].x - minX), y: Math.round(all[n].y - minY) };
+        pending = all;
     }
     function applyLayout() {
         upsert(active.map(m => ({ m, patch: { x: Math.round(posOf(m).x), y: Math.round(posOf(m).y) } })));
@@ -153,14 +162,17 @@ Page {
             radius: Theme.radiusControl
             color: Theme.layer2
             readonly property var bounds: {
-                let maxX = 1, maxY = 1;
-                for (const m of page.active) { const p = page.posOf(m), z = page.sizeOf(m); maxX = Math.max(maxX, p.x + z.w); maxY = Math.max(maxY, p.y + z.h); }
-                return { w: maxX, h: maxY };
+                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                for (const m of page.active) {
+                    const p = page.posOf(m), z = page.sizeOf(m);
+                    minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x + z.w); maxY = Math.max(maxY, p.y + z.h);
+                }
+                return isFinite(minX) ? { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) } : { x: 0, y: 0, w: 1, h: 1 };
             }
-            // Escala del lienzo con aire alrededor para poder soltar a los costados
+            // Escala del lienzo con aire alrededor para poder soltar a los costados; siempre centrado
             readonly property real k: Math.min(width * 0.62 / bounds.w, height * 0.7 / bounds.h)
-            readonly property real ox: (width - bounds.w * k) / 2
-            readonly property real oy: (height - bounds.h * k) / 2
+            readonly property real ox: (width - bounds.w * k) / 2 - bounds.x * k
+            readonly property real oy: (height - bounds.h * k) / 2 - bounds.y * k
 
             Repeater {
                 model: page.active
@@ -180,6 +192,17 @@ Page {
                     border.color: isSel || monDrag.drag.active ? Theme.primary : Theme.line
                     z: monDrag.drag.active ? 10 : isSel ? 5 : 1
                     Behavior on color { ColorAnim {} }
+                    // Al soltar, todo se recentra deslizándose (mientras se arrastra sigue al mouse sin demora)
+                    Behavior on x { enabled: !monDrag.drag.active; Anim { duration: 260 } }
+                    Behavior on y { enabled: !monDrag.drag.active; Anim { duration: 260 } }
+                    // Su fondo, apagado para que se lean los textos
+                    ClippingRectangle {
+                        anchors { fill: parent; margins: parent.border.width }
+                        radius: Math.max(0, parent.radius - parent.border.width)
+                        color: "transparent"
+                        WallpaperPreview { anchors.fill: parent; output: monRect.modelData.name; sourceWidth: Theme.s(320) }
+                        Rectangle { anchors.fill: parent; color: monDrag.drag.active ? Theme.primaryContainer : Theme.bg; opacity: monRect.isSel || monDrag.drag.active ? 0.45 : 0.6 }
+                    }
                     Column {
                         anchors.centerIn: parent
                         width: parent.width - Theme.s(12)
@@ -194,14 +217,14 @@ Page {
                         cursorShape: page.single ? Qt.PointingHandCursor : Qt.SizeAllCursor
                         drag.target: page.single ? null : monRect
                         drag.threshold: Theme.s(4)
-                        drag.minimumX: canvas.ox; drag.minimumY: canvas.oy
+                        drag.minimumX: 0; drag.minimumY: 0
                         drag.maximumX: canvas.width - monRect.width; drag.maximumY: canvas.height - monRect.height
                         onPressed: page.selected = monRect.modelData.name
                         onReleased: {
                             if (!page.single) {
                                 const sx = (monRect.x - canvas.ox) / canvas.k, sy = (monRect.y - canvas.oy) / canvas.k;
                                 const s = page.snap(monRect.modelData, sx, sy, canvas.k);
-                                page.pending = Object.assign({}, page.pending, { [monRect.modelData.name]: { x: Math.max(0, Math.round(s.x)), y: Math.max(0, Math.round(s.y)) } });
+                                page.drop(monRect.modelData, s.x, s.y);
                             }
                             monRect.x = Qt.binding(monRect.cx); monRect.y = Qt.binding(monRect.cy);
                         }

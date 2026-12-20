@@ -8,14 +8,20 @@ import Quickshell.Io
 Singleton {
     id: root
     readonly property alias options: adapter
-    readonly property string path: Quickshell.env("HOME") + "/.config/settings/shell/config.json"
+    // XDG_CONFIG_HOME: el greeter (greeter.qml) la lee de /var/lib/greeter/shared/config
+    readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/settings/shell/config.json"
+
+    Timer { id: saveTimer; interval: 100; onTriggered: { file.writeAdapter(); ownWrite.restart(); } }
+    Timer { id: ownWrite; interval: 600 }
 
     FileView {
         id: file
         path: root.path
         watchChanges: true
-        onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
+        // Varios cambios seguidos (un preset, Reset) van en una sola escritura, y el aviso de nuestra propia
+        // escritura no recarga: antes la recarga traía el archivo a medias y pisaba los valores ya puestos
+        onFileChanged: if (!saveTimer.running && !ownWrite.running) reload()
+        onAdapterUpdated: saveTimer.restart()
         onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); }
 
         JsonAdapter {
@@ -120,12 +126,20 @@ Singleton {
                 property var devices: ({})
                 // Ventiladores por lado y dónde va cada uno de la cadena LINK: slots { "SERIAL:canal": "top-1" }
                 property var layout: ({ top: 3, front: 3, rear: 1, bottom: 0, side: 0, slots: {} })
+                // Velocidad de ventiladores y bomba LINK: Quiet | Balanced | Performance
+                property string fans: "Balanced"
                 // Pantalla del AIO. mode: liquid | cpu | gpu | both | clock | image | off
                 property JsonObject lcd: JsonObject {
                     property string mode: "liquid"
                     property int rotation: 0
                     property int brightness: 70
                     property string image: ""
+                    // Encuadre de la imagen: { x, y, size, w, h } en píxeles del original (vacío = centro)
+                    property var crop: ({})
+                    // Parte del GIF que se usa: { start, len } en segundos (vacío = todo)
+                    property var clip: ({})
+                    // Copia de lo que quedó en la pantalla (lighting.py le da un nombre nuevo en cada subida)
+                    property string shown: ""
                 }
             }
 
@@ -202,6 +216,14 @@ Singleton {
                 property var deviceVolumes: ({})
             }
 
+            property JsonObject media: JsonObject {
+                // Reproductor del sidebar y de la ventana de la barra: "vinyl" | "spectrum" | "ambient"
+                property string sidebarStyle: "vinyl"
+                property string popupStyle: "spectrum"
+                // Barritas de cava en el chip de la barra (si no, solo el disco que gira)
+                property bool chipSpectrum: true
+            }
+
             property JsonObject sidebar: JsonObject {
                 // Botones rápidos del sidebar, en orden (catálogo en services/Toggles.qml)
                 property list<string> tiles: ["wifi", "bluetooth", "idle", "volume", "mic", "darkMode", "dnd", "recognize", "power", "gameMode"]
@@ -224,8 +246,8 @@ Singleton {
                 property bool hoverDetails: true
                 // GPU que sigue el anillo de la barra: "auto" (la NVIDIA si hay) | "nvidia" | "amd"
                 property string barGpu: "auto"
-                // Cómo se identifica cada anillo: "text" (CPU, RAM…) | "icon"
-                property string ringLabels: "text"
+                // Cómo se identifica cada anillo: "letter" (C, R, G adentro) | "icon" | "text" (CPU, RAM… al lado)
+                property string ringLabels: "letter"
                 // Anillos ocultos hasta que pasan su umbral de alerta
                 property bool onlyOnWarn: false
                 // % desde el que el anillo se pone rojo
@@ -247,8 +269,8 @@ Singleton {
             }
 
             property JsonObject updates: JsonObject {
-                // Avisar cuando end-4 tenga commits nuevos (revisa cada 6 h)
-                property bool end4Notify: false
+                // Avisar cuando el repo dotfiles tenga commits nuevos en GitHub (revisa cada 6 h)
+                property bool repoNotify: false
             }
         }
     }

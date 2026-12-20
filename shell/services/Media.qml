@@ -22,6 +22,7 @@ Singleton {
             ?? players.find(p => p.playbackState === MprisPlaybackState.Paused && hasTrack(p))
             ?? null;
     }
+
     // Duración de la pista según su metadata (µs → s); `length` de Quickshell puede quedar con la del video anterior.
     // Chromium/Brave mandan INT64_MAX en los directos: más de una semana cuenta como "sin duración".
     function trackLength(p) {
@@ -34,7 +35,8 @@ Singleton {
         if (!p || p.playbackState === MprisPlaybackState.Stopped || !hasTrack(p)) return false;
         return trackLength(p) === 0 || growing.some(g => g.player === p && g.title === p.trackTitle);
     }
-    readonly property bool live: growing, isLive(player)
+    // `var`: al recargar, el motor viejo la reevalúa a medio desarmar ("Unable to assign [undefined] to bool")
+    readonly property var live: growing, isLive(player)
 
     // Directos con duración creciente: se miden cada pocos segundos mientras suenan
     property var growing: []
@@ -75,5 +77,10 @@ Singleton {
         function playPause(): void { root.player?.togglePlaying(); }
         function previous(): void { root.player?.previous(); }
         function next(): void { root.player?.next(); }
+        // Diagnóstico: qs ipc -p ~/.config/quickshell/shell call mpris dump
+        function dump(): string {
+            return root.players.map(p => [p === root.player ? "*" : " ", p.dbusName, p.isPlaying ? "playing" : "paused",
+                p.trackTitle, `${Math.round(p.position)}/${Math.round(root.trackLength(p))}s`].join(" | ")).join("\n");
+        }
     }
 }

@@ -32,18 +32,62 @@ Rectangle {
             anchors { top: parent.top; left: parent.left; right: parent.right; bottom: footer.top }
             clip: true
             spacing: Theme.s(4)
-            model: Notifs.list
+            // ScriptModel: altas y bajas de a una (con un arreglo la lista se rearma entera y no hay animación)
+            model: ScriptModel { values: Notifs.list }
             boundsBehavior: Flickable.StopAtBounds
-            delegate: NotificationItem {
+            // Salida: se desliza a la derecha y se desvanece, después cierra su hueco y recién ahí se descarta
+            // (al descartarla la notificación deja de existir: animarla después dejaría la tarjeta vacía)
+            delegate: Item {
+                id: row
                 required property var modelData
+                required property int index
                 width: list.width
-                notification: modelData
-                now: root.now
-                onDismissed: modelData.dismiss()
+                property real collapse: 1
+                height: card.implicitHeight * collapse
+                clip: collapse < 1
+                property bool leaving: false
+                function leave(delay) {
+                    if (leaving) return;
+                    leaving = true;
+                    out.delay = delay ?? 0;
+                    out.start();
+                }
+                NotificationItem {
+                    id: card
+                    width: parent.width
+                    notification: row.modelData
+                    now: root.now
+                    onDismissed: row.leave(0)
+                }
+                SequentialAnimation {
+                    id: out
+                    property int delay: 0
+                    PauseAnimation { duration: out.delay }
+                    ParallelAnimation {
+                        Anim { target: card; property: "x"; to: list.width * 0.6; duration: 260; easing.bezierCurve: Theme.curveAccel }
+                        NumberAnimation { target: card; property: "opacity"; to: 0; duration: 220 }
+                    }
+                    Anim { target: row; property: "collapse"; to: 0; duration: 220 }
+                    ScriptAction { script: row.modelData?.dismiss() }
+                }
             }
             add: Transition { ParallelAnimation { Anim { property: "x"; from: list.width; to: 0; duration: 350 } NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } } }
-            remove: Transition { ParallelAnimation { Anim { property: "x"; to: list.width; duration: 280; easing.bezierCurve: Theme.curveAccel } NumberAnimation { property: "opacity"; to: 0; duration: 250 } } }
             displaced: Transition { Anim { property: "y"; duration: 300 } }
+
+            // Borrar todas: en cascada de arriba hacia abajo; las que no se ven (no creadas) se descartan al final
+            function clearAll() {
+                let delay = 0;
+                const hidden = [];
+                for (let i = 0; i < count; i++) {
+                    const it = itemAtIndex(i);
+                    if (it && it.y + it.height >= contentY && it.y <= contentY + height) { it.leave(delay); delay += 45; }
+                    else hidden.push(Notifs.list[i]);
+                }
+                clearRest.items = hidden;
+                clearRest.interval = delay + 500;
+                clearRest.restart();
+            }
+            Timer { id: clearRest; property var items: []; onTriggered: { for (const n of items) n?.dismiss(); items = []; } }
         }
         Column {
             anchors.centerIn: list
@@ -64,7 +108,7 @@ Rectangle {
                 padding: Theme.s(10)
                 Icon { text: "clear_all"; size: Theme.s(16) }
                 Label { text: "Clear all"; font.pixelSize: Theme.s(12) }
-                onClicked: Notifs.clearAll()
+                onClicked: list.clearAll()
             }
         }
     }

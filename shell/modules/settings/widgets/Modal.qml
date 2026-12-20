@@ -52,9 +52,9 @@ Item {
             id: head
             x: Theme.s(18); y: Theme.s(14)
             width: parent.width - Theme.s(36); height: Theme.s(40)
-            Icon { id: hi; visible: root.icon !== ""; width: visible ? implicitWidth : 0; text: root.icon; size: Theme.s(22); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+            Icon { id: hi; visible: root.icon !== ""; text: root.icon; size: Theme.s(22); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
             Column {
-                anchors { left: hi.right; leftMargin: hi.visible ? Theme.s(12) : 0; right: closeBtn.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
+                anchors { left: hi.visible ? hi.right : parent.left; leftMargin: hi.visible ? Theme.s(12) : 0; right: closeBtn.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                 Label { width: parent.width; text: root.title; color: Theme.textHi; font.pixelSize: Theme.s(16); font.weight: Font.DemiBold }
                 Label { width: parent.width; visible: text !== ""; text: root.subtitle; color: Theme.textDim; font.pixelSize: Theme.s(12) }
             }

@@ -34,6 +34,13 @@ Singleton {
         const own = monitorWallpapers.find(m => m.output === screenName);
         return own?.path || wallpaperPath;
     }
+    // Fondos distintos en pantalla, de izquierda a derecha (el mismo orden de la imagen de la que matugen saca los
+    // colores cuando cada monitor tiene el suyo)
+    readonly property var wallpapers: {
+        const shown = [...Quickshell.screens].sort((a, b) => a.x - b.x).map(s => wallpaperFor(s.name)).filter(p => p);
+        const unique = shown.filter((p, i) => shown.indexOf(p) === i);
+        return unique.length ? unique : (wallpaperPath ? [wallpaperPath] : []);
+    }
 
     // Escribe un valor en el config.json compartido (jq). path estilo jq: ".appearance.palette.type"
     function write(path, value, then) {

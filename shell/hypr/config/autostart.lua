@@ -2,20 +2,26 @@
 -- ./session --nested: Hyprland en una ventana dentro de la sesión real. Solo arranca el shell; lo demás
 -- (D-Bus/systemd, hypridle, portapapeles, audio) ya corre en la sesión de fuera y pisarlo la rompería.
 local nested = os.getenv("SHELL_DEV_ALONGSIDE") == "1"
+-- Sin los mensajes de depuración de Quickshell (D-Bus de NetworkManager, Bluetooth, MPRIS): llenaban el log y
+-- `qs log -f` se caía al leerlo. Los console.log del shell (qml) se quedan. Tampoco los avisos de propiedades D-Bus:
+-- son de apps que publican mal su ícono de bandeja (Glassy no responde IconName), no del shell.
+local qsShell = "qs -p " .. SHELL_DIR .. " --log-rules '*.debug=false;qml.debug=true;quickshell.dbus.properties.warning=false'"
 
 hl.on("hyprland.start", function ()
     if nested then
-        hl.exec_cmd("qs -p " .. SHELL_DIR)
+        hl.exec_cmd(qsShell)
         hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
         return
     end
 
     -- Settings → Display: aplica monitores/workspaces cada vez que se guarda el config.json
     hl.exec_cmd(SHELLCTL .. " display watch")
+    -- Botón de mute del micrófono USB (Seiren X) = mute de ese micrófono en el sistema
+    hl.exec_cmd(SHELLCTL .. " mic-button")
 
     -- Bar, wallpaper
     hl.exec_cmd(SHELL_DIR .. "/scripts/session/start_geoclue_agent.sh")
-    hl.exec_cmd("qs -p " .. SHELL_DIR)
+    hl.exec_cmd(qsShell)
     -- Fondo de video (lo genera switchwall.sh al elegir uno)
     local videoWallpaper = STATE_DIR .. "/restore-video-wallpaper.sh"
     if is_file_exists(videoWallpaper) then hl.exec_cmd(videoWallpaper) end

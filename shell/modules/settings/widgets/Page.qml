@@ -24,6 +24,45 @@ Flickable {
         scrollAnim.to = Math.max(0, Math.min(section.y + column.y - Theme.s(16), contentHeight - height));
         scrollAnim.restart();
     }
+    // Buscador: lleva a la fila con ese label (o a la sección con ese título) y la resalta un momento
+    function reveal(label, section) {
+        const find = (item, test) => {
+            for (const c of item.children) {
+                if (!c.visible) continue;
+                if (test(c)) return c;
+                const r = find(c, test);
+                if (r) return r;
+            }
+            return null;
+        };
+        const target = (label && find(column, c => c.label === label && c.description !== undefined && c.divider !== undefined))
+            || (section && find(column, c => c.isSection && c.title === section));
+        if (!target) return;
+        const p = target.mapToItem(root.contentItem, 0, 0);
+        scrollAnim.to = Math.max(0, Math.min(p.y - height * 0.3, contentHeight - height));
+        scrollAnim.restart();
+        const row = !target.isSection;
+        flash.x = p.x - (row ? Theme.s(8) : Theme.s(6));
+        flash.y = p.y - (row ? 0 : Theme.s(6));
+        flash.width = target.width + (row ? Theme.s(16) : Theme.s(12));
+        flash.height = target.height + (row ? 0 : Theme.s(12));
+        flashAnim.restart();
+    }
+    Rectangle {
+        id: flash
+        parent: root.contentItem
+        z: 50
+        opacity: 0
+        radius: Theme.radiusControl
+        color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.12)
+        border.width: Theme.s(1.5); border.color: Theme.primary
+        SequentialAnimation {
+            id: flashAnim
+            NumberAnimation { target: flash; property: "opacity"; to: 1; duration: 180 }
+            PauseAnimation { duration: 1400 }
+            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 700 }
+        }
+    }
     contentHeight: column.y + column.implicitHeight + Theme.s(48)
     // Igual que el Settings de end-4: la rueda nativa de Flickable (con inercia que se acelera al seguir
     // girando) y tope de velocidad alto. Sin Behavior en contentY: lo vuelve lento.

@@ -29,10 +29,11 @@ Row {
         visible: wanted
         spacing: Theme.s(5)
         anchors.verticalCenter: parent.verticalCenter
-        // Con íconos, el anillo crece y el ícono va adentro
-        readonly property bool iconMode: Config.options.performance.ringLabels === "icon"
-        readonly property real size: Theme.s(iconMode ? 22 : 16)
-        readonly property real stroke: Theme.s(iconMode ? 2.2 : 2.6)
+        // Con letra o ícono, el anillo crece y lo lleva adentro (mockup 17, opción A)
+        readonly property string mode: Config.options.performance.ringLabels
+        readonly property bool inside: mode === "letter" || mode === "icon"
+        readonly property real size: Theme.s(inside ? 22 : 16)
+        readonly property real stroke: Theme.s(inside ? 2.2 : 2.6)
         Item {
             width: ring.size; height: ring.size
             anchors.verticalCenter: parent.verticalCenter
@@ -49,12 +50,13 @@ Row {
                     PathAngleArc { centerX: ring.size / 2; centerY: ring.size / 2; radiusX: (ring.size - ring.stroke) / 2; radiusY: radiusX; startAngle: -90; sweepAngle: 360 * Math.max(0.01, ring.animated) }
                 }
             }
-            Icon { visible: ring.iconMode; anchors.centerIn: parent; text: ring.icon; size: Theme.s(12); fill: true; color: ring.hot ? Theme.error : Theme.text }
+            Icon { visible: ring.mode === "icon"; anchors.centerIn: parent; text: ring.icon; size: Theme.s(12); fill: true; color: ring.hot ? Theme.error : Theme.text }
+            Label { visible: ring.mode === "letter"; anchors.centerIn: parent; text: ring.label[0]; font.pixelSize: Theme.s(10); font.weight: Font.Bold; color: ring.hot ? Theme.error : Theme.textHi }
         }
         property real animated: value
         Behavior on animated { Anim { duration: 600 } }
         // Identificador: texto (CPU/RAM…) o ícono, según Settings → Performance
-        Label { visible: Config.options.bar.resourcesShowValues && Config.options.performance.ringLabels === "text"; text: ring.label; color: Theme.textDim; font.pixelSize: Theme.s(11); anchors.verticalCenter: parent.verticalCenter }
+        Label { visible: Config.options.performance.ringLabels === "text"; text: ring.label; color: Theme.textDim; font.pixelSize: Theme.s(11); anchors.verticalCenter: parent.verticalCenter }
         Label { visible: Config.options.bar.resourcesShowValues; text: Math.round(ring.value * 100) + "%"; anchors.verticalCenter: parent.verticalCenter }
     }
 

@@ -79,9 +79,7 @@ Scope {
                 target = shown.some(p => p !== shown[0]) ? (Hyprland.focusedMonitor?.name ?? "") : "";
                 ready = true;
                 body.forceActiveFocus();
-                loadThumbs();
             }
-            onDirChanged: loadThumbs()
 
             function close() { GlobalState.wallpaperSelectorOpen = false; }
             function setDir(path) { dir = path.replace(/\/+$/, "") || "/"; filter = ""; }
@@ -104,9 +102,6 @@ Scope {
             function isCurrent(path) {
                 return target ? IiConfig.wallpaperFor(target) === path : Quickshell.screens.some(s => IiConfig.wallpaperFor(s.name) === path);
             }
-            // URI escapada como GLib (encodeURI deja ? y # sin escapar): su md5 es el nombre de la miniatura
-            function fileUrl(path) { return "file://" + encodeURI(path).replace(/\?/g, "%3F").replace(/#/g, "%23"); }
-            function thumb(path) { return "file://" + Paths.cache + "/thumbnails/large/" + Qt.md5(fileUrl(path)) + ".png"; }
             function editPath() {
                 editingPath = true;
                 pathBox.text = dir === Paths.home || dir.startsWith(Paths.home + "/") ? "~" + dir.slice(Paths.home.length) : dir;
@@ -115,26 +110,11 @@ Scope {
             }
             function endEditPath() { editingPath = false; body.forceActiveFocus(); }
 
-            // Miniaturas: solo se cargan las que existen en el caché; las que faltan las hace thumbs.py y
-            // avisa de cada una al terminarla. Si no pudo, se usa la imagen reducida.
-            property var thumbReady: ({})
-            property int thumbRev: 0
-            property bool thumbsDone: false
-            function loadThumbs() {
-                thumbs.running = false;
-                thumbReady = {}; thumbRev++; thumbsDone = false;
-                thumbs.command = [Paths.scripts + "/wallpapers/thumbs.py", dir];
-                thumbs.running = true;
-            }
-            Process {
-                id: thumbs
-                stdout: SplitParser { onRead: line => { win.thumbReady[line] = true; win.thumbRev++; } }
-                onExited: win.thumbsDone = true
-            }
+            WallpaperThumbs { id: thumbCache; dir: win.dir }
 
             FolderListModel {
                 id: folder
-                folder: win.fileUrl(win.dir)
+                folder: Paths.fileUrl(win.dir)
                 nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp", "*.gif", "*.avif", "*.jxl", "*.mp4", "*.webm", "*.mkv"]
                 caseSensitive: false
                 showDirsFirst: true
@@ -486,7 +466,6 @@ Scope {
                             readonly property bool selected: grid.currentIndex === index
                             readonly property bool current: !modelData.dir && win.isCurrent(modelData.path)
                             readonly property bool video: /\.(mp4|webm|mkv)$/i.test(modelData.name)
-                            readonly property bool hasThumb: win.thumbRev >= 0 && win.thumbReady[modelData.path] === true
 
                             ClippingRectangle {
                                 id: frame
@@ -505,10 +484,8 @@ Scope {
                                     asynchronous: true
                                     fillMode: Image.PreserveAspectCrop
                                     // Miniatura del caché; si thumbs.py no pudo hacerla, la imagen reducida
-                                    readonly property bool fallback: !cell.hasThumb && win.thumbsDone && !cell.video
-                                    sourceSize.width: fallback ? Math.round(width) : 0
-                                    source: cell.modelData.dir ? "" : cell.hasThumb ? win.thumb(cell.modelData.path)
-                                        : fallback ? win.fileUrl(cell.modelData.path) : ""
+                                    sourceSize.width: !cell.modelData.dir && thumbCache.fallback(cell.modelData.path) ? Math.round(width) : 0
+                                    source: cell.modelData.dir ? "" : thumbCache.source(cell.modelData.path)
                                     opacity: status === Image.Ready ? 1 : 0
                                     Behavior on opacity { NumberAnimation { duration: 150 } }
                                 }

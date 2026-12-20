@@ -48,8 +48,9 @@ Row {
         Hyprland.dispatch(`hl.dsp.focus({ window = "address:${last.address.startsWith("0x") ? last.address : "0x" + last.address}" })`);
     }
 
+    // Una vez por app: Discord registra el mismo ícono dos veces (con su nombre fijo y con el único de D-Bus)
     Repeater {
-        model: SystemTray.items
+        model: SystemTray.items.values.filter((it, i, all) => all.findIndex(o => o.id === it.id && o.title === it.title) === i)
         delegate: BarButton {
             id: item
             required property var modelData
