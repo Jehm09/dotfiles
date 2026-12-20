@@ -20,7 +20,9 @@ Item {
     readonly property int base: Math.floor((activeId - 1) / slots) * slots
 
     implicitWidth: pill.width + (specialChip.shown ? Theme.s(6) + specialChip.implicitWidth : 0)
-    implicitHeight: Theme.s(28)
+    // Todo el alto de la barra (la píldora va centrada): el área de clic no puede salirse del ítem, Qt no
+    // entrega siempre los eventos fuera de los bordes del padre (tras recargar dejaba de andar arriba)
+    implicitHeight: Theme.s(Config.options.bar.height)
     Behavior on implicitWidth { Anim { duration: 300 } }
 
     // Workspace especial abierto en este monitor ("" = ninguno). Llega por el evento activespecial
@@ -70,7 +72,8 @@ Item {
     Rectangle {
         id: pill
         width: row.implicitWidth + Theme.s(6)
-        height: parent.height
+        height: Theme.s(28)
+        anchors.verticalCenter: parent.verticalCenter
         radius: height / 2
         color: Theme.layer2
 
@@ -81,7 +84,8 @@ Item {
             // Indicador del activo: se desliza y se estira
             Rectangle {
                 id: indicator
-                readonly property Item target: repeater.itemAt(root.activeId - root.base - 1)
+                // repeater.count: que se recalcule cuando ya están las burbujas (al recargar el activo llega antes)
+                readonly property Item target: (repeater.count, repeater.itemAt(root.activeId - root.base - 1))
                 x: target ? row.x + target.x : Theme.s(3)
                 width: target ? target.width : Theme.s(22)
                 y: Theme.s(3)
@@ -224,26 +228,25 @@ Item {
                 NumberAnimation { target: chomper; property: "mouth"; from: 6; to: 70; duration: 100 }
             }
         }
+    }
 
-        // Clic y rueda en TODO el alto de la barra (no solo la píldora): con el mouse pegado al borde de
-        // arriba de la pantalla también funciona
-        MouseArea {
-            id: mouse
-            readonly property real extra: Math.max(0, (Theme.s(Config.options.bar.height) - pill.height) / 2)
-            anchors { fill: parent; topMargin: -extra; bottomMargin: -extra }
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onPressed: Hyprland.dispatch(`hl.dsp.focus({ workspace = ${root.base + root.bubbleAt(mouseX) + 1} })`)
-            property real wheelAcc: 0
-            onWheel: ev => {
-                const step = ev.angleDelta.y !== 0 ? ev.angleDelta.y : -ev.angleDelta.x;
-                // Igual que Super+rueda: slot anterior/siguiente del grupo del monitor, circular.
-                // Un paso por muesca (120): el touchpad manda muchos deltas chicos.
-                wheelAcc += step;
-                if (Math.abs(wheelAcc) < 120) return;
-                Quickshell.execDetached([Paths.shellctl, "ws", "--action", "focus", "--slot-dir", wheelAcc < 0 ? "+1" : "-1"]);
-                wheelAcc = 0;
-            }
+    // Clic y rueda en TODO el alto de la barra (no solo la píldora): con el mouse pegado al borde de
+    // arriba de la pantalla también funciona
+    MouseArea {
+        id: mouse
+        anchors { left: pill.left; right: pill.right; top: parent.top; bottom: parent.bottom }
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onPressed: Hyprland.dispatch(`hl.dsp.focus({ workspace = ${root.base + root.bubbleAt(mouseX) + 1} })`)
+        property real wheelAcc: 0
+        onWheel: ev => {
+            const step = ev.angleDelta.y !== 0 ? ev.angleDelta.y : -ev.angleDelta.x;
+            // Igual que Super+rueda: slot anterior/siguiente del grupo del monitor, circular.
+            // Un paso por muesca (120): el touchpad manda muchos deltas chicos.
+            wheelAcc += step;
+            if (Math.abs(wheelAcc) < 120) return;
+            Quickshell.execDetached([Paths.shellctl, "ws", "--action", "focus", "--slot-dir", wheelAcc < 0 ? "+1" : "-1"]);
+            wheelAcc = 0;
         }
     }
 
