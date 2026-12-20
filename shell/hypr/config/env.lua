@@ -31,6 +31,12 @@ hl.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV", home_dir .. "/.local/state/quickshell/.v
 hl.env("MANGOHUD", "1")
 
 -- Cursor para todo lo que no lee gsettings (XWayland, Qt, Electron, juegos): sin esto caen al default del
--- sistema (/usr/share/icons/default → Adwaita) y el puntero cambia según la ventana.
-hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
-hl.env("XCURSOR_SIZE", "24")
+-- sistema (/usr/share/icons/default → Adwaita) y el puntero cambia según la ventana. Se elige en
+-- Settings → Appearance → Cursor (scripts/cursor/cursors.py escribe hypr-cursor.lua); autostart.lua también lo usa.
+if is_file_exists(STATE_DIR .. "/hypr-cursor.lua") then
+    dofile(STATE_DIR .. "/hypr-cursor.lua")
+end
+CURSOR_THEME = CURSOR_THEME or "Bibata-Modern-Classic"
+CURSOR_SIZE = CURSOR_SIZE or 24
+hl.env("XCURSOR_THEME", CURSOR_THEME)
+hl.env("XCURSOR_SIZE", tostring(CURSOR_SIZE))

@@ -1,5 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
@@ -23,6 +25,30 @@ Page {
         return ids.map(id => IiConfig.themes.find(t => t.id === id)).filter(t => t && !seen.has(t.id) && seen.add(t.id)).slice(0, 5);
     }
     function isActive(t) { return themeSource && (t.mode === "dark" ? palette.theme?.dark : palette.theme?.light) === t.id && Toggles.darkMode === (t.mode === "dark"); }
+
+    // Cursor (mockup 20, A2): una tarjeta por familia y sus colores/estilos en "Variant" (scripts/cursor/cursors.py)
+    readonly property var cur: ap.cursor
+    property var cursorFamilies: []
+    readonly property var curFamily: cursorFamilies.find(f => f.variants.some(v => v.name === cur.theme)) ?? null
+    readonly property var curVariant: curFamily?.variants.find(v => v.name === cur.theme) ?? null
+    // Lo que muestra la tarjeta: la variante elegida, o la última usada en esa familia, o la primera
+    function shownVariant(f) {
+        return f.family === curFamily?.family ? curVariant : f.variants.find(v => v.name === cur.lastVariants?.[f.family]) ?? f.variants[0];
+    }
+    function pickCursor(family, name) {
+        cur.theme = name;
+        cur.lastVariants = Object.assign({}, cur.lastVariants, { [family]: name });
+        applyCursor();
+    }
+    function applyCursor() {
+        const name = cur.leftHanded && curVariant?.mirror ? curVariant.mirror : cur.theme;
+        Quickshell.execDetached([Paths.scripts + "/cursor/cursors.py", "apply", name, String(cur.size)]);
+    }
+    Process {
+        running: true
+        command: [Paths.scripts + "/cursor/cursors.py", "list"]
+        stdout: StdioCollector { onStreamFinished: { try { page.cursorFamilies = JSON.parse(text); } catch (e) {} } }
+    }
 
     readonly property var families: Qt.fontFamilies()
     readonly property var uiFonts: families.filter(f => !/Nerd|Symbols|Emoji|Mono|Code|Icons|Material|Math|Braille/i.test(f)).map(f => ({ value: f, label: f, font: f }))
@@ -171,7 +197,144 @@ Page {
                     value: page.ap.scale
                     onPicked: v => page.ap.scale = v
                 }
-                ValueSlider { anchors.verticalCenter: parent.verticalCenter; value: page.ap.scale; from: 0.75; to: 2; stepSize: 0.05; suffix: "%"; displayFactor: 100; onMoved: v => page.ap.scale = v }
+                ValueSlider { anchors.verticalCenter: parent.verticalCenter; live: false; value: page.ap.scale; from: 0.75; to: 2; stepSize: 0.05; suffix: "%"; displayFactor: 100; onMoved: v => page.ap.scale = v }
+            }
+        }
+    }
+
+    Section {
+        icon: "arrow_selector_tool"; title: "Cursor"
+        Grid {
+            id: cursorGrid
+            width: parent.width; columns: 4; spacing: Theme.s(8)
+            topPadding: Theme.s(4); bottomPadding: Theme.s(12)
+            Repeater {
+                model: page.cursorFamilies
+                Rectangle {
+                    id: themeCard
+                    required property var modelData
+                    readonly property var shown: page.shownVariant(modelData)
+                    // Por nombre: el Repeater entrega copias, no los mismos objetos
+                    readonly property bool selected: modelData.family === page.curFamily?.family
+                    width: (cursorGrid.width - cursorGrid.spacing * 3) / 4
+                    height: cardCol.implicitHeight + Theme.s(18)
+                    radius: Theme.s(9)
+                    color: selected ? Theme.primaryContainer : cardHover.hovered ? Theme.layer3 : Theme.layer2
+                    border.width: selected ? Theme.s(2) : 1
+                    border.color: selected ? Theme.primary : Theme.line
+                    Column {
+                        id: cardCol
+                        x: Theme.s(8); y: Theme.s(10); width: parent.width - Theme.s(16)
+                        spacing: Theme.s(7)
+                        Rectangle {
+                            width: parent.width; height: Theme.s(40); radius: Theme.s(6)
+                            color: Qt.lighter(Theme.layer3, 1.25)
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: (parent.width - Theme.s(28) * 4) / 5
+                                Repeater {
+                                    model: themeCard.shown?.previews ?? []
+                                    Image {
+                                        required property string modelData
+                                        width: Theme.s(28); height: width
+                                        source: modelData ? "file://" + modelData : ""
+                                        sourceSize: Qt.size(48, 48); smooth: true; mipmap: true
+                                    }
+                                }
+                            }
+                        }
+                        Item {
+                            width: parent.width; height: themeName.implicitHeight
+                            Label { id: themeName; width: parent.width - (countBadge.visible ? countBadge.width + Theme.s(6) : 0)
+                                text: themeCard.modelData.family; elide: Text.ElideRight; font.pixelSize: Theme.s(12)
+                                color: themeCard.selected ? Theme.textOnPrimaryContainer : Theme.textHi }
+                            Rectangle {
+                                id: countBadge
+                                visible: themeCard.modelData.variants.length > 1
+                                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                width: countLabel.implicitWidth + Theme.s(8); height: countLabel.implicitHeight; radius: Theme.s(4)
+                                color: "transparent"; border.width: 1; border.color: Theme.line
+                                Label { id: countLabel; anchors.centerIn: parent; text: themeCard.modelData.variants.length + " variants"
+                                    font.pixelSize: Theme.s(10); color: Theme.textDim }
+                            }
+                        }
+                    }
+                    HoverHandler { id: cardHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: if (themeCard.shown) page.pickCursor(themeCard.modelData.family, themeCard.shown.name) }
+                }
+            }
+        }
+        SettingRow {
+            visible: (page.curFamily?.variants.length ?? 0) > 1
+            label: "Variant"; description: "Colors and styles of " + (page.curFamily?.family ?? "")
+            Flow {
+                id: chips
+                spacing: Theme.s(6)
+                // Hasta ~470 px y después baja de renglón (Bibata: 2 renglones de 3)
+                readonly property real natural: {
+                    let w = 0;
+                    for (const c of children) if (c.width > 0) w += c.width + spacing;
+                    return Math.max(0, w - spacing);
+                }
+                width: Math.min(Theme.s(470), natural)
+                Repeater {
+                    model: page.curFamily?.variants ?? []
+                    Rectangle {
+                        id: chip
+                        required property var modelData
+                        readonly property bool on: modelData.name === page.cur.theme
+                        width: chipRow.implicitWidth + Theme.s(16); height: Theme.s(30); radius: height / 2
+                        color: on ? Theme.primaryContainer : chipHover.hovered ? Theme.layer3 : Theme.layer2
+                        border.width: 1; border.color: on ? Theme.primary : Theme.line
+                        Row {
+                            id: chipRow
+                            x: Theme.s(6); anchors.verticalCenter: parent.verticalCenter
+                            spacing: Theme.s(6)
+                            Image {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Theme.s(18); height: width
+                                source: chip.modelData.previews[0] ? "file://" + chip.modelData.previews[0] : ""
+                                sourceSize: Qt.size(48, 48); smooth: true; mipmap: true
+                            }
+                            Label { anchors.verticalCenter: parent.verticalCenter; text: chip.modelData.label
+                                color: chip.on ? Theme.textHi : Theme.text }
+                        }
+                        HoverHandler { id: chipHover; cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: page.pickCursor(page.curFamily.family, chip.modelData.name) }
+                    }
+                }
+            }
+        }
+        SettingRow {
+            label: "Size"; description: "24 is the usual on a 2K 32\" monitor"
+            Segmented { options: [24, 32, 40, 48].map(n => ({ value: n, label: String(n) })); value: page.cur.size
+                onPicked: v => { page.cur.size = v; page.applyCursor(); } }
+        }
+        SettingRow {
+            label: "Left-handed"; description: "Mirrored version, for variants that have one"
+            Switch { checked: page.cur.leftHanded; onToggled: { page.cur.leftHanded = !page.cur.leftHanded; page.applyCursor(); } }
+        }
+        SettingRow {
+            label: "How it looks"; description: "At the chosen size"
+            Rectangle {
+                width: bigRow.implicitWidth + Theme.s(28); height: bigRow.implicitHeight + Theme.s(20)
+                radius: Theme.s(8); color: Qt.lighter(Theme.layer3, 1.25)
+                Row {
+                    id: bigRow
+                    anchors.centerIn: parent
+                    spacing: Theme.s(18)
+                    Repeater {
+                        model: page.curVariant?.previews ?? []
+                        // Tamaño real: el del cursor (px de pantalla), no escalado con la interfaz
+                        Image {
+                            required property string modelData
+                            width: page.cur.size; height: width
+                            source: modelData ? "file://" + modelData : ""
+                            sourceSize: Qt.size(48, 48); smooth: true; mipmap: true
+                            mirror: page.cur.leftHanded && !!page.curVariant?.mirror
+                        }
+                    }
+                }
             }
         }
     }

@@ -8,6 +8,7 @@ Solo está lo que algo usa; si un script deja de llamarse desde ningún lado, se
 | `apps/` | `launch_first_available.sh` (la primera app instalada de una lista), `launch_browser.sh`, `open-in-editor.sh` | `hypr/config/variables.lua`, Settings → Themes |
 | `calendar/` | `calendar_sync.py` (eventos de Evolution → JSON), `notify.sh` (aviso con "abrir"/"unirse") | `services/CalendarEvents` |
 | `colors/` | `switchwall.sh` (cambiar fondo y regenerar colores), matugen/temas fijos (`themes/`), y cómo se aplican a terminal, VS Code, KDE/Qt | Settings → Themes/Background, `services/Wallpapers` |
+| `cursor/` | `cursors.py`: temas de cursor instalados con vistas previas, y aplicar uno (Hyprland, gsettings, `hypr-cursor.lua`) | Settings → Appearance |
 | `gaming/` | `mangohud-toggle.sh` | Super+Shift+G |
 | `greeter/` | instalar y sincronizar el greeter de greetd | `setup` (`cmd/lib/greeter.sh`) |
 | `hyprland/` | `hyprconfigurator.py`: cambia valores en `hypr/config/overrides.lua` (modo juego) | `services/Toggles` |

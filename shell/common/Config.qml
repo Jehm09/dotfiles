@@ -48,6 +48,14 @@ Singleton {
                 property string fontMono: "JetBrainsMono Nerd Font"
                 // Últimos temas usados, el más reciente primero (Appearance → Color muestra 5)
                 property list<string> recentThemes: []
+                // Cursor del mouse (Appearance → Cursor): tema instalado, tamaño y versión zurda (tema + "-Right")
+                property JsonObject cursor: JsonObject {
+                    property string theme: "Bibata-Modern-Classic"
+                    property int size: 24
+                    property bool leftHanded: false
+                    // Última variante usada en cada familia ({ "Bibata": "Bibata-Modern-Ice" }): al volver a esa familia
+                    property var lastVariants: ({})
+                }
             }
 
             property JsonObject bar: JsonObject {

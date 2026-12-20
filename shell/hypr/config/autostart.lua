@@ -10,7 +10,7 @@ local qsShell = "qs -p " .. SHELL_DIR .. " --log-rules '*.debug=false;qml.debug=
 hl.on("hyprland.start", function ()
     if nested then
         hl.exec_cmd(qsShell)
-        hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
+        hl.exec_cmd("hyprctl setcursor " .. CURSOR_THEME .. " " .. CURSOR_SIZE)
         return
     end
 
@@ -48,7 +48,7 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("wl-paste --type image --watch bash -c 'cliphist store && cliphist list | tail -n +101 | cliphist delete && " .. shellIpc .. " clipboard update'")
 
     -- Cursor
-    hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
+    hl.exec_cmd("hyprctl setcursor " .. CURSOR_THEME .. " " .. CURSOR_SIZE)
 
     -- Plugins
     hl.exec_cmd("hyprpm reload -n")

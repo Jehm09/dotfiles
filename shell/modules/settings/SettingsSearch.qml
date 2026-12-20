@@ -43,6 +43,9 @@ Item {
     readonly property var settings: [
         ["appearance", "Scale", "zoom size big small 2k interface size"],
         ["appearance", "Dark mode", "light theme"],
+        ["appearance", "Cursor", "mouse pointer cursor theme arrow bibata breeze adwaita", "Cursor"],
+        ["appearance", "Left-handed", "mouse cursor zurdo mirrored"],
+        ["appearance", "Variant", "cursor color style accent flavor"],
         ["appearance", "Scheme", "palette tonal vibrant color scheme"],
         ["appearance", "Background blur", "blur glass transparency"],
         ["themes", "Transition", "theme animation circle glitch fade wipe dissolve wave blur reveal"],
