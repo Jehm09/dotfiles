@@ -20,7 +20,6 @@ BarButton {
         const ws = Hyprland.monitorFor(screen)?.activeWorkspace?.id;
         return w && w.workspace?.id === ws ? w : null;
     }
-    readonly property string iconKind: Config.options.bar.startIcon
 
     function act(dispatch) {
         menu.open = false;
@@ -30,30 +29,9 @@ BarButton {
         Hyprland.dispatch(dispatch);
     }
 
-    Text {
-        visible: root.iconKind === "arch"
-        text: ""
-        font.family: Theme.fontMono
-        font.pixelSize: Theme.s(17)
-        color: Theme.primary
+    StartIcon {
         scale: menu.open ? 0.88 : 1
         Behavior on scale { Anim {} }
-    }
-    // Imagen propia: startIcon guarda la ruta
-    readonly property bool customIcon: iconKind.startsWith("/")
-    Image {
-        visible: root.customIcon
-        source: root.customIcon ? "file://" + root.iconKind : ""
-        width: Theme.s(18); height: Theme.s(18)
-        sourceSize: Qt.size(Theme.s(36), Theme.s(36))
-        fillMode: Image.PreserveAspectFit
-        smooth: true; mipmap: true
-    }
-    Icon {
-        visible: root.iconKind !== "arch" && !root.customIcon
-        text: ({ spark: "auto_awesome", dot: "circle", grid: "apps" })[root.iconKind] ?? "auto_awesome"
-        fill: true
-        color: Theme.primary
     }
 
     // Qué hace cada clic (Settings → Bar → Start button). La vista general todavía no existe: abre la búsqueda.
