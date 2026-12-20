@@ -72,18 +72,18 @@ DetailPage {
                     id: ic
                     x: Theme.s(10); anchors.verticalCenter: parent.verticalCenter
                     text: root.iconFor(row.modelData); fill: row.selected
-                    color: row.selected ? Theme.onPrimaryContainer : Theme.text
+                    color: row.selected ? Theme.textOnPrimaryContainer : Theme.text
                 }
                 Label {
                     anchors { left: ic.right; leftMargin: Theme.s(10); right: check.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                     text: row.modelData.description || row.modelData.nickname || row.modelData.name
-                    color: row.selected ? Theme.onPrimaryContainer : Theme.text
+                    color: row.selected ? Theme.textOnPrimaryContainer : Theme.text
                     font.weight: row.selected ? Font.Medium : Font.Normal
                 }
                 Icon {
                     id: check
                     anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
-                    visible: row.selected; text: "check"; color: Theme.onPrimaryContainer; size: Theme.s(18)
+                    visible: row.selected; text: "check"; color: Theme.textOnPrimaryContainer; size: Theme.s(18)
                 }
             }
         }

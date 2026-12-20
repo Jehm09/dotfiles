@@ -109,9 +109,9 @@ Scope {
                                 anchors.centerIn: parent
                                 spacing: Theme.s(10)
                                 Icon { anchors.horizontalCenter: parent.horizontalCenter; text: btn.modelData.icon; size: Theme.s(34); fill: btn.selected
-                                    color: btn.selected ? Theme.onPrimaryContainer : Theme.text }
+                                    color: btn.selected ? Theme.textOnPrimaryContainer : Theme.text }
                                 Label { anchors.horizontalCenter: parent.horizontalCenter; text: btn.modelData.label
-                                    color: btn.selected ? Theme.onPrimaryContainer : Theme.text }
+                                    color: btn.selected ? Theme.textOnPrimaryContainer : Theme.text }
                             }
                             Label {
                                 anchors { top: parent.top; right: parent.right; margins: Theme.s(8) }

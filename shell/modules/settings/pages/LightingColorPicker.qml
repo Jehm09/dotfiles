@@ -73,8 +73,8 @@ Item {
                 Row {
                     id: srcRow
                     anchors.centerIn: parent; spacing: Theme.s(5)
-                    Icon { text: parent.parent.src[0]; size: Theme.s(14); color: Theme.onPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
-                    Label { text: parent.parent.src[1]; color: Theme.onPrimaryContainer; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                    Icon { text: parent.parent.src[0]; size: Theme.s(14); color: Theme.textOnPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                    Label { text: parent.parent.src[1]; color: Theme.textOnPrimaryContainer; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
             Label {

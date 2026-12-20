@@ -152,13 +152,13 @@ Item {
                 id: guideRow
                 x: Theme.s(14); anchors.verticalCenter: parent.verticalCenter; spacing: Theme.s(12)
                 width: parent.width - Theme.s(28)
-                Icon { anchors.verticalCenter: parent.verticalCenter; text: root.current ? "touch_app" : "auto_fix_high"; size: Theme.s(22); color: Theme.onPrimaryContainer }
+                Icon { anchors.verticalCenter: parent.verticalCenter; text: root.current ? "touch_app" : "auto_fix_high"; size: Theme.s(22); color: Theme.textOnPrimaryContainer }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - Theme.s(34) - guideButtons.width - Theme.s(12)
-                    Label { width: parent.width; text: root.current ? `Fan #${root.numberOf(root.current)} is blinking white` : "Not sure which is which?"; color: Theme.onPrimaryContainer; font.weight: Font.DemiBold }
+                    Label { width: parent.width; text: root.current ? `Fan #${root.numberOf(root.current)} is blinking white` : "Not sure which is which?"; color: Theme.textOnPrimaryContainer; font.weight: Font.DemiBold }
                     Label { width: parent.width; text: root.current ? `Click where you see it in the picture (${root.finding + 1} of ${root.fans.length})` : "Each fan lights up in turn; click where it is"
-                        color: Theme.onPrimaryContainer; opacity: 0.85; font.pixelSize: Theme.s(12) }
+                        color: Theme.textOnPrimaryContainer; opacity: 0.85; font.pixelSize: Theme.s(12) }
                 }
                 Row {
                     id: guideButtons

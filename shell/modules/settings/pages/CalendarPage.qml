@@ -190,7 +190,7 @@ Page {
                 Label { visible: !page.editingKey; text: page.hasApiKey ? "••••••••" : "—"; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
                 BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); anchors.verticalCenter: parent.verticalCenter
                     baseColor: page.editingKey ? Theme.primary : Theme.layer2; enabled: !keySave.running
-                    Label { text: page.editingKey ? "Save" : page.hasApiKey ? "Change" : "Add"; color: page.editingKey ? Theme.onPrimary : Theme.text }
+                    Label { text: page.editingKey ? "Save" : page.hasApiKey ? "Change" : "Add"; color: page.editingKey ? Theme.textOnPrimary : Theme.text }
                     onClicked: {
                         if (!page.editingKey) { page.editingKey = true; keyField.input.forceActiveFocus(); }
                         else if (keyField.text.trim()) page.saveApiKey(keyField.text);

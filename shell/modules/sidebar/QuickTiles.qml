@@ -146,7 +146,7 @@ GridLayout {
                 width: Theme.s(20); height: width; radius: width / 2
                 color: removeArea.containsMouse ? Theme.error : Theme.layer4
                 border.width: 1; border.color: Theme.line
-                Icon { anchors.centerIn: parent; text: "close"; size: Theme.s(13); color: removeArea.containsMouse ? Theme.onError : Theme.text }
+                Icon { anchors.centerIn: parent; text: "close"; size: Theme.s(13); color: removeArea.containsMouse ? Theme.textOnError : Theme.text }
                 MouseArea { id: removeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removeTile(cell.modelData) }
             }
         }

@@ -25,7 +25,7 @@ Rectangle {
         radius: height / 2
         anchors.verticalCenter: parent.verticalCenter
         x: root.checked ? parent.width - width - Theme.s(3) : Theme.s(5) - (area.pressed ? Theme.s(2) : 0)
-        color: root.checked ? Theme.onPrimary : Theme.textDim
+        color: root.checked ? Theme.textOnPrimary : Theme.textDim
         Behavior on x { Anim { duration: 300 } }
         Behavior on width { Anim { duration: 220 } }
         Behavior on height { Anim { duration: 220 } }

@@ -51,7 +51,7 @@ Item {
                 color: row.modelData.done ? Theme.primary : "transparent"
                 border.width: row.modelData.done ? 0 : Theme.s(2)
                 border.color: Theme.outline
-                Icon { anchors.centerIn: parent; visible: row.modelData.done; text: "check"; size: Theme.s(14); color: Theme.onPrimary }
+                Icon { anchors.centerIn: parent; visible: row.modelData.done; text: "check"; size: Theme.s(14); color: Theme.textOnPrimary }
                 MouseArea { anchors.fill: parent; anchors.margins: -Theme.s(4); cursorShape: Qt.PointingHandCursor; onClicked: Todo.toggle(row.index) }
             }
             Label {

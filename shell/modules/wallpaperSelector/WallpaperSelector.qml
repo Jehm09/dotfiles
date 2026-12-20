@@ -353,7 +353,7 @@ Scope {
                                 anchors { left: searchIcon.right; leftMargin: Theme.s(7); right: slashKey.left; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
                                 color: Theme.text
                                 selectionColor: Theme.primaryContainer
-                                selectedTextColor: Theme.onPrimaryContainer
+                                selectedTextColor: Theme.textOnPrimaryContainer
                                 font.family: Theme.font
                                 font.pixelSize: Theme.s(12.5)
                                 clip: true
@@ -507,8 +507,8 @@ Scope {
                                         id: badge
                                         anchors.centerIn: parent
                                         spacing: Theme.s(4)
-                                        Icon { text: "check_circle"; fill: true; size: Theme.s(14); color: Theme.onPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
-                                        Label { text: "Current"; color: Theme.onPrimaryContainer; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                                        Icon { text: "check_circle"; fill: true; size: Theme.s(14); color: Theme.textOnPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                                        Label { text: "Current"; color: Theme.textOnPrimaryContainer; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                                     }
                                 }
                             }

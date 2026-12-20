@@ -158,7 +158,7 @@ Scope {
                                 implicitWidth: Theme.s(48); implicitHeight: Theme.s(36)
                                 baseColor: Theme.primary
                                 onClicked: card.p.togglePlaying()
-                                Icon { text: card.p.isPlaying ? "pause" : "play_arrow"; fill: true; size: Theme.s(22); color: Theme.onPrimary }
+                                Icon { text: card.p.isPlaying ? "pause" : "play_arrow"; fill: true; size: Theme.s(22); color: Theme.textOnPrimary }
                             }
                             BarButton { implicitWidth: Theme.s(36); implicitHeight: Theme.s(36); enabled: card.p.canGoNext; onClicked: card.p.next()
                                 Icon { text: "skip_next"; fill: true; size: Theme.s(22) } }

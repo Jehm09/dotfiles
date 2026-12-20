@@ -21,19 +21,19 @@ Singleton {
     readonly property color outlineDim: palette.outline_variant
     readonly property color line: Qt.rgba(text.r, text.g, text.b, 0.08)
     readonly property color primary: palette.primary
-    readonly property color onPrimary: palette.on_primary
+    readonly property color textOnPrimary: palette.on_primary
     readonly property color primaryContainer: palette.primary_container
-    readonly property color onPrimaryContainer: palette.on_primary_container
+    readonly property color textOnPrimaryContainer: palette.on_primary_container
     readonly property color tertiary: palette.tertiary
     readonly property color error: palette.error
-    readonly property color onError: palette.on_error
+    readonly property color textOnError: palette.on_error
     // Verde y ámbar para estados y gráficos (la paleta M3 no los trae): misma luminosidad que `error`,
     // así quedan bien en modo claro y oscuro
     readonly property color ok: Qt.hsla(0.27, 0.5, error.hslLightness, 1)
     readonly property color warn: Qt.hsla(0.1, 0.65, error.hslLightness, 1)
     readonly property color secondary: palette.secondary
     readonly property color secondaryContainer: palette.secondary_container
-    readonly property color onSecondaryContainer: palette.on_secondary_container
+    readonly property color textOnSecondaryContainer: palette.on_secondary_container
 
     // --- escala de toda la interfaz (Settings → Appearance → Scale) ---
     readonly property real scale: Math.max(0.75, Math.min(2, Config.options.appearance.scale))

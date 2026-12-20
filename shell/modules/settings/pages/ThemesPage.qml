@@ -274,9 +274,9 @@ Page {
                         anchors.centerIn: parent
                         spacing: Theme.s(4)
                         Icon { anchors.horizontalCenter: parent.horizontalCenter; text: styleChip.modelData.icon; size: Theme.s(22)
-                            color: styleChip.selected ? Theme.onPrimaryContainer : Theme.textDim }
+                            color: styleChip.selected ? Theme.textOnPrimaryContainer : Theme.textDim }
                         Label { anchors.horizontalCenter: parent.horizontalCenter; text: styleChip.modelData.label; font.pixelSize: Theme.s(12)
-                            color: styleChip.selected ? Theme.onPrimaryContainer : Theme.text }
+                            color: styleChip.selected ? Theme.textOnPrimaryContainer : Theme.text }
                     }
                     MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: IiConfig.write(".appearance.themeTransition", styleChip.modelData.value) }

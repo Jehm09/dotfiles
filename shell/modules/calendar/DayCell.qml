@@ -41,7 +41,7 @@ Rectangle {
                 color: root.isToday ? Theme.primary : "transparent"
                 Label { id: num; anchors.centerIn: parent; text: root.date.getDate(); font.pixelSize: Theme.s(12.5)
                     font.weight: root.isToday || root.holidays.length ? Font.DemiBold : Font.Normal
-                    color: root.isToday ? Theme.onPrimary : root.holidays.length ? Theme.error : Theme.text }
+                    color: root.isToday ? Theme.textOnPrimary : root.holidays.length ? Theme.error : Theme.text }
             }
             Label {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }

@@ -50,8 +50,8 @@ Rectangle {
                 BarButton {
                     implicitHeight: Theme.s(30); padding: Theme.s(12); spacing: Theme.s(6)
                     baseColor: Theme.primary
-                    Icon { text: "wallpaper"; size: Theme.s(16); color: Theme.onPrimary; anchors.verticalCenter: parent.verticalCenter }
-                    Label { text: "Change"; color: Theme.onPrimary; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                    Icon { text: "wallpaper"; size: Theme.s(16); color: Theme.textOnPrimary; anchors.verticalCenter: parent.verticalCenter }
+                    Label { text: "Change"; color: Theme.textOnPrimary; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                     onClicked: root.wallpaperFor("")
                 }
             }

@@ -20,19 +20,19 @@ BarButton {
         visible: root.icon !== "" && !root.spinning
         text: root.icon
         size: Theme.s(16)
-        color: root.primary ? Theme.onPrimary : Theme.text
+        color: root.primary ? Theme.textOnPrimary : Theme.text
         anchors.verticalCenter: parent.verticalCenter
     }
     Spinner {
         visible: root.spinning
         size: Theme.s(16)
-        color: root.primary ? Theme.onPrimary : Theme.text
+        color: root.primary ? Theme.textOnPrimary : Theme.text
         anchors.verticalCenter: parent.verticalCenter
     }
     Label {
         visible: root.text !== ""
         text: root.text
-        color: root.primary ? Theme.onPrimary : Theme.text
+        color: root.primary ? Theme.textOnPrimary : Theme.text
         anchors.verticalCenter: parent.verticalCenter
     }
 }

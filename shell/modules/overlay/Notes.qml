@@ -69,7 +69,7 @@ OverlayWidget {
                 persistentSelection: true
                 color: Theme.text
                 selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.onPrimaryContainer
+                selectedTextColor: Theme.textOnPrimaryContainer
                 font.family: Theme.font
                 font.pixelSize: Theme.s(13)
                 onTextChanged: { if (activeFocus) saveLater.restart(); bulletsLater.restart(); }

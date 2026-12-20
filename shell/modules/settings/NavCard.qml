@@ -71,7 +71,7 @@ Rectangle {
         y: root.railMode ? (parent.height - height) / 2 : Theme.s(10)
         width: newLabel.implicitWidth + Theme.s(10); height: Theme.s(17); radius: Theme.s(5)
         color: Theme.primaryContainer
-        Label { id: newLabel; anchors.centerIn: parent; text: "NEW"; color: Theme.onPrimaryContainer; font.pixelSize: Theme.s(9.5); font.weight: Font.Bold; font.letterSpacing: Theme.s(0.5) }
+        Label { id: newLabel; anchors.centerIn: parent; text: "NEW"; color: Theme.textOnPrimaryContainer; font.pixelSize: Theme.s(9.5); font.weight: Font.Bold; font.letterSpacing: Theme.s(0.5) }
     }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }
 }

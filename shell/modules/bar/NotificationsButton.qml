@@ -11,8 +11,8 @@ BarButton {
     baseColor: has ? Theme.primaryContainer : "transparent"
     padding: Theme.s(7)
     spacing: Theme.s(5)
-    Icon { text: root.has ? "notifications_unread" : "notifications"; fill: root.has; size: Theme.s(16); color: root.has ? Theme.onPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
-    Label { visible: root.has; text: Notifs.count; color: Theme.onPrimaryContainer; font.weight: Font.DemiBold; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
+    Icon { text: root.has ? "notifications_unread" : "notifications"; fill: root.has; size: Theme.s(16); color: root.has ? Theme.textOnPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+    Label { visible: root.has; text: Notifs.count; color: Theme.textOnPrimaryContainer; font.weight: Font.DemiBold; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
 
     // Rebote corto cuando llega una nueva
     property int lastCount: 0

@@ -79,10 +79,10 @@ Page {
                 tooltip: Updates.upToDate ? "Nothing to update" : "Runs the update here, without questions"
                 onClicked: { Updates.resetAuth(); page.askingPassword = true; passField.input.forceActiveFocus(); }
                 Icon { text: "system_update_alt"; size: Theme.s(17); anchors.verticalCenter: parent.verticalCenter
-                    color: updateBtn.can && Updates.count > 0 ? Theme.onPrimary : Theme.text }
+                    color: updateBtn.can && Updates.count > 0 ? Theme.textOnPrimary : Theme.text }
                 Label { anchors.verticalCenter: parent.verticalCenter
                     text: Updates.busy ? "Running…" : Updates.upToDate ? "Up to date" : "Update"
-                    color: updateBtn.can && Updates.count > 0 ? Theme.onPrimary : Theme.text }
+                    color: updateBtn.can && Updates.count > 0 ? Theme.textOnPrimary : Theme.text }
             }
             BarButton {
                 visible: Updates.count > 0
@@ -115,7 +115,7 @@ Page {
                     onClicked: page.askingPassword = false; Label { text: "Cancel" } }
                 BarButton { implicitHeight: Theme.s(32); padding: Theme.s(12); baseColor: Theme.primary
                     enabled: Updates.authState !== "checking"; onClicked: page.submitPassword()
-                    Label { text: Updates.authState === "checking" ? "Checking…" : "Update"; color: Theme.onPrimary } }
+                    Label { text: Updates.authState === "checking" ? "Checking…" : "Update"; color: Theme.textOnPrimary } }
             }
             Label {
                 visible: Updates.authState === "wrong" || Updates.authState === "failed"
@@ -166,7 +166,7 @@ Page {
         SettingRow { divider: false; label: "Update the shell"; description: page.shellStatus
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: ShellRepo.behind > 0 ? Theme.primary : Theme.layer2
                 enabled: !page.busy && ShellRepo.tracked
-                Label { text: page.busy ? "Working…" : ShellRepo.behind > 0 ? "Update" : "Check again"; color: ShellRepo.behind > 0 ? Theme.onPrimary : Theme.text }
+                Label { text: page.busy ? "Working…" : ShellRepo.behind > 0 ? "Update" : "Check again"; color: ShellRepo.behind > 0 ? Theme.textOnPrimary : Theme.text }
                 onClicked: ShellRepo.behind > 0 ? ShellRepo.pull() : ShellRepo.check() } }
         // Lo que subiste desde otro equipo, el más nuevo primero
         Column {

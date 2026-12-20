@@ -118,7 +118,7 @@ Rectangle {
                             visible: step.done
                             anchors.fill: parent; radius: width / 2
                             color: Theme.primary
-                            Icon { anchors.centerIn: parent; text: "check"; size: Theme.s(14); fill: true; color: Theme.onPrimary }
+                            Icon { anchors.centerIn: parent; text: "check"; size: Theme.s(14); fill: true; color: Theme.textOnPrimary }
                         }
                         Spinner { visible: step.current; anchors.centerIn: parent; size: Theme.s(18); color: Theme.primary }
                         Rectangle {
@@ -160,8 +160,8 @@ Rectangle {
                 visible: !!root.then && !Updates.powerCancelled
                 implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.primaryContainer
                 onClicked: Updates.cancelPower()
-                Icon { text: "cancel"; size: Theme.s(16); color: Theme.onPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: root.cancelLabel; color: Theme.onPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                Icon { text: "cancel"; size: Theme.s(16); color: Theme.textOnPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: root.cancelLabel; color: Theme.textOnPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }

@@ -308,7 +308,7 @@ Item {
             Icon { text: "skip_previous"; fill: true; size: Theme.s(20) } onClicked: ctl.card.player?.previous() }
         BarButton {
             implicitWidth: Theme.s(44); implicitHeight: Theme.s(36); baseColor: Theme.primary
-            Icon { text: ctl.card.playing ? "pause" : "play_arrow"; fill: true; size: Theme.s(20); color: Theme.onPrimary }
+            Icon { text: ctl.card.playing ? "pause" : "play_arrow"; fill: true; size: Theme.s(20); color: Theme.textOnPrimary }
             onClicked: ctl.card.player?.togglePlaying()
         }
         BarButton { implicitWidth: Theme.s(ctl.extras ? 32 : 34); implicitHeight: Theme.s(34); enabled: ctl.card.player?.canGoNext ?? true

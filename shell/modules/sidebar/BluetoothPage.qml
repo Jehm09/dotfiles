@@ -48,14 +48,14 @@ DetailPage {
                 source: ""
                 fallback: ({ "audio-headset": "headphones", "audio-headphones": "headphones", "input-mouse": "mouse",
                     "input-keyboard": "keyboard", "input-gaming": "sports_esports", "phone": "smartphone", "audio-card": "speaker" })[row.modelData.icon] ?? "bluetooth"
-                tint: row.modelData.connected ? Theme.onPrimaryContainer : Theme.text
+                tint: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.text
             }
             Column {
                 anchors { left: ic.right; leftMargin: Theme.s(10); right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
-                Label { width: parent.width; text: row.modelData.name; color: row.modelData.connected ? Theme.onPrimaryContainer : Theme.text; font.weight: row.modelData.connected ? Font.Medium : Font.Normal }
+                Label { width: parent.width; text: row.modelData.name; color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.text; font.weight: row.modelData.connected ? Font.Medium : Font.Normal }
                 Label {
                     visible: text !== ""; width: parent.width; font.pixelSize: Theme.s(11)
-                    color: row.modelData.connected ? Theme.onPrimaryContainer : Theme.textDim
+                    color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.textDim
                     text: row.modelData.pairing ? "Pairing…"
                         : row.modelData.connected ? "Connected" + (row.modelData.batteryAvailable ? ` · ${Math.round(row.modelData.battery * 100)}%` : "")
                         : row.modelData.paired ? "Paired" : "Tap to pair"

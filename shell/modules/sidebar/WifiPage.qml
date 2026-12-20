@@ -54,14 +54,14 @@ DetailPage {
                     readonly property real s: row.modelData.signalStrength
                     text: s > 0.75 ? "network_wifi" : s > 0.5 ? "network_wifi_3_bar" : s > 0.25 ? "network_wifi_2_bar" : "network_wifi_1_bar"
                     fill: true
-                    color: row.modelData.connected ? Theme.onPrimaryContainer : Theme.text
+                    color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.text
                 }
                 Column {
                     anchors { left: sig.right; leftMargin: Theme.s(10); right: lock.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
-                    Label { width: parent.width; text: row.modelData.name; color: row.modelData.connected ? Theme.onPrimaryContainer : Theme.text; font.weight: row.modelData.connected ? Font.Medium : Font.Normal }
+                    Label { width: parent.width; text: row.modelData.name; color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.text; font.weight: row.modelData.connected ? Font.Medium : Font.Normal }
                     Label {
                         visible: text !== ""; width: parent.width; font.pixelSize: Theme.s(11)
-                        color: row.modelData.connected ? Theme.onPrimaryContainer : Theme.textDim
+                        color: row.modelData.connected ? Theme.textOnPrimaryContainer : Theme.textDim
                         text: row.modelData.connected ? "Connected" : row.modelData.stateChanging ? "Connecting…" : row.modelData.known ? "Saved" : ""
                     }
                 }

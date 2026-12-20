@@ -77,7 +77,7 @@ Item {
             BarButton { implicitWidth: Theme.s(34); implicitHeight: Theme.s(34); tooltip: "Reset"; onClicked: Timers.pomoReset()
                 Icon { text: "replay"; color: Theme.textDim } }
             BarButton { implicitWidth: Theme.s(56); implicitHeight: Theme.s(34); baseColor: Theme.primary; onClicked: Timers.pomoToggle()
-                Icon { text: Timers.pomoRunning ? "pause" : "play_arrow"; fill: true; color: Theme.onPrimary } }
+                Icon { text: Timers.pomoRunning ? "pause" : "play_arrow"; fill: true; color: Theme.textOnPrimary } }
             BarButton { implicitWidth: Theme.s(34); implicitHeight: Theme.s(34); tooltip: "Skip"; onClicked: Timers.pomoSkip()
                 Icon { text: "skip_next"; color: Theme.textDim } }
         }
@@ -117,7 +117,7 @@ Item {
             BarButton { implicitWidth: Theme.s(34); implicitHeight: Theme.s(34); tooltip: "Reset"; onClicked: Timers.swReset()
                 Icon { text: "replay"; color: Theme.textDim } }
             BarButton { implicitWidth: Theme.s(56); implicitHeight: Theme.s(34); baseColor: Theme.primary; onClicked: Timers.swToggle()
-                Icon { text: Timers.swRunning ? "pause" : "play_arrow"; fill: true; color: Theme.onPrimary } }
+                Icon { text: Timers.swRunning ? "pause" : "play_arrow"; fill: true; color: Theme.textOnPrimary } }
             BarButton { implicitWidth: Theme.s(34); implicitHeight: Theme.s(34); tooltip: "Lap"; enabled: Timers.swRunning; onClicked: Timers.swLap()
                 Icon { text: "flag"; color: Timers.swRunning ? Theme.textDim : Theme.outlineDim } }
         }

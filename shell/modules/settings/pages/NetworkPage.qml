@@ -172,7 +172,7 @@ Page {
             x: Theme.s(6); anchors.verticalCenter: parent.verticalCenter
             width: Theme.s(34); height: width; radius: width / 2
             color: lr.highlight ? Theme.primaryContainer : Theme.layer2
-            Icon { anchors.centerIn: parent; text: lr.icon; fill: lr.iconFill; size: Theme.s(18); color: lr.highlight ? Theme.onPrimaryContainer : Theme.textDim }
+            Icon { anchors.centerIn: parent; text: lr.icon; fill: lr.iconFill; size: Theme.s(18); color: lr.highlight ? Theme.textOnPrimaryContainer : Theme.textDim }
         }
         Column {
             anchors { left: badge.right; leftMargin: Theme.s(12); right: acts.left; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
@@ -208,7 +208,7 @@ Page {
                         width: Theme.s(44); height: width; radius: width / 2
                         anchors.verticalCenter: parent.verticalCenter
                         color: Theme.primaryContainer
-                        Icon { anchors.centerIn: parent; text: card.wifi ? "wifi" : "lan"; fill: true; size: Theme.s(22); color: Theme.onPrimaryContainer }
+                        Icon { anchors.centerIn: parent; text: card.wifi ? "wifi" : "lan"; fill: true; size: Theme.s(22); color: Theme.textOnPrimaryContainer }
                     }
                     Column {
                         anchors { left: big.right; leftMargin: Theme.s(12); right: cardActs.left; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }

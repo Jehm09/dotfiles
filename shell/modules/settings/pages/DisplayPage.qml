@@ -153,7 +153,7 @@ Page {
             BarButton { visible: page.hasPending; implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
                 onClicked: page.pending = {}; Label { text: "Reset" } },
             BarButton { visible: page.hasPending; implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.primary
-                onClicked: page.applyLayout(); Label { text: "Apply"; color: Theme.onPrimary } }
+                onClicked: page.applyLayout(); Label { text: "Apply"; color: Theme.textOnPrimary } }
         ]
         Rectangle {
             id: canvas

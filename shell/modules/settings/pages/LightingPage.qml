@@ -165,8 +165,8 @@ Page {
                             border.width: Theme.s(2); border.color: on ? Theme.primary : "transparent"
                             Column {
                                 anchors.centerIn: parent; spacing: Theme.s(4)
-                                Icon { anchors.horizontalCenter: parent.horizontalCenter; text: fxTile.modelData[1]; size: Theme.s(22); color: fxTile.on ? Theme.onPrimaryContainer : Theme.textDim }
-                                Label { anchors.horizontalCenter: parent.horizontalCenter; text: fxTile.modelData[2]; font.pixelSize: Theme.s(12); color: fxTile.on ? Theme.onPrimaryContainer : Theme.text }
+                                Icon { anchors.horizontalCenter: parent.horizontalCenter; text: fxTile.modelData[1]; size: Theme.s(22); color: fxTile.on ? Theme.textOnPrimaryContainer : Theme.textDim }
+                                Label { anchors.horizontalCenter: parent.horizontalCenter; text: fxTile.modelData[2]; font.pixelSize: Theme.s(12); color: fxTile.on ? Theme.textOnPrimaryContainer : Theme.text }
                             }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: page.setScene("fx", fxTile.modelData[0]) }
@@ -377,8 +377,8 @@ Page {
                             height: Theme.s(32); width: modeRow.implicitWidth + Theme.s(24); radius: height / 2
                             color: on ? Theme.primaryContainer : Theme.layer2; border.width: 1; border.color: on ? Theme.primary : "transparent"
                             Row { id: modeRow; anchors.centerIn: parent; spacing: Theme.s(6)
-                                Icon { text: modeChip.modelData[1]; size: Theme.s(16); color: modeChip.on ? Theme.onPrimaryContainer : Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                                Label { text: modeChip.modelData[2]; font.pixelSize: Theme.s(12.5); color: modeChip.on ? Theme.onPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter } }
+                                Icon { text: modeChip.modelData[1]; size: Theme.s(16); color: modeChip.on ? Theme.textOnPrimaryContainer : Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                                Label { text: modeChip.modelData[2]; font.pixelSize: Theme.s(12.5); color: modeChip.on ? Theme.textOnPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter } }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: { if (modeChip.modelData[0] === "image" && !page.cfg.lcd.image) { lcdPicker.running = true; return; } page.cfg.lcd.mode = modeChip.modelData[0]; Lighting.apply(); } }
                         }

@@ -164,7 +164,7 @@ Page {
             x: Theme.s(6); anchors.verticalCenter: parent.verticalCenter
             width: Theme.s(36); height: width; radius: width / 2
             color: row.d.connected ? Theme.primaryContainer : Theme.layer2
-            Icon { anchors.centerIn: parent; text: row.pg.typeIcon(row.d.icon); fill: row.d.connected; size: Theme.s(19); color: row.d.connected ? Theme.onPrimaryContainer : Theme.textDim }
+            Icon { anchors.centerIn: parent; text: row.pg.typeIcon(row.d.icon); fill: row.d.connected; size: Theme.s(19); color: row.d.connected ? Theme.textOnPrimaryContainer : Theme.textDim }
         }
         Column {
             anchors { left: badge.right; leftMargin: Theme.s(12); right: acts.left; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }

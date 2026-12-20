@@ -280,7 +280,7 @@ Scope {
                                                     width: Theme.s(24); height: width; radius: width / 2
                                                     color: Theme.primary
                                                     visible: scr.selected
-                                                    Icon { anchors.centerIn: parent; text: "check"; fill: true; size: Theme.s(16); color: Theme.onPrimary }
+                                                    Icon { anchors.centerIn: parent; text: "check"; fill: true; size: Theme.s(16); color: Theme.textOnPrimary }
                                                 }
                                             }
                                             Rectangle {
@@ -539,7 +539,7 @@ Scope {
                                         id: sizeLabel
                                         anchors.centerIn: parent
                                         text: root.region ? `${root.region.w}×${root.region.h} · ${root.region.output}` : ""
-                                        color: Theme.onPrimaryContainer
+                                        color: Theme.textOnPrimaryContainer
                                         font.family: Theme.fontMono; font.pixelSize: Theme.s(11)
                                     }
                                 }

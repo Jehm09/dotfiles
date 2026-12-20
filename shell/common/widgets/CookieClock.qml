@@ -12,7 +12,7 @@ Item {
     property bool showDate: true
     property color shapeColor: Theme.primaryContainer
     property color hourColor: Theme.primary
-    property color minuteColor: Theme.onPrimaryContainer
+    property color minuteColor: Theme.textOnPrimaryContainer
     property color secondColor: Theme.tertiary
     // Entrada: la forma gira y crece un poco al aparecer
     property real appear: 1

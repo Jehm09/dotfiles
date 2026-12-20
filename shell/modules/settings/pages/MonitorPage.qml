@@ -308,7 +308,7 @@ Page {
                         Icon { text: "compress"; color: Theme.secondary; anchors.verticalCenter: parent.verticalCenter }
                         Label { text: "zram"; color: Theme.textHi; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                         Rectangle { width: algo.implicitWidth + Theme.s(14); height: Theme.s(18); radius: height / 2; color: Theme.primaryContainer; anchors.verticalCenter: parent.verticalCenter
-                            Label { id: algo; anchors.centerIn: parent; text: page.zram?.algo ?? ""; color: Theme.onPrimaryContainer; font.pixelSize: Theme.s(10.5) } } }
+                            Label { id: algo; anchors.centerIn: parent; text: page.zram?.algo ?? ""; color: Theme.textOnPrimaryContainer; font.pixelSize: Theme.s(10.5) } } }
                     Label { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: `/dev/${page.zram?.name ?? ""} · ${page.gb(page.zram?.disksize ?? 0)} GB`; color: Theme.textDim; font.pixelSize: Theme.s(11.5) } }
                 Column {
                     visible: !!page.zram; width: parent.width; spacing: Theme.s(6); topPadding: Theme.s(2)
@@ -362,7 +362,7 @@ Page {
                                 color: Theme.textDim; font.pixelSize: Theme.s(11.5); anchors.verticalCenter: parent.verticalCenter } }
                         Rectangle { visible: gcard.inBar; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             width: inBarLbl.implicitWidth + Theme.s(14); height: Theme.s(18); radius: height / 2; color: Theme.primaryContainer
-                            Label { id: inBarLbl; anchors.centerIn: parent; text: "In the bar"; color: Theme.onPrimaryContainer; font.pixelSize: Theme.s(10.5) } }
+                            Label { id: inBarLbl; anchors.centerIn: parent; text: "In the bar"; color: Theme.textOnPrimaryContainer; font.pixelSize: Theme.s(10.5) } }
                         ActionButton { visible: !gcard.inBar; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             implicitHeight: Theme.s(26); text: "Use in the bar"; onClicked: Config.options.performance.barGpu = gcard.g.id }
                     }
@@ -512,7 +512,7 @@ Page {
                                         width: roleLbl.implicitWidth + Theme.s(12); height: Theme.s(18); radius: Theme.s(4)
                                         color: drow.linux ? Theme.secondaryContainer : Theme.layer3
                                         Label { id: roleLbl; anchors.centerIn: parent; text: parent.modelData; font.pixelSize: Theme.s(10.5); font.weight: Font.Medium
-                                            color: drow.linux ? Theme.onSecondaryContainer : Theme.textDim }
+                                            color: drow.linux ? Theme.textOnSecondaryContainer : Theme.textDim }
                                     }
                                 }
                             }

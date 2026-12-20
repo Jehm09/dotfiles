@@ -40,12 +40,12 @@ OverlayWidget {
             radius: height / 2
             baseColor: Theme.error
             onClicked: Recorder.stop()
-            Icon { text: "stop_circle"; fill: true; size: Theme.s(26); color: Theme.onPrimary; anchors.verticalCenter: parent.verticalCenter }
-            Label { text: "Stop recording"; color: Theme.onPrimary; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            Icon { text: "stop_circle"; fill: true; size: Theme.s(26); color: Theme.textOnPrimary; anchors.verticalCenter: parent.verticalCenter }
+            Label { text: "Stop recording"; color: Theme.textOnPrimary; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Math.floor(Recorder.seconds / 60) + ":" + String(Recorder.seconds % 60).padStart(2, "0")
-                color: Theme.onPrimary; opacity: 0.8
+                color: Theme.textOnPrimary; opacity: 0.8
             }
         }
 
@@ -91,8 +91,8 @@ OverlayWidget {
                     baseColor: selected ? Theme.primaryContainer : Theme.layer2
                     tooltip: "Audio for every recording"
                     onClicked: IiConfig.write(".screenRecord.audio", chip.modelData.value)
-                    Icon { text: chip.modelData.icon; size: Theme.s(16); fill: chip.selected; color: chip.selected ? Theme.onPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
-                    Label { text: chip.modelData.label; font.pixelSize: Theme.s(12); color: chip.selected ? Theme.onPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                    Icon { text: chip.modelData.icon; size: Theme.s(16); fill: chip.selected; color: chip.selected ? Theme.textOnPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                    Label { text: chip.modelData.label; font.pixelSize: Theme.s(12); color: chip.selected ? Theme.textOnPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }

@@ -66,8 +66,8 @@ Rectangle {
                 id: timerRow
                 anchors.centerIn: parent
                 spacing: Theme.s(4)
-                Icon { text: "timer"; size: Theme.s(14); fill: true; color: Theme.onPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: root.timerText; font.family: Theme.fontMono; font.pixelSize: Theme.s(11.5); color: Theme.onPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                Icon { text: "timer"; size: Theme.s(14); fill: true; color: Theme.textOnPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: root.timerText; font.family: Theme.fontMono; font.pixelSize: Theme.s(11.5); color: Theme.textOnPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
             }
         }
         TapHandler { onTapped: root.setCompact(false) }

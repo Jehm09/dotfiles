@@ -65,7 +65,7 @@ OverlayWidget {
                 tooltip: "Save"
                 onClicked: root.apply()
                 Icon { text: root.status === "ok" ? "check" : root.status === "error" ? "close" : "save"
-                    color: field.text.length > 0 ? Theme.onPrimary : Theme.textDim }
+                    color: field.text.length > 0 ? Theme.textOnPrimary : Theme.textDim }
             }
         }
     }

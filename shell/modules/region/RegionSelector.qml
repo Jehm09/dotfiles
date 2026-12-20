@@ -197,9 +197,9 @@ Scope {
                                 implicitHeight: Theme.s(36)
                                 padding: Theme.s(12)
                                 baseColor: on ? Theme.primary : "transparent"
-                                Icon { text: modelData.icon; fill: parent.parent.on; size: Theme.s(18); color: parent.parent.on ? Theme.onPrimary : Theme.text; anchors.verticalCenter: parent.verticalCenter }
-                                Label { text: modelData.label; color: parent.parent.on ? Theme.onPrimary : Theme.text; anchors.verticalCenter: parent.verticalCenter }
-                                Label { text: index + 1; font.family: Theme.fontMono; font.pixelSize: Theme.s(10); color: parent.parent.on ? Theme.onPrimary : Theme.textDim; opacity: 0.7; anchors.verticalCenter: parent.verticalCenter }
+                                Icon { text: modelData.icon; fill: parent.parent.on; size: Theme.s(18); color: parent.parent.on ? Theme.textOnPrimary : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                                Label { text: modelData.label; color: parent.parent.on ? Theme.textOnPrimary : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                                Label { text: index + 1; font.family: Theme.fontMono; font.pixelSize: Theme.s(10); color: parent.parent.on ? Theme.textOnPrimary : Theme.textDim; opacity: 0.7; anchors.verticalCenter: parent.verticalCenter }
                                 onClicked: RegionTools.action = modelData.k
                             }
                         }

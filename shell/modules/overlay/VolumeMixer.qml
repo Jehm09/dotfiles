@@ -88,11 +88,11 @@ OverlayWidget {
                         }
                     }
                     Icon { id: devIcon; x: Theme.s(10); anchors.verticalCenter: parent.verticalCenter
-                        text: root.iconFor(dev.modelData); fill: dev.selected; color: dev.selected ? Theme.onPrimaryContainer : Theme.text }
+                        text: root.iconFor(dev.modelData); fill: dev.selected; color: dev.selected ? Theme.textOnPrimaryContainer : Theme.text }
                     Label {
                         anchors { left: devIcon.right; leftMargin: Theme.s(10); right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
                         text: root.nameOf(dev.modelData)
-                        color: dev.selected ? Theme.onPrimaryContainer : Theme.text
+                        color: dev.selected ? Theme.textOnPrimaryContainer : Theme.text
                         font.weight: dev.selected ? Font.Medium : Font.Normal
                     }
                 }

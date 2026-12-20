@@ -132,12 +132,12 @@ Page {
                             id: badge
                             anchors.centerIn: parent
                             spacing: Theme.s(4)
-                            Icon { text: "check"; size: Theme.s(15); color: Theme.onPrimary; anchors.verticalCenter: parent.verticalCenter }
+                            Icon { text: "check"; size: Theme.s(15); color: Theme.textOnPrimary; anchors.verticalCenter: parent.verticalCenter }
                             Label {
                                 id: badgeName
                                 visible: page.split && !page.target
                                 text: cell.owners.map(s => page.screenLabel(s)).join(" · ")
-                                color: Theme.onPrimary; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold
+                                color: Theme.textOnPrimary; font.pixelSize: Theme.s(11); font.weight: Font.DemiBold
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }

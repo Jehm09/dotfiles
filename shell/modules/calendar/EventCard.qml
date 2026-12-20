@@ -70,8 +70,8 @@ Rectangle {
                 BarButton {
                     visible: (root.ev.meetingUrl ?? "") !== ""
                     implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.primaryContainer
-                    Icon { text: "videocam"; size: Theme.s(16); color: Theme.onPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
-                    Label { text: "Join meeting"; font.pixelSize: Theme.s(12); color: Theme.onPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                    Icon { text: "videocam"; size: Theme.s(16); color: Theme.textOnPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                    Label { text: "Join meeting"; font.pixelSize: Theme.s(12); color: Theme.textOnPrimaryContainer; anchors.verticalCenter: parent.verticalCenter }
                     onClicked: Qt.openUrlExternally(root.ev.meetingUrl)
                 }
                 BarButton {

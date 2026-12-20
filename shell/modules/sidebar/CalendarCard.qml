@@ -90,7 +90,7 @@ Rectangle {
                         text: cell.modelData.getDate()
                         font.pixelSize: Theme.s(12)
                         font.weight: cell.today ? Font.DemiBold : Font.Normal
-                        color: cell.today ? Theme.onPrimary : cell.holidays.length ? Theme.error : cell.other ? Theme.outline : Theme.text
+                        color: cell.today ? Theme.textOnPrimary : cell.holidays.length ? Theme.error : cell.other ? Theme.outline : Theme.text
                         opacity: cell.other && !cell.today ? 0.6 : 1
                     }
                     // Un punto por evento (máx. 3), del color de su calendario
@@ -102,7 +102,7 @@ Rectangle {
                             Rectangle {
                                 required property var modelData
                                 width: Theme.s(4); height: width; radius: width / 2
-                                color: cell.today ? Theme.onPrimary : CalendarEvents.colorOf(modelData)
+                                color: cell.today ? Theme.textOnPrimary : CalendarEvents.colorOf(modelData)
                                 opacity: cell.other ? 0.6 : 1
                             }
                         }

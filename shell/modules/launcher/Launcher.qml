@@ -97,7 +97,7 @@ Scope {
                         anchors { left: searchIcon.right; leftMargin: Theme.s(12); right: tools.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                         color: Theme.textHi
                         selectionColor: Theme.primary
-                        selectedTextColor: Theme.onPrimary
+                        selectedTextColor: Theme.textOnPrimary
                         font.family: Theme.font
                         font.pixelSize: Theme.s(16)
                         clip: true
@@ -153,8 +153,8 @@ Scope {
                             implicitHeight: Theme.s(36); padding: Theme.s(10)
                             baseColor: armed ? Theme.error : "transparent"
                             tooltip: armed ? "Click again to delete the whole clipboard history" : "Clear clipboard history"
-                            Icon { text: "delete_sweep"; size: Theme.s(20); color: wipeBtn.armed ? Theme.onError : Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                            Label { visible: wipeBtn.armed; text: "Clear all?"; color: Theme.onError; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                            Icon { text: "delete_sweep"; size: Theme.s(20); color: wipeBtn.armed ? Theme.textOnError : Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                            Label { visible: wipeBtn.armed; text: "Clear all?"; color: Theme.textOnError; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
                             onClicked: { if (armed) { armed = false; Search.clearClipboard(); } else { armed = true; disarm.restart(); } }
                             Timer { id: disarm; interval: 3000; onTriggered: wipeBtn.armed = false }
                             Connections { target: Search; function onOpenChanged() { wipeBtn.armed = false; } }
@@ -280,7 +280,7 @@ Scope {
                         visible: item.modelData.icon !== "" && !thumb.visible
                         anchors.centerIn: parent
                         text: item.modelData.icon
-                        color: item.current ? Theme.onPrimaryContainer : Theme.textDim
+                        color: item.current ? Theme.textOnPrimaryContainer : Theme.textDim
                         size: Theme.s(20)
                     }
                     // Miniatura de una imagen del portapapeles (se decodifica una vez a /tmp)
@@ -332,8 +332,8 @@ Scope {
                         id: actionRow
                         anchors.centerIn: parent
                         spacing: Theme.s(4)
-                        Label { text: item.modelData.action; color: item.current ? Theme.onPrimary : Theme.textDim; font.pixelSize: Theme.s(12); font.weight: Font.Medium }
-                        Icon { text: "keyboard_return"; size: Theme.s(14); color: item.current ? Theme.onPrimary : Theme.textDim; visible: item.current }
+                        Label { text: item.modelData.action; color: item.current ? Theme.textOnPrimary : Theme.textDim; font.pixelSize: Theme.s(12); font.weight: Font.Medium }
+                        Icon { text: "keyboard_return"; size: Theme.s(14); color: item.current ? Theme.textOnPrimary : Theme.textDim; visible: item.current }
                     }
                 }
 

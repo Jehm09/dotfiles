@@ -26,7 +26,7 @@ Item {
         signal rightClicked()
         color: root.on ? Theme.primary : Theme.layer3
         Behavior on color { ColorAnim {} }
-        Rectangle { anchors.fill: parent; radius: parent.radius; color: root.on ? Theme.onPrimary : Theme.text; opacity: area.pressed ? 0.12 : area.containsMouse ? 0.07 : 0
+        Rectangle { anchors.fill: parent; radius: parent.radius; color: root.on ? Theme.textOnPrimary : Theme.text; opacity: area.pressed ? 0.12 : area.containsMouse ? 0.07 : 0
             Behavior on opacity { NumberAnimation { duration: 120 } } }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -48,7 +48,7 @@ Item {
             spacing: Theme.s(9)
             Icon {
                 text: root.icon; size: Theme.s(19); fill: root.on
-                color: root.on ? Theme.onPrimary : Theme.text
+                color: root.on ? Theme.textOnPrimary : Theme.text
                 anchors.verticalCenter: parent.verticalCenter
                 RotationAnimation on rotation { running: root.busy; loops: Animation.Infinite; from: 0; to: 360; duration: 1600 }
             }
@@ -56,8 +56,8 @@ Item {
                 visible: root.label !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 width: body.width - Theme.s(48)
-                Label { text: root.label; width: parent.width; color: root.on ? Theme.onPrimary : Theme.text; font.weight: Font.Medium; font.pixelSize: Theme.s(12.5) }
-                Label { visible: text !== ""; text: root.status; width: parent.width; color: root.on ? Theme.onPrimary : Theme.textDim; opacity: 0.8; font.pixelSize: Theme.s(11) }
+                Label { text: root.label; width: parent.width; color: root.on ? Theme.textOnPrimary : Theme.text; font.weight: Font.Medium; font.pixelSize: Theme.s(12.5) }
+                Label { visible: text !== ""; text: root.status; width: parent.width; color: root.on ? Theme.textOnPrimary : Theme.textDim; opacity: 0.8; font.pixelSize: Theme.s(11) }
             }
         }
     }
@@ -73,7 +73,7 @@ Item {
         onRightClicked: root.menuRequested()
         Icon {
             anchors.centerIn: parent; text: "chevron_right"; size: Theme.s(18)
-            color: root.on ? Theme.onPrimary : Theme.text
+            color: root.on ? Theme.textOnPrimary : Theme.text
             anchors.horizontalCenterOffset: arrow.hovered ? Theme.s(2) : 0
             Behavior on anchors.horizontalCenterOffset { Anim { duration: 200 } }
         }
