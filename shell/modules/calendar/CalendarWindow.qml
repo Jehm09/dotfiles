@@ -68,6 +68,7 @@ Scope {
             Item {
                 id: titleBar
                 width: parent.width; height: Theme.s(52)
+                WindowDragArea {}
                 Row {
                     x: Theme.s(18); anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.s(10)

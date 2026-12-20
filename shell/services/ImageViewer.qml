@@ -6,7 +6,8 @@ import qs.common
 import qs.common.widgets
 
 // Visor de imágenes (p. ej. del portapapeles): una ventana flotante por imagen ("Shell Image"; las reglas de
-// Shortcuts.qml la hacen flotar y centrar). Se mueve con Super+arrastrar y se cierra con Esc, Super+Q o el botón.
+// Shortcuts.qml la hacen flotar y centrar). Se mueve arrastrando la barra de arriba (o Super+arrastrar), se gira
+// de a 90° (botón o R) y se cierra con Esc, Super+Q o el botón.
 // Solo muestra: no guarda nada (la imagen ya está decodificada en $XDG_RUNTIME_DIR, que vive en RAM).
 Singleton {
     id: root
@@ -25,19 +26,44 @@ Singleton {
                 ? Math.min(1, (screenSize?.width ?? 2560) * 0.75 / pic.implicitWidth, (screenSize?.height ?? 1440) * 0.75 / pic.implicitHeight) : 1
             title: "Shell Image"
             implicitWidth: Math.max(Theme.s(360), Math.round(pic.implicitWidth * fit))
-            implicitHeight: Math.max(Theme.s(260), Math.round(pic.implicitHeight * fit))
+            implicitHeight: Math.max(Theme.s(260), Math.round(pic.implicitHeight * fit) + titleBar.height)
             minimumSize: Qt.size(Theme.s(240), Theme.s(180))
             visible: true
             color: Theme.bg
             onClosed: root.close(w.modelData)
 
+            // ---------- barra de título ----------
+            Item {
+                id: titleBar
+                z: 5
+                width: parent.width; height: Theme.s(40)
+                WindowDragArea {}
+                Row {
+                    x: Theme.s(14); anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.s(10)
+                    Icon { text: "image"; color: Theme.primary; size: Theme.s(18); anchors.verticalCenter: parent.verticalCenter }
+                    Label { anchors.verticalCenter: parent.verticalCenter; text: "Image"; color: Theme.textHi; font.pixelSize: Theme.s(13.5); font.weight: Font.DemiBold }
+                    Label { anchors.verticalCenter: parent.verticalCenter; text: `/  ${pic.implicitWidth} × ${pic.implicitHeight}`; color: Theme.textDim; font.pixelSize: Theme.s(13) }
+                }
+                WinButton {
+                    anchors { right: parent.right; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
+                    icon: "close"; danger: true; onClicked: root.close(w.modelData)
+                }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
+            }
+
             Item {
                 id: stage
-                anchors.fill: parent
+                anchors { top: titleBar.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
                 clip: true
                 focus: true
                 Keys.onEscapePressed: root.close(w.modelData)
+                Keys.onPressed: e => { if (e.key === Qt.Key_R) stage.rotate(); }
                 property real zoom: 1
+                // Cuartos de vuelta a la derecha; de lado se ajusta con el ancho y el alto cambiados
+                property int turns: 0
+                readonly property bool sideways: turns % 2 === 1
+                function rotate() { turns++; reset(); }
                 function reset() { zoom = 1; pic.x = Qt.binding(() => (stage.width - pic.width) / 2); pic.y = Qt.binding(() => (stage.height - pic.height) / 2); }
 
                 Image {
@@ -49,13 +75,16 @@ Singleton {
                     mipmap: true
                     fillMode: Image.PreserveAspectFit
                     // Ajustada a la ventana; la rueda acerca (hasta 8×) y arrastrar la mueve
-                    readonly property real base: implicitWidth > 0 ? Math.min(stage.width / implicitWidth, stage.height / implicitHeight) : 1
+                    readonly property real base: implicitWidth > 0 ? Math.min(stage.width / (stage.sideways ? implicitHeight : implicitWidth),
+                        stage.height / (stage.sideways ? implicitWidth : implicitHeight)) : 1
                     width: implicitWidth * base * stage.zoom
                     height: implicitHeight * base * stage.zoom
                     x: (stage.width - width) / 2
                     y: (stage.height - height) / 2
                     opacity: status === Image.Ready ? 1 : 0
+                    rotation: stage.turns * 90
                     Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Behavior on rotation { Anim { duration: 260 } }
                 }
                 WheelHandler {
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -92,14 +121,23 @@ Singleton {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         leftPadding: Theme.s(6); rightPadding: Theme.s(6)
-                        text: `${pic.implicitWidth} × ${pic.implicitHeight}` + (stage.zoom > 1 ? ` · ${Math.round(stage.zoom * 100)}%` : "")
+                        text: (stage.sideways ? `${pic.implicitHeight} × ${pic.implicitWidth}` : `${pic.implicitWidth} × ${pic.implicitHeight}`)
+                            + (stage.zoom > 1 ? ` · ${Math.round(stage.zoom * 100)}%` : "")
                         color: Theme.textDim; font.pixelSize: Theme.s(12)
+                    }
+                    BarButton {
+                        implicitHeight: Theme.s(30); padding: Theme.s(9); baseColor: Theme.layer2
+                        tooltip: "Rotate (R)"
+                        Icon { text: "rotate_right"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
+                        onClicked: stage.rotate()
                     }
                     BarButton {
                         implicitHeight: Theme.s(30); padding: Theme.s(9); baseColor: Theme.layer2
                         tooltip: "Copy the image"
                         Icon { text: "content_copy"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
-                        onClicked: Quickshell.execDetached(["bash", "-c", "wl-copy < \"$1\"", "_", w.modelData])
+                        // Girada: se copia como se ve
+                        onClicked: Quickshell.execDetached(stage.turns % 4 === 0 ? ["bash", "-c", "wl-copy < \"$1\"", "_", w.modelData]
+                            : ["bash", "-c", "magick \"$1\" -rotate \"$2\" png:- | wl-copy --type image/png", "_", w.modelData, String(stage.turns % 4 * 90)])
                     }
                     BarButton {
                         implicitHeight: Theme.s(30); padding: Theme.s(9); baseColor: Theme.layer2
