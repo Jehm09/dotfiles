@@ -37,7 +37,7 @@ Rectangle {
                 size: iconIsImage ? parent.width : Theme.s(18)
                 readonly property bool iconIsImage: source.startsWith("file://") || source.startsWith("image://qsimage")
                 source: AppIcons.forNotification(root.notification)
-                fallback: AppIcons.symbolFor(root.notification?.appName, root.notification?.summary)
+                fallback: AppIcons.symbolFor(root.notification?.appName, root.notification?.summary, AppIcons.notificationIconName(root.notification))
                 tint: root.critical ? Theme.error : Theme.primary
             }
         }

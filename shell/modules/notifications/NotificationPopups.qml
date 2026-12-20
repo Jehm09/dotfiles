@@ -20,7 +20,9 @@ Scope {
         PanelWindow {
             id: root
             screen: fs.screen
-            anchors { top: true; right: true }
+            // Alto de pantalla fijo: si la ventana se achicara al irse una, Hyprland anima el cambio de tamaño
+            // escalando la imagen y las demás "rebotan". La máscara deja los clics solo en las tarjetas
+            anchors { top: true; right: true; bottom: true }
             margins {
                 top: (GlobalState.barVisible ? Theme.s(Config.options.bar.height) : 0) + Theme.s(8)
                 right: Theme.s(8)
@@ -28,7 +30,6 @@ Scope {
             // Más ancha que las tarjetas: al arrastrar una a la izquierda se desvanece en vez de cortarse en el borde
             // de la ventana (la máscara deja los clics solo en las tarjetas)
             implicitWidth: Theme.s(400) * 2
-            implicitHeight: Math.max(1, column.implicitHeight)
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "shell:notifications"

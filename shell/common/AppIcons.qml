@@ -68,17 +68,37 @@ Singleton {
         return entry?.name || appId;
     }
 
+    // Ícono de app de alguna entrada .desktop (los de color). Los genéricos del tema (camera-video, dialog-*,
+    // *-symbolic) son monocromos y el tema de KDE los pinta del color de texto que le toque: a veces quedan
+    // invisibles sobre el fondo oscuro, así que esos van como símbolo Material (symbolFor).
+    readonly property var genericIcon: /-symbolic$|^(dialog|camera|audio|video|media|multimedia|network|battery|input|drive|computer|printer|phone|weather|folder|user|system|document|edit|go|list|mail|view|window|zoom|appointment|call|process|security|software|emblem|face|image|preferences|help|object|format|insert|bookmark|contact|alarm|notification|appointment|changes|task|player|microphone|display|preferences)[-_]/
+    function isAppIcon(name) {
+        if (!name || entryCount < 0) return false;
+        if (DesktopEntries.applications.values.some(e => e.icon === name)) return true;
+        return !genericIcon.test(name);
+    }
+
+    // Nombre de ícono de una notificación: el app_icon o, si mandó la imagen como nombre del tema
+    // (notify-send -i lo hace), el que Quickshell convierte en image://icon/<nombre>
+    function notificationIconName(n) {
+        const img = n?.image ?? "";
+        return img.startsWith("image://icon/") ? decodeURIComponent(img.slice(13)) : (n?.appIcon ?? "");
+    }
+
     function forNotification(n) {
         if (!n) return "";
-        if (n.image) return n.image;
-        const icon = n.appIcon || "";
+        if (n.image && !n.image.startsWith("image://icon/")) return n.image;
+        const icon = notificationIconName(n);
         if (icon.startsWith("/")) return "file://" + icon;
         if (icon.startsWith("file://") || icon.startsWith("image://")) return icon;
-        return (icon && Quickshell.iconPath(icon, true)) || forApp(n.desktopEntry) || forApp(n.appName);
+        if (isAppIcon(icon) && exists(icon)) return Quickshell.iconPath(icon, true);
+        return forApp(n.desktopEntry) || (icon ? "" : forApp(n.appName));
     }
 
     // Respaldo por tipo: palabras del nombre de la app y del título.
     readonly property var symbolRules: [
+        [/camera|webcam|videocam/i, "videocam"],
+        [/alarm|timer|pomodoro/i, "alarm"],
         [/usb|device (added|removed|connected|disconnected)|udisk|mount/i, "usb"],
         [/copied|clipboard|cliphist/i, "content_paste"],
         [/screenshot|screen ?shot|snip|captura/i, "screenshot_region"],
@@ -96,10 +116,11 @@ Singleton {
         [/steam|game/i, "sports_esports"],
         [/error|fail|crash/i, "error"],
         [/warn/i, "warning"],
+        [/dialog-information|info/i, "info"],
     ]
 
-    function symbolFor(appName, summary) {
-        const text = `${appName || ""} ${summary || ""}`;
+    function symbolFor(appName, summary, iconName) {
+        const text = `${iconName || ""} ${appName || ""} ${summary || ""}`;
         for (const [re, sym] of symbolRules) if (re.test(text)) return sym;
         return "notifications";
     }
