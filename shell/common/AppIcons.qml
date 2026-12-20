@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // Resuelve el ícono de una app o notificación. Nunca devuelve una ruta rota: si no hay ícono real,
 // devuelve "" y quien lo muestre usa symbolFor() (un Material Symbol acorde al tipo).
@@ -57,10 +58,36 @@ Singleton {
         return name ? Quickshell.iconPath(name, true) : "";
     }
 
+    // Juegos de Steam instalados: { appid: nombre }, de los appmanifest_*.acf de cada biblioteca. Si aparece un
+    // juego que no está (instalado después de arrancar el shell) se vuelve a leer, como mucho una vez por minuto
+    property var steamGames: ({})
+    property real steamScannedAt: 0
+    // Se llama desde nameFor (dentro de bindings): la comprobación va diferida para no leer ni escribir estado ahí
+    function rescanSteam() { Qt.callLater(root.startSteamScan); }
+    function startSteamScan() {
+        if (steamScan.running || Date.now() - steamScannedAt < 60000) return;
+        steamScannedAt = Date.now();
+        steamScan.running = true;
+    }
+    Process {
+        id: steamScan
+        running: true
+        command: ["sh", "-c", 'for s in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"; do '
+            + 'sed -n "s/.*\\"path\\"[[:space:]]*\\"\\(.*\\)\\"/\\1/p" "$s/steamapps/libraryfolders.vdf" 2>/dev/null; done | sort -u | while read -r lib; do '
+            + 'for f in "$lib"/steamapps/appmanifest_*.acf; do [ -f "$f" ] && a=$(sed -n "s/^[[:space:]]*\\"appid\\"[[:space:]]*\\"\\(.*\\)\\"/\\1/p" "$f" | head -1); n=$(sed -n "s/^[[:space:]]*\\"name\\"[[:space:]]*\\"\\(.*\\)\\"/\\1/p" "$f" | head -1); echo "$a|$n"; done; done']
+        stdout: StdioCollector { onStreamFinished: {
+            const games = {};
+            for (const l of text.split("\n")) { const i = l.indexOf("|"); if (i > 0) games[l.slice(0, i)] = l.slice(i + 1); }
+            root.steamGames = games;
+        } }
+    }
+
     // Nombre legible de la app (el de su .desktop si lo tiene)
     function nameFor(appId) {
         if (!appId || entryCount < 0) return "";
-        if (/^steam_app_\d+$/.test(appId)) return "";   // juegos de Steam: el nombre útil es el título
+        // Juegos de Steam (Proton): el nombre de su manifiesto; muchos no ponen título a la ventana
+        const steamId = appId.match(/^steam_app_(\d+)$/)?.[1];
+        if (steamId) { if (!(steamId in steamGames)) rescanSteam(); return steamGames[steamId] ?? ""; }
         if (appId === "shell-settings") return "Settings";
         if (appId === "shell-calendar") return "Calendar";
         if (appId === "shell-image") return "Image";
