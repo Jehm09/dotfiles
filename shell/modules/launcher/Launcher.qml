@@ -40,6 +40,7 @@ Scope {
                 Hyprland.refreshToplevels();
                 Hyprland.refreshMonitors();
                 list.currentIndex = 0;
+                list.lastMouse = undefined;
                 input.forceActiveFocus();
             }
 
@@ -217,10 +218,18 @@ Scope {
                         highlightMoveDuration: 140
                         highlightResizeDuration: 0
                         highlight: Rectangle { radius: Theme.radiusControl; color: Theme.layer3 }
+                        // Posición del mouse en pantalla: el hover elige solo si el mouse se movió de verdad. Con las
+                        // flechas la lista se desplaza bajo un cursor quieto, y Qt le da hover al de abajo
+                        property var lastMouse
+                        function mouseMoved(g) {
+                            const moved = !!lastMouse && (lastMouse.x !== g.x || lastMouse.y !== g.y);
+                            lastMouse = g;
+                            return moved;
+                        }
                         delegate: ResultItem {
                             width: list.width
                             current: ListView.isCurrentItem
-                            onHovered: list.currentIndex = index
+                            onHovered: g => { if (list.mouseMoved(g)) list.currentIndex = index; }
                             onActivated: win.activate(index, false)
                             onViewRequested: win.viewImage(decoded)
                         }
@@ -243,7 +252,7 @@ Scope {
                 required property var modelData
                 required property int index
                 property bool current: false
-                signal hovered()
+                signal hovered(point global)
                 signal activated()
                 signal viewRequested()
                 readonly property bool isImage: modelData.kind === "clipboard" && modelData.clip.image
@@ -342,7 +351,7 @@ Scope {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: item.hovered()
+                    onPositionChanged: m => item.hovered(mapToGlobal(m.x, m.y))
                     onClicked: item.activated()
                 }
                 // Imagen del portapapeles: abrirla en grande para verla
