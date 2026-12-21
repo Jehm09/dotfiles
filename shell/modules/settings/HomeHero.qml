@@ -30,7 +30,7 @@ Rectangle {
     Item {
         id: screens
         x: root.cardPad + Theme.s(2); y: root.cardPad
-        width: colors.x - x - Theme.s(18)
+        width: colors.x - x - Theme.s(36)   // mismo aire a cada lado del separador (está en colors.x - 18)
         height: parent.height - root.cardPad * 2
 
         Item {
