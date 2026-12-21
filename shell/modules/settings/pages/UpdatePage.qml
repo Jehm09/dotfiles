@@ -182,7 +182,7 @@ Page {
                     spacing: Theme.s(10)
                     Label { width: Theme.s(56); text: modelData.hash; font.family: Theme.fontMono; font.pixelSize: Theme.s(11.5); color: Theme.primary }
                     Label { width: Theme.s(64); text: new Date(modelData.time).toLocaleDateString(Qt.locale(), "d MMM"); font.pixelSize: Theme.s(11.5); color: Theme.textDim }
-                    Label { width: page.width - Theme.s(200); text: modelData.subject; font.pixelSize: Theme.s(12); elide: Text.ElideRight }
+                    Label { width: page.width - page.reservedRight - Theme.s(200); text: modelData.subject; font.pixelSize: Theme.s(12); elide: Text.ElideRight }
                 }
             }
             Label { visible: ShellRepo.behind > 12; text: `…and ${ShellRepo.behind - 12} more`; font.pixelSize: Theme.s(11.5); color: Theme.textDim }

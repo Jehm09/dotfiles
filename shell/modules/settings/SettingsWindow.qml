@@ -147,6 +147,7 @@ Scope {
                 // Inicio: cada grupo es un título y sus tarjetas, en filas de `cols`
                 function homeGroupY(gi) { return gridTop + win.groups.slice(0, gi).reduce((acc, g) => acc + homeHeadH + Math.ceil(g.pages.length / cols) * (cardH + gap), 0); }
                 readonly property bool showToc: !win.home && width > Theme.s(1150)
+                HoverHandler { id: bodyHover }
                 function groupY(gi) { return groupsTop + win.groups.slice(0, gi).reduce((acc, g) => acc + headH + g.pages.length * itemH, 0); }
 
                 // Fondo del riel
@@ -203,7 +204,9 @@ Scope {
                     anchors { top: parent.top; left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: win.home ? 0 : Theme.s(62) }
                     contentHeight: win.home ? body.homeGroupY(win.groups.length) + Theme.s(24)
                         : body.groupY(win.groups.length) + Theme.s(12)
-                    interactive: true
+                    // Con una página abierta el riel solo se mueve con el mouse encima: si no, la rueda que la página
+                    // deja pasar en su tope o su final (y la que cae sobre "On this page") lo desplazaba
+                    interactive: win.home || bodyHover.point.position.x < body.railW
                     clip: true
                     maximumFlickVelocity: Theme.s(3500)
 
@@ -299,7 +302,7 @@ Scope {
                 // ---------- página ----------
                 Item {
                     id: pageArea
-                    anchors { fill: parent; leftMargin: body.railW; rightMargin: body.showToc ? Theme.s(210) : 0 }
+                    anchors { fill: parent; leftMargin: body.railW }
                     opacity: win.home ? 0 : 1
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: 220 } }
@@ -312,6 +315,7 @@ Scope {
                         onKeyChanged: if (key) { opacity = 0; slide.y = Theme.s(14); appear.restart(); }
                         // Lo que va después de la sub-página (p. ej. la app en notifications/app/<clave>)
                         Binding { target: pageLoader.item; property: "arg"; value: win.pageArg; when: pageLoader.item?.arg !== undefined }
+                        Binding { target: pageLoader.item; property: "reservedRight"; value: body.showToc ? Theme.s(210) : 0; when: !!pageLoader.item }
                         transform: Translate { id: slide }
                         ParallelAnimation {
                             id: appear

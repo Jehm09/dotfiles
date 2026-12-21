@@ -17,16 +17,30 @@ Flickable {
     property alias headerActions: headActions.data
     property alias titleLead: titleLeadSlot.data
     readonly property var sections: { column.children.length; return [...column.children].filter(c => c.isSection && c.visible); }
-    // Sección en pantalla: la última cuyo título pasó el primer tercio; al final de la página, la última
+    // contentY desde el que cada sección pasa a ser la actual (su título cruza el primer tercio). Las del final
+    // nunca llegan a cruzarlo: esos umbrales se comprimen en la última pantalla de scroll, así el índice
+    // las recorre una a una en vez de saltar de golpe a la última
+    readonly property var sectionStops: {
+        const maxY = contentHeight - height, raw = sections.map(s => s.y + column.y - height * 0.3);
+        const last = raw[raw.length - 1];
+        if (maxY <= 0 || !(last > maxY)) return raw;
+        const from = Math.max(0, maxY - height), k = (maxY - from) / (last - from);
+        return raw.map(v => v > from ? from + (v - from) * k : v);
+    }
+    // Elegida en "On this page": se mantiene marcada hasta que el usuario vuelva a desplazar la página
+    property Item pickedSection: null
     readonly property Item currentSection: {
         if (sections.length === 0) return null;
-        if (contentHeight > height && contentY >= contentHeight - height - 2) return sections[sections.length - 1];
+        if (pickedSection && sections.includes(pickedSection)) return pickedSection;
         let cur = sections[0];
-        for (const s of sections) if (s.y + column.y <= contentY + height * 0.3) cur = s;
+        sectionStops.forEach((t, i) => { if (t <= contentY + 1) cur = sections[i]; });
         return cur;
     }
+    // Las del final que no pueden subir arriba van a su umbral: cada una deja la página en un punto distinto
     function scrollTo(section) {
-        scrollAnim.to = Math.max(0, Math.min(section.y + column.y - Theme.s(16), contentHeight - height));
+        pickedSection = section;
+        const maxY = Math.max(0, contentHeight - height), top = section.y + column.y - Theme.s(16);
+        scrollAnim.to = Math.max(0, top < maxY ? top : Math.min(maxY, sectionStops[sections.indexOf(section)] ?? maxY));
         scrollAnim.restart();
     }
     // Buscador: lleva a la fila con ese label (o a la sección con ese título) y la resalta un momento
@@ -73,12 +87,15 @@ Flickable {
     // girando) y tope de velocidad alto. Sin Behavior en contentY: lo vuelve lento.
     boundsBehavior: Flickable.StopAtBounds
     maximumFlickVelocity: Theme.s(3500)
-    onMovementStarted: scrollAnim.stop()
+    onMovementStarted: { scrollAnim.stop(); pickedSection = null; }
     clip: true
     Anim { id: scrollAnim; target: root; property: "contentY"; duration: 350 }
 
+    // Ancho a la derecha que tapa "On this page": la página llega hasta el borde (así la rueda sobre ese índice
+    // desplaza la página y no el riel de la izquierda) pero su contenido no se mete debajo
+    property real reservedRight: 0
     // La columna va centrada en el espacio disponible (con la ventana grande no queda pegada a la izquierda)
-    readonly property real columnX: Math.max(Theme.s(32), (width - column.width) / 2)
+    readonly property real columnX: Math.max(Theme.s(32), (width - reservedRight - column.width) / 2)
     Column {
         id: head
         x: root.columnX; y: Theme.s(24)
@@ -118,7 +135,7 @@ Flickable {
         x: root.columnX
         anchors.top: head.bottom
         anchors.topMargin: Theme.s(22)
-        width: Math.min(root.width - Theme.s(64), Theme.s(900))
+        width: Math.min(root.width - root.reservedRight - Theme.s(64), Theme.s(900))
         spacing: Theme.s(24)
     }
 }
