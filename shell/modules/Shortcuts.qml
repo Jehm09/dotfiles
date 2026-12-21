@@ -93,10 +93,17 @@ Scope {
     // Al arrancar este shell pasa a ser el tray: Discord y otras apps de Electron no se vuelven a
     // registrar solas, así que se buscan y se registran (tools/shellctl/src/tray.rs)
     Timer { interval: 3000; running: true; onTriggered: Quickshell.execDetached([Paths.shellctl, "tray", "rescan"]) }
-    // Una vez al día: miniaturas huérfanas o de más (tope 200 MB) y reportes de fallos viejos (tools/shellctl/src/cache.rs).
-    // Al minuto de arrancar y después cada hora; --daily no hace nada si ya corrió en las últimas 24 h
+    // Una vez al día: miniaturas huérfanas o de más (tope 200 MB) y reportes de fallos viejos (tools/shellctl/src/cache.rs),
+    // y tasas de cambio de la calculadora del launcher (qalc trae las de cuando se armó el paquete).
+    // Al minuto de arrancar y después cada hora; cada uno no hace nada si ya corrió en las últimas 24 h
     Timer {
         interval: 60000; running: true; repeat: true
-        onTriggered: { interval = 3600000; Quickshell.execDetached([Paths.shellctl, "cache-clean", "--apply", "--daily"]); }
+        onTriggered: {
+            interval = 3600000;
+            Quickshell.execDetached([Paths.shellctl, "cache-clean", "--apply", "--daily"]);
+            // rates.json de qalc hace de marca; sin entrada porque qalc -e a veces pregunta algo
+            Quickshell.execDetached(["sh", "-c", 'f="${XDG_DATA_HOME:-$HOME/.local/share}/qalculate/rates.json"; '
+                + '[ -n "$(find "$f" -mmin -1440 2>/dev/null)" ] || qalc -e </dev/null >/dev/null 2>&1']);
+        }
     }
 }
