@@ -13,7 +13,7 @@ Solo está lo que algo usa; si un script deja de llamarse desde ningún lado, se
 | `greeter/` | instalar y sincronizar el greeter de greetd | `setup` (`cmd/lib/greeter.sh`) |
 | `hyprland/` | `hyprconfigurator.py`: cambia valores en `hypr/config/overrides.lua` (modo juego) | `services/Toggles` |
 | `idle/` | `resume-repaint.sh` (repinta al volver de suspensión) | `hypr/hypridle.conf` |
-| `images/` | `ocr-region.sh`, `lens-search.sh`, `snip_to_search.sh` (recorte → OCR / Google Lens); `viewer-refit.sh` (visor: ventana al tamaño de la imagen girada) | `services/RegionTools`, Super+Shift+A, `services/ImageViewer` |
+| `images/` | `ocr-region.sh`, `lens-search.sh`, `snip_to_search.sh` (recorte → OCR / Google Lens); `viewer-refit.sh` (visor: ventana al tamaño de la imagen girada); `wallpaper-fit.sh` (copia ajustada de fondos enormes, en ~/.cache/shell/wallpapers) | `services/RegionTools`, Super+Shift+A, `services/ImageViewer`, `services/IiConfig` |
 | `keyring/` | desbloquear y leer secretos del keyring | bloqueo, festivos del calendario |
 | `lighting/` | `lighting.py`: luces RGB (OpenLinkHub para Corsair, OpenRGB para placa y RAM), pantalla del AIO, encender/apagar | `services/Lighting`, Settings → Lighting |
 | `media/` | `recognize-music.sh` (qué canción suena); `cava.conf` (espectro del reproductor, salida raw 0–100) | sidebar → Recognize; `services/Cava.qml` |

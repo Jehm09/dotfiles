@@ -105,7 +105,7 @@ Item {
                         Image {
                             anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true
                             sourceSize.width: Theme.s(92)
-                            source: Wallpapers.current ? "file://" + Wallpapers.current : ""
+                            source: Wallpapers.current ? "file://" + IiConfig.display(Wallpapers.current) : ""
                         }
                     }
                     Repeater {

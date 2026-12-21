@@ -41,7 +41,7 @@ Item {
     Image {
         id: wall
         anchors.fill: parent
-        source: { const p = IiConfig.wallpaperFor(root.screen?.name ?? ""); return p ? "file://" + p : ""; }
+        source: { const p = IiConfig.displayFor(root.screen?.name ?? ""); return p ? "file://" + p : ""; }
         fillMode: Image.PreserveAspectCrop
         // Sin carga asíncrona: el primer cuadro ya tiene que ser el escritorio, si no se ve un destello
         asynchronous: false

@@ -447,7 +447,7 @@ Scope {
                                             onPicked: root.workspaceSel = modelData.id
                                             Image {
                                                 anchors.fill: parent
-                                                source: wsc.out ? Paths.fileUrl(IiConfig.wallpaperFor(wsc.out.name)) : ""
+                                                source: wsc.out ? Paths.fileUrl(IiConfig.displayFor(wsc.out.name)) : ""
                                                 sourceSize.width: width * 2
                                                 fillMode: Image.PreserveAspectCrop
                                                 asynchronous: true
@@ -501,7 +501,7 @@ Scope {
                                     Image {
                                         id: artBg
                                         anchors.fill: parent
-                                        source: Paths.fileUrl(IiConfig.wallpaperFor(root.region?.output ?? Screens.focused?.name ?? ""))
+                                        source: Paths.fileUrl(IiConfig.displayFor(root.region?.output ?? Screens.focused?.name ?? ""))
                                         sourceSize.width: width * 2
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true

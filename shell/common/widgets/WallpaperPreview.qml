@@ -24,9 +24,9 @@ Item {
                 Image {
                     anchors.fill: parent
                     // El último elegido ya tiene su miniatura (preview.txt); los otros, la freedesktop y si no existe
-                    // el original reducido
+                    // el original reducido (o su copia ajustada, si es enorme)
                     property bool full: false
-                    source: full ? Paths.fileUrl(part.modelData)
+                    source: full ? Paths.fileUrl(IiConfig.display(part.modelData))
                         : part.modelData === IiConfig.wallpaperPath ? IiConfig.wallpaperThumb : Paths.thumbnail(part.modelData)
                     sourceSize.width: Math.round(root.sourceWidth / Math.max(1, root.paths.length))
                     fillMode: Image.PreserveAspectCrop

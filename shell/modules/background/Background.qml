@@ -21,7 +21,7 @@ Variants {
         WlrLayershell.namespace: "shell:background"
         color: isVideo ? "transparent" : Theme.bg
 
-        readonly property string path: IiConfig.wallpaperFor(modelData.name)
+        readonly property string path: IiConfig.displayFor(modelData.name)
         // Los fondos de video los dibuja mpvpaper (los arranca switchwall.sh); acá solo se deja ver
         readonly property bool isVideo: /\.(mp4|webm|mkv|mov|avi)$/i.test(path)
         readonly property url source: path && !isVideo ? "file://" + path : ""

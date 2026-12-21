@@ -34,6 +34,50 @@ Singleton {
         const own = monitorWallpapers.find(m => m.output === screenName);
         return own?.path || wallpaperPath;
     }
+
+    // Lo que se dibuja: si el fondo es enorme (p. ej. reescalado 4×), una copia ajustada. Qt no decodifica imágenes de
+    // más de 256 MB y el fondo quedaba sin cambiar. wallpaperFor sigue dando el original (el selector lo marca).
+    // En ~/.cache/shell/wallpapers quedan solo las copias de los fondos puestos
+    property var fitted: ({})
+    // Mientras el script responde (unos ms; ~1 s si hay que crear la copia) no se dibuja nada nuevo: si no, se
+    // intentaría el original enorme y habría una transición de más al llegar la copia
+    // true desde el arranque: hasta la primera respuesta no se sabe qué fondos son enormes
+    property bool fitting: true
+    function display(path) { return path in fitted ? fitted[path] : fitting ? "" : path; }
+    function displayFor(screenName) { return display(wallpaperFor(screenName)); }
+    readonly property var allWallpapers: [...new Set([wallpaperPath, ...monitorWallpapers.map(m => m.path)].filter(p => p))]
+    // Copia del doble del monitor más grande: nítida aunque el fondo se mueva o se acerque
+    readonly property size fitSize: {
+        const s = [...Quickshell.screens];
+        return Qt.size(2 * Math.max(1920, ...s.map(x => x.width)), 2 * Math.max(1080, ...s.map(x => x.height)));
+    }
+    onAllWallpapersChanged: fitWallpapers()
+    Component.onCompleted: fitWallpapers()
+    onFitSizeChanged: fitWallpapers()
+    // Al arrancar cambian juntos los fondos y los monitores: se espera un momento y, si ya corre, se repite al terminar
+    function fitWallpapers() { fitting = true; fitDelay.restart(); }
+    property bool fitAgain: false
+    Timer {
+        id: fitDelay
+        interval: 50
+        onTriggered: {
+            if (root.allWallpapers.length === 0) { root.fitting = false; return; }
+            if (fitProc.running) { root.fitAgain = true; return; }
+            fitProc.command = [Paths.scripts + "/images/wallpaper-fit.sh", "--prune", String(root.fitSize.width), String(root.fitSize.height), ...root.allWallpapers];
+            fitProc.running = true;
+        }
+    }
+    Process {
+        id: fitProc
+        stdout: StdioCollector { onStreamFinished: {
+            // Solo los fondos puestos: las copias de los anteriores las borra el mismo script (--prune)
+            const map = {};
+            for (const l of text.split("\n")) { const i = l.indexOf("|"); if (i > 0) map[l.slice(0, i)] = l.slice(i + 1); }
+            root.fitted = map;
+            if (root.fitAgain) { root.fitAgain = false; fitDelay.restart(); }
+            else root.fitting = false;
+        } }
+    }
     // Fondos distintos en pantalla, de izquierda a derecha (el mismo orden de la imagen de la que matugen saca los
     // colores cuando cada monitor tiene el suyo)
     readonly property var wallpapers: {
@@ -91,7 +135,7 @@ Singleton {
     FileView { id: previewInfo; path: Paths.state + "/quickshell/user/generated/wallpaper/preview.txt"; watchChanges: true; onFileChanged: reload() }
     readonly property string wallpaperThumb: {
         const [image, thumb] = (previewInfo.loaded ? previewInfo.text().trim() : "").split("\n");
-        const src = image === wallpaperPath && thumb ? thumb : wallpaperPath;
+        const src = image === wallpaperPath && thumb ? thumb : display(wallpaperPath);
         return src ? "file://" + src : "";
     }
 

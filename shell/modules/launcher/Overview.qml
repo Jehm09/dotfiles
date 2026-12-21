@@ -27,7 +27,7 @@ Row {
     readonly property real tileW: Theme.s(250)
     readonly property real tileH: tileW * monH / monW
     readonly property real k: tileW / monW
-    readonly property string wallpaper: IiConfig.wallpaperFor(screen?.name ?? "")
+    readonly property string wallpaper: IiConfig.displayFor(screen?.name ?? "")
     property int dropTarget: -1
     // Las capturas se piden cuando termina la animación de entrada: pedirlas todas al abrir le quitaba
     // cuadros al compositor justo mientras el launcher aparecía
