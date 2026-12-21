@@ -308,6 +308,14 @@ if [[ $_do_desktop == true ]]; then
                 parse_packages "$REPO_ROOT/packages/$_f"
             done
         )
+        # Equipos que venían del shell de end-4: sus metapaquetes illogical-impulse-* ya no se usan y su
+        # quickshell-git choca con el quickshell de extra (--noconfirm responde "N" y falla todo el paso).
+        # -R sin -s: solo se van los metapaquetes, lo que instalaron se queda. pacman pide confirmación
+        mapfile -t _end4 < <(pacman -Qq 2>/dev/null | grep '^illogical-impulse-' || true)
+        if ((${#_end4[@]})); then
+            info "Removing end-4 meta packages (${_end4[*]}) — they conflict with quickshell"
+            sudo pacman -R "${_end4[@]}" || warn "Could not remove ${_end4[*]} — quickshell will not install"
+        fi
         if [[ ${#_pkgs[@]} -gt 0 ]]; then
             info "Installing ${#_pkgs[@]} desktop packages with $_helper..."
             "$_helper" -S --needed --noconfirm "${_pkgs[@]}"
