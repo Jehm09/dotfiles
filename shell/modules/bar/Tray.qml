@@ -20,7 +20,9 @@ Row {
         const entry = DesktopEntries.heuristicLookup(item.id) ?? DesktopEntries.heuristicLookup(item.title);
         if (entry) keys.push(norm(entry.id), norm(entry.startupClass), norm(entry.name));
         return Hyprland.toplevels.values.filter(t => {
-            const cls = norm(AppIcons.appIdOf(t));
+            const id = AppIcons.appIdOf(t), cls = norm(id);
+            // Los juegos de Steam (steam_app_<id>) son ventanas del juego, no de Steam: sin esto el prefijo los mezcla
+            if (/^steam_app_\d+$/.test(id)) return false;
             return cls.length >= 3 && keys.some(k => k && (k === cls || k.startsWith(cls) || cls.startsWith(k)));
         });
     }
