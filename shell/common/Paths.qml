@@ -13,7 +13,8 @@ Singleton {
     readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"
     readonly property string scripts: Quickshell.shellPath("scripts")
     // Imagen animada por defecto (escritorio y overlay) cuando no se eligió ninguna
-    readonly property string defaultGif: Quickshell.shellPath("assets/images/shigure.webp")
+    // AVIF: alfa real y 60 fps con la mitad del peso de un WebP (lo lee el plugin kimageformats/qt6-avif)
+    readonly property string defaultGif: Quickshell.shellPath("assets/images/shigure.avif")
     // Binario de tools/shellctl (Rust); ./dev y ./session lo compilan si falta
     readonly property string shellctl: Quickshell.shellPath("tools/shellctl/target/release/shellctl")
     readonly property string hyprDir: Quickshell.env("SHELL_HYPR_DIR") || home + "/.config/hypr"
