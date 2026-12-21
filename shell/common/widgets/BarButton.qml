@@ -10,6 +10,9 @@ Rectangle {
     property bool active: false
     property color baseColor: "transparent"
     readonly property alias hovered: mouse.containsMouse
+    // Para contenido con zonas propias (píldoras de StatusIcons): el MouseArea de arriba se queda con clic y hover
+    readonly property alias mouseX: mouse.mouseX
+    readonly property alias mouseY: mouse.mouseY
     property string tooltip: ""
     signal clicked(var mouse)
 

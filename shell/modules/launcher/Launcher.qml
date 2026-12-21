@@ -167,10 +167,47 @@ Scope {
                             onClicked: { Search.open = false; RegionTools.search(); }
                         }
                         BarButton {
+                            id: recognizeBtn
                             implicitWidth: Theme.s(36); implicitHeight: Theme.s(36)
-                            active: Toggles.recognizing
-                            Icon { text: "music_note"; color: Toggles.recognizing ? Theme.primary : Theme.textDim; size: Theme.s(20); fill: Toggles.recognizing }
-                            tooltip: "Recognize the music playing"
+                            baseColor: Toggles.recognizing ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18) : "transparent"
+                            // Escuchando: dos ondas tipo sonar salen del centro mientras la nota late
+                            Item {
+                                parent: recognizeBtn   // fuera de la fila de contenido, centrado y debajo de la nota
+                                anchors.fill: parent
+                                z: -1
+                                visible: Toggles.recognizing
+                                Repeater {
+                                    model: 2
+                                    Rectangle {
+                                        id: ring
+                                        required property int index
+                                        anchors.centerIn: parent
+                                        width: Theme.s(24); height: width; radius: width / 2
+                                        color: "transparent"; border.width: Theme.s(2); border.color: Theme.primary
+                                        opacity: 0
+                                        SequentialAnimation {
+                                            running: Toggles.recognizing; loops: Animation.Infinite
+                                            PauseAnimation { duration: ring.index * 900 }
+                                            ParallelAnimation {
+                                                NumberAnimation { target: ring; property: "scale"; from: 0.55; to: 1.35; duration: 1800; easing.type: Easing.OutCubic }
+                                                NumberAnimation { target: ring; property: "opacity"; from: 0.7; to: 0; duration: 1800; easing.type: Easing.OutCubic }
+                                            }
+                                            PauseAnimation { duration: 900 - ring.index * 900 }
+                                        }
+                                    }
+                                }
+                            }
+                            Icon {
+                                id: noteIcon
+                                text: "music_note"; color: Toggles.recognizing ? Theme.primary : Theme.textDim; size: Theme.s(20); fill: Toggles.recognizing
+                                SequentialAnimation on scale {
+                                    running: Toggles.recognizing; loops: Animation.Infinite
+                                    onRunningChanged: if (!running) noteIcon.scale = 1
+                                    NumberAnimation { to: 1.14; duration: 600; easing.type: Easing.InOutSine }
+                                    NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
+                                }
+                            }
+                            tooltip: Toggles.recognizing ? `Listening… stops on its own in ${Toggles.recognizeLeft} s · click to stop` : "Recognize the music playing"
                             onClicked: Toggles.toggleRecognize()
                         }
                     }

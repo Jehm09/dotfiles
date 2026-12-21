@@ -85,19 +85,35 @@ Singleton {
 
     // --- reconocer música (songrec) ---
     readonly property bool recognizing: songrec.running
-    function toggleRecognize() { songrec.running = !songrec.running; }
+    readonly property int recognizeTimeout: IiConfig.data?.musicRecognition?.timeout ?? 16
+    // Segundos que faltan para que el script se rinda solo (barra y tooltip del launcher)
+    property int recognizeLeft: 0
+    property real recognizeStart: 0
+    property bool recognizeStopped: false   // parado a mano: sin aviso de "no la reconocí"
+    function toggleRecognize() {
+        recognizeStopped = songrec.running;
+        if (!songrec.running) { recognizeStart = Date.now(); recognizeLeft = recognizeTimeout; }
+        songrec.running = !songrec.running;
+    }
+    Timer {
+        interval: 1000; repeat: true; running: root.recognizing
+        onTriggered: root.recognizeLeft = Math.max(0, root.recognizeTimeout - Math.round((Date.now() - root.recognizeStart) / 1000))
+    }
     Process {
         id: songrec
         // Intervalo y tiempo máximo del config.json compartido (Settings → Interface → Music recognition)
         command: [Paths.scripts + "/media/recognize-music.sh", "-i", String(IiConfig.data?.musicRecognition?.interval ?? 4),
-            "-t", String(IiConfig.data?.musicRecognition?.timeout ?? 16), "-s", "monitor"]
+            "-t", String(root.recognizeTimeout), "-s", "monitor"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     const t = JSON.parse(text).track;
                     Quickshell.execDetached(["notify-send", "-a", "Music recognition", "-i", "music_note", t.title, t.subtitle]);
                 } catch (e) {
-                    if (text.trim() !== "") Quickshell.execDetached(["notify-send", "-a", "Music recognition", "Couldn't recognize the song"]);
+                    // Sin coincidencia el script termina sin imprimir nada: antes no avisaba y parecía seguir corriendo
+                    if (!root.recognizeStopped)
+                        Quickshell.execDetached(["notify-send", "-a", "Music recognition", "-i", "music_off", "Couldn't recognize the song",
+                            `Listened for ${root.recognizeTimeout} s. Try again with the music louder.`]);
                 }
             }
         }

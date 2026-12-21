@@ -11,7 +11,17 @@ import qs.services
 BarButton {
     id: root
     active: GlobalState.sidebarOpen
-    onClicked: GlobalState.sidebarOpen = !GlobalState.sidebarOpen
+    // Las píldoras no reciben clic ni hover (el MouseArea del botón está encima): se decide por posición
+    function over(pill, x, y) {
+        return pill.width > 0 && pill.parent.parent.shown && pill.contains(pill.mapFromItem(root, x, y));
+    }
+    function hovering(pill) { return root.hovered && over(pill, root.mouseX, root.mouseY); }
+    onClicked: m => {
+        if (over(recPill, m.x, m.y)) Recorder.stop();
+        else if (over(songPill, m.x, m.y)) Toggles.toggleRecognize();
+        else if (over(camPill, m.x, m.y)) GlobalState.openSettings("camera");
+        else GlobalState.sidebarOpen = !GlobalState.sidebarOpen;
+    }
     padding: Theme.s(4)
     spacing: Theme.s(2)
 
@@ -53,6 +63,7 @@ BarButton {
     Conditional {
         shown: Recorder.recording
         Rectangle {
+            id: recPill
             anchors.verticalCenter: parent.verticalCenter
             width: recRow.implicitWidth + 14; height: Theme.s(22); radius: Theme.radiusSmall
             color: Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.14)
@@ -71,7 +82,47 @@ BarButton {
                     color: Theme.error; font.pixelSize: Theme.s(12); font.weight: Font.Medium
                 }
             }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Recorder.stop() }
+        }
+    }
+    // Identificando canción (songrec): visible hasta que termina; clic la detiene
+    Conditional {
+        shown: Toggles.recognizing
+        Rectangle {
+            id: songPill
+            anchors.verticalCenter: parent.verticalCenter
+            width: songRow.implicitWidth + 14; height: Theme.s(22); radius: Theme.radiusSmall
+            color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
+            Row {
+                id: songRow
+                anchors.centerIn: parent
+                spacing: Theme.s(5)
+                Row {   // ecualizador: una onda continua que recorre las tres barras
+                    id: eq
+                    property real phase: 0
+                    NumberAnimation on phase { running: Toggles.recognizing; from: 0; to: 1; duration: 900; loops: Animation.Infinite }
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: Theme.s(12); spacing: Theme.s(2)
+                    Repeater {
+                        model: 3
+                        Rectangle {
+                            required property int index
+                            anchors.bottom: parent.bottom
+                            width: Theme.s(3); radius: width / 2; color: Theme.primary
+                            height: Theme.s(3) + Theme.s(9) * (0.5 + 0.5 * Math.sin(2 * Math.PI * (eq.phase - index / 3)))
+                        }
+                    }
+                }
+                Label { text: "Song"; color: Theme.primary; font.pixelSize: Theme.s(12); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                Label {
+                    text: `${Toggles.recognizeLeft}s`; color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.75)
+                    font.pixelSize: Theme.s(12)
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+            ToolTipLabel {
+                shown: root.hovering(songPill)
+                text: `Identifying the song playing · stops on its own in ${Toggles.recognizeLeft} s · click to stop`
+            }
         }
     }
     // Cámara en uso (como el punto verde de Android): la app que la tiene; en rojo si es un proceso del sistema
@@ -96,9 +147,8 @@ BarButton {
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
-            MouseArea { id: camArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: GlobalState.openSettings("camera") }
             ToolTipLabel {
-                shown: camArea.containsMouse
+                shown: root.hovering(camPill)
                 text: Webcam.users.map(u => `Camera in use by ${u.app} since ${Qt.formatTime(new Date(u.start), "hh:mm")}`).join("\n") + " · click: Settings → Camera"
             }
         }
