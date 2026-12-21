@@ -27,14 +27,6 @@ Page {
             "_", Paths.iiConfigJson, desc]);
     }
 
-    Section {
-        icon: "desktop_windows"; title: "Main monitor"
-        ChoiceList {
-            options: page.mons.map(m => ({ value: m.description, label: m.model || m.name, sub: `${m.name} · ${m.width}×${m.height} @ ${Math.round(m.refreshRate)} Hz · scale ${m.scale}`, icon: "monitor" }))
-            value: page.mons.find(m => m.name === Screens.mainName)?.description
-            onPicked: v => page.setMain(v)
-        }
-    }
     // ---------- editor de monitores ----------
     // hyprctl monitors all: incluye los apagados (Hyprland.monitors solo trae los encendidos)
     property var allMons: []
@@ -102,11 +94,17 @@ Page {
     property string arrange: "attached"
     property string selected: ""
     readonly property var sel: ordered.find(m => m.name === selected) ?? active[0] ?? ordered[0] ?? null
+    function savedPosOf(m) { const e = entryOf(m); return { x: Math.max(0, e?.x ?? m.x), y: Math.max(0, e?.y ?? m.y) }; }
     function posOf(m) {
         if (single) return { x: 0, y: 0 };
-        if (pending[m.name]) return pending[m.name];
-        const e = entryOf(m);
-        return { x: Math.max(0, e?.x ?? m.x), y: Math.max(0, e?.y ?? m.y) };
+        return pending[m.name] ?? savedPosOf(m);
+    }
+    // Lleva el de más arriba a la izquierda a (0, 0), para comparar disposiciones sin importar el corrimiento
+    function normalized(all) {
+        const vals = Object.values(all), minX = Math.min(...vals.map(v => v.x)), minY = Math.min(...vals.map(v => v.y));
+        const out = {};
+        for (const n in all) out[n] = { x: Math.round(all[n].x - minX), y: Math.round(all[n].y - minY) };
+        return out;
     }
     // "Pegado": al soltar queda tocando al vecino más cercano (sin huecos ni encimarse), conservando la
     // altura (o el lado) donde se soltó; los bordes se alinean solo si quedan muy cerca
@@ -131,12 +129,13 @@ Page {
     }
     // Suelto un monitor: todos se corren para que el de más arriba a la izquierda quede en (0, 0) (si no, al pasar el
     // de la izquierda a la derecha quedaba un hueco en 0 y el dibujo se descentraba)
+    // Si queda igual a lo guardado (lo soltó donde estaba) no hay nada pendiente: sin Reset/Apply
     function drop(m, x, y) {
-        const all = {};
-        for (const o of active) all[o.name] = o.name === m.name ? { x, y } : posOf(o);
-        const vals = Object.values(all), minX = Math.min(...vals.map(v => v.x)), minY = Math.min(...vals.map(v => v.y));
-        for (const n in all) all[n] = { x: Math.round(all[n].x - minX), y: Math.round(all[n].y - minY) };
-        pending = all;
+        const all = {}, saved = {};
+        for (const o of active) { all[o.name] = o.name === m.name ? { x, y } : posOf(o); saved[o.name] = savedPosOf(o); }
+        const next = normalized(all), orig = normalized(saved);
+        const same = Object.keys(next).every(n => Math.abs(next[n].x - orig[n].x) <= 1 && Math.abs(next[n].y - orig[n].y) <= 1);
+        pending = same ? {} : next;
     }
     function applyLayout() {
         upsert(active.map(m => ({ m, patch: { x: Math.round(posOf(m).x), y: Math.round(posOf(m).y) } })));
@@ -203,12 +202,27 @@ Page {
                         WallpaperPreview { anchors.fill: parent; output: monRect.modelData.name; sourceWidth: Theme.s(320) }
                         Rectangle { anchors.fill: parent; color: monDrag.drag.active ? Theme.primaryContainer : Theme.bg; opacity: monRect.isSel || monDrag.drag.active ? 0.45 : 0.6 }
                     }
-                    Column {
+                    // Nombre en una placa oscura: se lee igual sobre un fondo claro, oscuro o con mucho detalle
+                    Rectangle {
                         anchors.centerIn: parent
-                        width: parent.width - Theme.s(12)
-                        Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: monRect.modelData.model || monRect.modelData.name; color: Theme.textHi; font.weight: Font.Medium }
-                        Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: Theme.s(11); color: Theme.textDim
-                            text: `${monRect.modelData.name} · ${Math.round(monRect.p.x)}, ${Math.round(monRect.p.y)}` }
+                        width: Math.min(parent.width - Theme.s(12), monLabels.implicitWidth + Theme.s(16))
+                        height: monLabels.implicitHeight + Theme.s(8)
+                        radius: Theme.radiusSmall
+                        color: Qt.rgba(0, 0, 0, 0.62)
+                        Column {
+                            id: monLabels
+                            anchors.centerIn: parent
+                            width: parent.width - Theme.s(12)
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: Theme.s(4)
+                                Icon { visible: monRect.modelData.name === Screens.mainName; text: "star"; fill: true; size: Theme.s(13); color: "#ffd479"; anchors.verticalCenter: parent.verticalCenter }
+                                Label { text: monRect.modelData.model || monRect.modelData.name; color: "white"; font.weight: Font.Medium
+                                    width: Math.min(implicitWidth, monLabels.width - Theme.s(17)); elide: Text.ElideRight }
+                            }
+                            Label { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: Theme.s(11); color: Qt.rgba(1, 1, 1, 0.75)
+                                text: `${monRect.modelData.name} · ${Math.round(monRect.p.x)}, ${Math.round(monRect.p.y)}` }
+                        }
                     }
                     MouseArea {
                         id: monDrag
@@ -220,8 +234,9 @@ Page {
                         drag.minimumX: 0; drag.minimumY: 0
                         drag.maximumX: canvas.width - monRect.width; drag.maximumY: canvas.height - monRect.height
                         onPressed: page.selected = monRect.modelData.name
+                        // Un clic sin arrastrar solo lo selecciona
                         onReleased: {
-                            if (!page.single) {
+                            if (!page.single && (Math.abs(monRect.x - monRect.cx()) > 0.5 || Math.abs(monRect.y - monRect.cy()) > 0.5)) {
                                 const sx = (monRect.x - canvas.ox) / canvas.k, sy = (monRect.y - canvas.oy) / canvas.k;
                                 const s = page.snap(monRect.modelData, sx, sy, canvas.k);
                                 page.drop(monRect.modelData, s.x, s.y);
@@ -254,6 +269,16 @@ Page {
             description: page.single && page.enabledOf(monSection.m) ? "It's the only one on: it can't be turned off" : (monSection.m?.description ?? "")
             Switch { checked: page.enabledOf(monSection.m); enabled: !(page.single && page.enabledOf(monSection.m))
                 onToggled: page.upsert([{ m: monSection.m, patch: { enabled: !page.enabledOf(monSection.m) } }]) }
+        }
+        // Como en Windows: "Make this my main display" en la pantalla elegida
+        SettingRow {
+            id: mainRow
+            readonly property bool isMain: monSection.m?.name === Screens.mainName
+            icon: "star"; label: "Main monitor"
+            description: isMain ? "This is the main one: desktop clock, first workspaces, primary for X11 games"
+                : "Make it the main one: it gets the desktop clock, the first workspaces and is primary for X11 games"
+            Switch { checked: mainRow.isMain; enabled: !mainRow.isMain && page.enabledOf(monSection.m)
+                onToggled: page.setMain(monSection.m.description) }
         }
         SettingRow {
             icon: "aspect_ratio"; label: "Resolution and refresh rate"
