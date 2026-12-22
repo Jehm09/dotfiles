@@ -163,14 +163,20 @@ Page {
 
     Section {
         icon: "terminal"; title: "Shell"
+        // Resultado de la última actualización (queda hasta revisar o actualizar a mano)
+        Notice { visible: ShellRepo.result !== ""; text: ShellRepo.result
+            icon: ShellRepo.resultFailed ? "error" : "check_circle"; tone: ShellRepo.resultFailed ? Theme.error : Theme.ok
+            action: ShellRepo.resultFailed && !!ShellRepo.run?.log ? "Open log" : ""; onActed: ShellRepo.openLog() }
         SettingRow { divider: false; label: "Update the shell"; description: page.shellStatus
-            BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: ShellRepo.behind > 0 ? Theme.primary : Theme.layer2
+            BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: ShellRepo.behind > 0 && !page.busy ? Theme.primary : Theme.layer2
                 enabled: !page.busy && ShellRepo.tracked
-                Label { text: page.busy ? "Working…" : ShellRepo.behind > 0 ? "Update" : "Check again"; color: ShellRepo.behind > 0 ? Theme.textOnPrimary : Theme.text }
-                onClicked: ShellRepo.behind > 0 ? ShellRepo.pull() : ShellRepo.check() } }
+                Label { text: ShellRepo.checking ? "Checking…" : ShellRepo.behind > 0 ? "Update" : "Check again"
+                    color: ShellRepo.behind > 0 && !page.busy ? Theme.textOnPrimary : Theme.text }
+                onClicked: ShellRepo.behind > 0 ? ShellRepo.pull() : ShellRepo.checkAgain() } }
+        ShellUpdateProgress {}
         // Lo que subiste desde otro equipo, el más nuevo primero
         Column {
-            visible: ShellRepo.behind > 0
+            visible: ShellRepo.behind > 0 && !ShellRepo.pulling
             width: parent.width
             leftPadding: Theme.s(4)
             bottomPadding: Theme.s(6)
@@ -203,9 +209,8 @@ Page {
 
     // ---- el shell vive en el repo dotfiles: estado frente a GitHub y `git pull` (services/ShellRepo.qml) ----
     readonly property bool busy: ShellRepo.checking || ShellRepo.pulling
-    readonly property string shellStatus: busy ? "Checking GitHub…"
+    readonly property string shellStatus: ShellRepo.pulling ? "Updating…" : ShellRepo.checking ? "Checking GitHub…"
         : !ShellRepo.tracked ? "shell/ isn't committed to the dotfiles repo yet: commit and push it first"
-        : ShellRepo.result !== "" ? ShellRepo.result
         : (ShellRepo.behind > 0 ? `${ShellRepo.behind} new commit${ShellRepo.behind > 1 ? "s" : ""} on GitHub` : "Up to date with GitHub")
           + (ShellRepo.fetched ? "" : " (offline, last known)")
           + (ShellRepo.localChanges > 0 ? ` · ${ShellRepo.localChanges} local change${ShellRepo.localChanges > 1 ? "s" : ""} not pushed` : "")

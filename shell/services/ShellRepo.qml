@@ -16,14 +16,76 @@ Singleton {
     property bool fetched: true
     property int localChanges: 0
     property var commits: []          // [{ hash, time, subject }], el más nuevo primero
-    property string result: ""
     property real checkedAt: 0
     readonly property int behind: commits.length
     readonly property bool checking: proc.running
-    readonly property bool pulling: pullProc.running
 
-    function check() { if (!proc.running && !pullProc.running) proc.running = true; }
-    function pull() { if (!proc.running && !pullProc.running) { result = ""; pullProc.running = true; } }
+    function check() { if (!proc.running && !pulling) proc.running = true; }
+    // Con el botón: además deja de mostrar el resultado de la última actualización
+    function checkAgain() { clearResult(); check(); }
+    function clearResult() {
+        if (!run || seen.clearedRun === run.started) return;
+        seen.clearedRun = run.started;
+        seenFile.writeAdapter();
+    }
+
+    // ---- actualizar: scripts/system/shell-update.sh corre aparte, porque los archivos nuevos recargan el shell y la
+    // recarga mata a sus procesos. Su avance (pasos, última línea del log, resultado) llega por un JSON ----
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string runFile: runtimeDir + "/shell-update.json"
+    property var run: null
+    property bool starting: false
+    property real launchedAt: 0
+    property bool aliveKnown: false
+    property bool runAlive: false
+    readonly property bool pulling: starting || (run?.state === "running" && (runAlive || !aliveKnown))
+    readonly property bool interrupted: run?.state === "running" && aliveKnown && !runAlive && !starting
+    readonly property bool resultFailed: run?.state === "error" || interrupted
+    // Resultado de la última, hasta revisar o actualizar a mano ("" = nada que mostrar)
+    readonly property string result: !run || pulling || run.started <= seen.clearedRun ? ""
+        : interrupted ? "Couldn't update: it stopped halfway (see the log)" : (run.message ?? "")
+
+    function pull() {
+        if (proc.running || pulling) return;
+        clearResult();
+        starting = true;
+        launchedAt = Date.now();
+        startTimeout.restart();
+        Quickshell.execDetached(["setsid", "-f", Paths.scripts + "/system/shell-update.sh", Quickshell.shellPath(""), runFile,
+            runtimeDir + "/shell-update.log", String(behind)]);
+    }
+    function openLog() {
+        if (run?.log) Quickshell.execDetached([Config.options.launcher.terminal, "--title", "Shell update log", "less", "-R", "+G", run.log]);
+    }
+    // Al terminar: revisar de nuevo (commits pendientes, cambios locales)
+    onPullingChanged: if (!pulling) check()
+    Timer { id: startTimeout; interval: 10000; onTriggered: root.starting = false }
+
+    FileView {
+        id: runView
+        path: root.runFile
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            let r = null;
+            try { r = JSON.parse(text()); } catch (e) { return; }
+            if (r.pid !== root.run?.pid) { root.aliveKnown = false; alive.running = true; }
+            root.run = r;
+            if (root.starting && r.started >= root.launchedAt - 2000) root.starting = false;
+        }
+    }
+    // Mientras corre: relee el estado (por si se pierde el aviso de cambios) y confirma que el proceso sigue vivo
+    Timer {
+        running: root.pulling
+        interval: 1000; repeat: true
+        onTriggered: { runView.reload(); if (root.run?.state === "running" && !alive.running) alive.running = true; }
+    }
+    Process {
+        id: alive
+        command: ["kill", "-0", String(root.run?.pid ?? 0)]
+        onExited: code => { root.runAlive = code === 0; root.aliveKnown = true; }
+    }
 
     Process {
         id: proc
@@ -50,22 +112,6 @@ Singleton {
         }
     }
 
-    // Al guardar los archivos nuevos el shell se recarga solo; si cambió shellctl (Rust) se recompila
-    Process {
-        id: pullProc
-        workingDirectory: Quickshell.shellPath("")
-        command: ["bash", "-c", "old=$(git rev-parse HEAD); out=$(git pull --ff-only --quiet 2>&1) || { echo \"$out\" | tail -1; exit 1; }; "
-            + "git diff --quiet \"$old\" HEAD -- tools/shellctl || (cd tools/shellctl && cargo build --release --quiet 2>&1 | tail -1); "
-            + "echo \"OK $(git rev-list --count \"$old\"..HEAD)\""]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const ok = text.match(/OK (\d+)/);
-                root.result = ok ? `Updated: ${ok[1]} commit${ok[1] === "1" ? "" : "s"} pulled` : "Couldn't update: " + (text.trim().split("\n")[0] || "git pull failed");
-                if (ok) root.commits = [];
-            }
-        }
-    }
-
     // Se recuerda el último commit avisado para no repetir la notificación tras cada revisión
     FileView {
         id: seenFile
@@ -73,7 +119,7 @@ Singleton {
         blockLoading: true
         atomicWrites: true
         printErrors: false
-        JsonAdapter { id: seen; property string notifiedHead: "" }
+        JsonAdapter { id: seen; property string notifiedHead: ""; property real clearedRun: 0 }
     }
     function maybeNotify() {
         if (!notify || behind === 0 || commits[0].hash === seen.notifiedHead) return;

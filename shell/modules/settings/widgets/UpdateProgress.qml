@@ -89,53 +89,11 @@ Rectangle {
             value: root.steps.length > 0 ? (Math.max(0, root.stepIndex) + 0.5) / root.steps.length : 0
         }
 
-        Column {
+        StepList {
             visible: root.steps.length > 0 && !Updates.powerPending
             width: parent.width
-            Repeater {
-                model: root.steps
-                delegate: Item {
-                    id: step
-                    required property string modelData
-                    required property int index
-                    readonly property bool done: index < root.stepIndex
-                    readonly property bool current: index === root.stepIndex
-                    width: parent.width
-                    height: Theme.s(30)
-                    // Línea hacia el paso siguiente
-                    Rectangle {
-                        visible: step.index < root.steps.length - 1
-                        x: Theme.s(10) - width / 2; y: Theme.s(15) + Theme.s(9)
-                        width: Theme.s(2); height: Theme.s(30) - Theme.s(18)
-                        radius: width / 2
-                        color: step.done ? Theme.primary : Theme.outlineDim
-                    }
-                    Item {
-                        id: marker
-                        width: Theme.s(20); height: Theme.s(20)
-                        anchors.verticalCenter: parent.verticalCenter
-                        Rectangle {
-                            visible: step.done
-                            anchors.fill: parent; radius: width / 2
-                            color: Theme.primary
-                            Icon { anchors.centerIn: parent; text: "check"; size: Theme.s(14); fill: true; color: Theme.textOnPrimary }
-                        }
-                        Spinner { visible: step.current; anchors.centerIn: parent; size: Theme.s(18); color: Theme.primary }
-                        Rectangle {
-                            visible: !step.done && !step.current
-                            anchors.centerIn: parent
-                            width: Theme.s(16); height: width; radius: width / 2
-                            color: "transparent"; border.width: Theme.s(2); border.color: Theme.outlineDim
-                        }
-                    }
-                    Label {
-                        anchors { left: marker.right; leftMargin: Theme.s(12); right: parent.right; verticalCenter: parent.verticalCenter }
-                        text: root.labels[step.modelData] ?? step.modelData
-                        font.weight: step.current ? Font.DemiBold : Font.Normal
-                        color: step.done || step.current ? Theme.text : Theme.textDim
-                    }
-                }
-            }
+            steps: root.steps.map(s => ({ label: root.labels[s] ?? s }))
+            current: root.stepIndex
         }
 
         Label {
