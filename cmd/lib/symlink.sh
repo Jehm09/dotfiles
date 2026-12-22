@@ -268,18 +268,45 @@ if [[ "$UNLINK" == false ]]; then
 fi
 
 # Compartir pantalla: xdg-desktop-portal-hyprland abre el selector del shell (shellctl → modules/sharePicker).
-# Se genera en vez de enlazarse porque xdph no expande ~ ni $HOME en la ruta del binario.
+# Se genera en vez de enlazarse porque xdph no expande ~ ni $HOME en la ruta del binario. Uno ajeno se guarda
+# como .bak y se reemplaza; si cambió, se reinicia xdph para que lo lea.
 if [[ "$UNLINK" == false ]]; then
     _xdph="$TARGET_DIR/hypr/xdph.conf"
     _picker="$TARGET_DIR/quickshell/shell/tools/shellctl/target/release/shellctl"
-    if [[ -e "$_xdph" ]] && ! grep -q "shellctl" "$_xdph"; then
-        echo "[skip]      hypr/xdph.conf  (ya hay uno propio)"
+    _want=$(printf '# Generado por setup (cmd/lib/symlink.sh): el selector para compartir pantalla es el del shell.\n# Si el shell no corre, shellctl abre hyprland-share-picker.\nscreencopy {\n    custom_picker_binary = %s\n}' "$_picker")
+    if [[ -e "$_xdph" && "$(cat "$_xdph")" == "$_want" ]]; then
+        :
     elif [[ "$DRY_RUN" == true ]]; then
         echo "[dry-run]   hypr/xdph.conf  (selector para compartir pantalla del shell)"
     else
-        printf '# Generado por setup (cmd/lib/symlink.sh): el selector para compartir pantalla es el del shell.\n# Si el shell no corre, shellctl abre hyprland-share-picker.\nscreencopy {\n    custom_picker_binary = %s\n}\n' "$_picker" > "$_xdph"
+        if [[ -e "$_xdph" ]] && ! grep -q "shellctl" "$_xdph"; then
+            mv "$_xdph" "$_xdph.bak"
+            echo "[backup]    hypr/xdph.conf → hypr/xdph.conf.bak  (era de otro selector)"
+        fi
+        mkdir -p "$(dirname "$_xdph")"
+        printf '%s\n' "$_want" > "$_xdph"
         echo "[written]   hypr/xdph.conf"
+        systemctl --user try-restart xdg-desktop-portal-hyprland.service 2>/dev/null || true
     fi
+fi
+
+# El shell es el agente polkit y el servidor de notificaciones: se apagan los de otros escritorios que arrancan
+# con la sesión y se cierran los que estén corriendo (el shell, si corre, los retoma solo en menos de un minuto)
+if [[ "$UNLINK" == false ]]; then
+    for _unit in hyprpolkitagent polkit-gnome-authentication-agent-1 dunst mako swaync; do
+        [[ "$(systemctl --user is-enabled "$_unit.service" 2>/dev/null)" == enabled ]] || continue
+        if [[ "$DRY_RUN" == true ]]; then
+            echo "[dry-run]   $_unit.service  (se deshabilitaría: lo hace el shell)"
+        else
+            systemctl --user disable --now "$_unit.service" && echo "[disabled]  $_unit.service  (lo hace el shell)"
+        fi
+    done
+    _claim=("$SHELL_SRC/scripts/session/claim-session.sh" 0)
+    [[ "$DRY_RUN" == true ]] && _claim+=(--dry-run)
+    while read -r _what _name; do
+        [[ "$DRY_RUN" == true ]] && echo "[dry-run]   $_name  (se cerraría: $_what lo hace el shell)" \
+            || echo "[closed]    $_name  ($_what lo hace el shell)"
+    done < <("${_claim[@]}")
 fi
 
 # Archivos que cada equipo maneja por su cuenta (monitores, fondo, tema de Zed…): no están en el repo, así un

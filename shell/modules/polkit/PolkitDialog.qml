@@ -10,14 +10,42 @@ import qs.modules.settings.widgets
 
 // Agente polkit: cuando una app pide permisos de administrador (montar un disco, systemctl, Ajustes…) sale
 // esta ventana con la contraseña. Mismo estilo que las ventanas emergentes de Settings (Modal.qml).
-// Solo puede haber un agente por sesión: con el shell de end-4 corriendo, el suyo gana y este queda quieto.
+// Solo puede haber un agente por sesión: si otro lo tiene (KDE, GNOME… o el shell anterior aún cerrándose),
+// SessionClaim lo cierra y este se registra de nuevo. En modo "alongside" queda quieto.
 Scope {
     id: root
-    PolkitAgent {
-        id: agent
-        onIsRegisteredChanged: console.log("polkit: agent", isRegistered ? "registered" : "not registered")
+    LazyLoader {
+        id: agentLoader
+        active: true
+        PolkitAgent {
+            onIsRegisteredChanged: console.log("polkit: agent", isRegistered ? "registered" : "not registered")
+        }
     }
-    readonly property AuthFlow flow: agent.flow
+    readonly property var agent: agentLoader.item
+    readonly property bool registered: agent?.isRegistered ?? false
+    readonly property bool active: agent?.isActive ?? false
+    readonly property AuthFlow flow: agent?.flow ?? null
+
+    // Reintento (cada 3 s al arrancar, luego cada minuto): cierra al otro agente y se vuelve a crear. Entre
+    // destruir y crear hay una pausa para que polkit suelte el registro del anterior (si no, choca con él)
+    property bool pendingReload: false
+    Timer {
+        id: retry
+        property int tries: 0
+        interval: tries < 10 ? 3000 : 60000
+        repeat: true
+        running: SessionClaim.enabled && !root.registered
+        onTriggered: { tries++; root.pendingReload = true; SessionClaim.run(); }
+    }
+    Connections {
+        target: SessionClaim
+        function onFreed(what) { if (what === "polkit") root.pendingReload = true; }
+        function onFinished() {
+            if (root.pendingReload && !root.registered && !root.active) { agentLoader.active = false; recreate.restart(); }
+            root.pendingReload = false;
+        }
+    }
+    Timer { id: recreate; interval: 1000; onTriggered: agentLoader.active = true }
     readonly property string message: (flow?.message ?? "").replace(/\.$/, "")
     readonly property string prompt: {
         const p = (flow?.inputPrompt ?? "").trim().replace(/:$/, "");
@@ -35,7 +63,7 @@ Scope {
     function submit(text) { if (!flow || waiting) return; waiting = true; flow.submit(text); }
     function cancel() { flow?.cancelAuthenticationRequest(); }
 
-    FocusedScreen { id: fs; shown: agent.isActive }
+    FocusedScreen { id: fs; shown: root.active }
 
     LazyLoader {
         active: fs.alive
@@ -43,16 +71,16 @@ Scope {
         PanelWindow {
             id: win
             property bool ready: false
-            readonly property bool open: agent.isActive && ready
+            readonly property bool open: root.active && ready
             Component.onCompleted: { ready = true; field.forceActiveFocus(); }
             screen: fs.screen
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "shell:polkit"
-            WlrLayershell.keyboardFocus: agent.isActive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: root.active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             color: "transparent"
-            mask: agent.isActive ? null : noInput
+            mask: root.active ? null : noInput
             Region { id: noInput }
 
             Connections {
