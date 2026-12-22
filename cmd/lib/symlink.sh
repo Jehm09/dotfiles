@@ -301,6 +301,7 @@ seed_file "$DOTFILES_DIR/dots/hyprland/.config/settings/shell/config.default.jso
 # Apps por defecto (Settings → Default apps la reescribe): navegador, editor, visor, gestor de archivos…
 seed_file "$DOTFILES_DIR/defaults/mimeapps.list" "$TARGET_DIR/mimeapps.list"
 seed_file "$DOTFILES_DIR/defaults/zed/settings.json" "$TARGET_DIR/zed/settings.json"
+seed_file "$DOTFILES_DIR/defaults/MangoHud/MangoHud.conf" "$DOTFILES_DIR/dots/common/.config/MangoHud/MangoHud.conf"
 
 echo ""
 if [[ "$DRY_RUN" == true ]]; then

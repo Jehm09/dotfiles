@@ -19,6 +19,9 @@ __pycache__/
 /dots/hyprland/.config/settings/quickshell/config.json
 /dots/hyprland/.config/settings/shell/config.json
 
+# MangoHud de cada equipo (límite de FPS según su monitor, HUD visible u oculto). Base: defaults/MangoHud/MangoHud.conf
+/dots/common/.config/MangoHud/MangoHud.conf
+
 # Copia de seguridad que atuin deja al reescribir su config
 /dots/common/.config/atuin/*.bak
 
