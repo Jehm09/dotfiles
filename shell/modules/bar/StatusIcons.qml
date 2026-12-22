@@ -97,10 +97,13 @@ BarButton {
                 id: songRow
                 anchors.centerIn: parent
                 spacing: Theme.s(5)
-                Row {   // ecualizador: una onda continua que recorre las tres barras
+                Row {   // nivel real de lo que escucha (cava sobre la misma salida que songrec): en silencio quedan quietas
                     id: eq
-                    property real phase: 0
-                    NumberAnimation on phase { running: Toggles.recognizing; from: 0; to: 1; duration: 900; loops: Animation.Infinite }
+                    readonly property var levels: Cava.grouped(3)
+                    readonly property bool listening: Toggles.recognizing
+                    onListeningChanged: Cava.hold("songPill", listening, true)
+                    Component.onCompleted: Cava.hold("songPill", listening, true)
+                    Component.onDestruction: Cava.hold("songPill", false)
                     anchors.verticalCenter: parent.verticalCenter
                     height: Theme.s(12); spacing: Theme.s(2)
                     Repeater {
@@ -109,7 +112,8 @@ BarButton {
                             required property int index
                             anchors.bottom: parent.bottom
                             width: Theme.s(3); radius: width / 2; color: Theme.primary
-                            height: Theme.s(3) + Theme.s(9) * (0.5 + 0.5 * Math.sin(2 * Math.PI * (eq.phase - index / 3)))
+                            // raíz: que un sonido bajo (agudos) igual se note
+                            height: Theme.s(3) + Theme.s(9) * Math.sqrt(eq.levels[index] ?? 0)
                         }
                     }
                 }

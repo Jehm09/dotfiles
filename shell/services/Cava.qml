@@ -5,7 +5,8 @@ import Quickshell.Io
 import qs.common
 
 // Espectro de lo que suena (cava, como el shell viejo). Corre solo si algo a la vista lo pide (hold) y hay
-// música sonando; al pausar sigue 1,5 s para que las barras bajen solas en vez de cortarse.
+// música sonando; al pausar sigue 1,5 s para que las barras bajen solas en vez de cortarse. Con always corre
+// aunque no haya reproductor (reconocer canción: lo que suene en cualquier app).
 Singleton {
     id: root
     readonly property int bars: 36
@@ -15,10 +16,11 @@ Singleton {
     readonly property real bass: values.length ? (values[0] + values[1] + values[2] + values[3]) / 4 : 0
 
     property var holders: ({})
-    function hold(key: string, on: bool): void {
-        if (!!holders[key] === on) return;
+    function hold(key: string, on: bool, always: bool): void {
+        const value = on ? (always ? "always" : true) : undefined;
+        if (holders[key] === value) return;
         const h = Object.assign({}, holders);
-        if (on) h[key] = true; else delete h[key];
+        if (on) h[key] = value; else delete h[key];
         holders = h;
     }
     // n barras promediando grupos (para el chip de la barra)
@@ -35,12 +37,13 @@ Singleton {
 
     readonly property bool playing: Media.player?.isPlaying ?? false
     readonly property bool wanted: Object.keys(holders).length > 0
+    readonly property bool always: Object.values(holders).includes("always")
     onPlayingChanged: if (!playing) tail.restart()
     Timer { id: tail; interval: 1500 }
 
     Process {
         id: proc
-        running: root.wanted && (root.playing || tail.running)
+        running: root.always || (root.wanted && (root.playing || tail.running))
         command: ["cava", "-p", Paths.scripts + "/media/cava.conf"]
         stdout: SplitParser {
             onRead: line => {
