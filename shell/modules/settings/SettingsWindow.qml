@@ -210,6 +210,30 @@ Scope {
                     clip: true
                     maximumFlickVelocity: Theme.s(3500)
 
+                    // Al abrir una página el riel se desplaza lo justo para que se vea la elegida (si no, queda con el
+                    // desplazamiento de la grilla del inicio y las de abajo, como About, quedan fuera de la vista)
+                    function revealCurrent() {
+                        if (win.home || !win.current) return;
+                        const idx = win.groups[win.current.group].pages.findIndex(p => p.key === win.current.key);
+                        const top = body.groupY(win.current.group) + body.headH + idx * body.itemH;
+                        const maxY = Math.max(0, contentHeight - height);
+                        let y = Math.min(contentY, maxY);
+                        // Si es la primera de su grupo, que se vea también el título (y "Home", en el primer grupo)
+                        const above = idx > 0 ? 0 : body.headH + (win.current.group === 0 ? body.groupsTop - body.railTop : 0);
+                        // Arriba lo tapa el buscador; abajo, un poco de aire
+                        if (top - above < y + body.railTop) y = top - above - body.railTop;
+                        else if (top + body.itemH > y + height - Theme.s(8)) y = top + body.itemH - height + Theme.s(8);
+                        railScroll.to = Math.max(0, Math.min(maxY, y));
+                        railScroll.restart();
+                    }
+                    Anim { id: railScroll; target: navFlick; property: "contentY"; duration: 420 }
+                    Connections {
+                        target: win
+                        function onTopKeyChanged() { Qt.callLater(navFlick.revealCurrent); }
+                        function onHomeChanged() { Qt.callLater(navFlick.revealCurrent); }
+                    }
+                    Component.onCompleted: Qt.callLater(revealCurrent)
+
                     // ---------- inicio: pantallas + colores ----------
                     HomeHero {
                         id: hero
