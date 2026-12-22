@@ -17,12 +17,12 @@
       "source": "theme",
       "theme": {
         "dark": "tokyonight-dark",
-        "light": "flexoki-light"
+        "light": "nord-light"
       },
-      "type": "scheme-content"
+      "type": "auto"
     },
-    "themeTransition": "circle",
-    "themeTransitionDuration": 500,
+    "themeTransition": "glitch",
+    "themeTransitionDuration": 800,
     "transparency": {
       "automatic": true,
       "backgroundTransparency": 0.11,
@@ -54,14 +54,16 @@
     "volumeMixer": ""
   },
   "audio": {
+    "bluetoothDefaultVolumes": [],
     "protection": {
       "enable": false,
-      "maxAllowed": 99,
+      "maxAllowed": 100,
       "maxAllowedIncrease": 10
     }
   },
   "background": {
     "hideWhenFullscreen": true,
+    "monitorWallpapers": [],
     "parallax": {
       "autoVertical": false,
       "enableSidebar": false,
@@ -295,7 +297,15 @@
       "radius": 100
     },
     "centerClock": true,
+    "fingerprint": {
+      "enable": true
+    },
     "launchOnStartup": false,
+    "login": {
+      "greeter": "quickshell",
+      "monitors": "all",
+      "user": ""
+    },
     "materialShapeChars": true,
     "security": {
       "requirePasswordToPower": false,
@@ -448,15 +458,23 @@
           },
           {
             "size": 1,
-            "type": "notifications"
-          },
-          {
-            "size": 1,
             "type": "darkMode"
           },
           {
             "size": 1,
-            "type": "screenSnip"
+            "type": "notifications"
+          },
+          {
+            "size": 1,
+            "type": "musicRecognition"
+          },
+          {
+            "size": 2,
+            "type": "powerProfile"
+          },
+          {
+            "size": 2,
+            "type": "gameMode"
           }
         ]
       },

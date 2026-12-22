@@ -31,15 +31,18 @@ Singleton {
     }
     // Equipo recién configurado, sin fondo: el del mockup (assets/wallpapers/midnight-hills.svg), pasado a PNG
     // en la carpeta de fondos para que switchwall saque los colores y aparezca en Settings → Background
+    // En modo oscuro: el tema por defecto es Tokyo Night dark (gsettings de un equipo nuevo diría claro)
     readonly property string defaultSvg: Quickshell.shellPath("assets/wallpapers/midnight-hills.svg")
     readonly property string defaultPng: Paths.home + "/Pictures/Wallpapers/midnight-hills.png"
     function useDefault() {
-        Quickshell.execDetached(["bash", "-c", 'mkdir -p "$(dirname "$2")" && { [ -f "$2" ] || rsvg-convert "$1" -o "$2"; } && exec "$3" --image "$2"',
+        Quickshell.execDetached(["bash", "-c", 'mkdir -p "$(dirname "$2")" && { [ -f "$2" ] || rsvg-convert "$1" -o "$2"; } && exec "$3" --image "$2" --mode dark',
             "_", defaultSvg, defaultPng, Paths.scripts + "/colors/switchwall.sh"]);
     }
+    // También si el fondo guardado ya no existe (p. ej. el de end-4 en ~/.config/quickshell/ii, tras migrar)
+    FileCheck { id: currentFile; path: root.current }
     Timer {
         interval: 3000; running: true
-        onTriggered: if (IiConfig.ready && IiConfig.wallpaperPath === "") root.useDefault()
+        onTriggered: if (IiConfig.ready && (IiConfig.wallpaperPath === "" || (currentFile.checked && !currentFile.exists))) root.useDefault()
     }
 
     // output: solo ese monitor ("" = todos)

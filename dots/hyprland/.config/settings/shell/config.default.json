@@ -1,0 +1,258 @@
+{
+  "animations": {
+    "curve": "emphasizedDecel",
+    "curvePoints": [
+      0.05,
+      0.7,
+      0.1,
+      1
+    ],
+    "dimInactive": true,
+    "dimStrength": 0.1,
+    "enabled": true,
+    "panelsSpeed": 100,
+    "preset": "default",
+    "reduceMotion": false,
+    "scratchpad": "top",
+    "windowsIn": "popin",
+    "windowsInMs": 300,
+    "windowsMove": "slide",
+    "windowsMoveMs": 300,
+    "windowsOut": "popin",
+    "windowsOutMs": 200,
+    "workspaces": "slide",
+    "workspacesMs": 700
+  },
+  "appearance": {
+    "autoMode": false,
+    "blur": true,
+    "corners": "desktop",
+    "cursor": {
+      "lastVariants": {
+        "Adwaita": "Adwaita",
+        "Bibata": "Bibata-Modern-Classic",
+        "Breeze": "breeze_cursors",
+        "BreezeX": "BreezeX-RosePine-Linux",
+        "Capitaine": "capitaine-cursors",
+        "Phinger": "phinger-cursors-dark",
+        "Simp1e": "Simp1e",
+        "Simp1e Tokyo Night": "Simp1e-Tokyo-Night",
+        "Vimix": "Vimix-cursors",
+        "WhiteSur": "WhiteSur-cursors"
+      },
+      "leftHanded": false,
+      "size": 24,
+      "theme": "Bibata-Modern-Classic"
+    },
+    "darkFrom": "19:00",
+    "font": "Google Sans Flex",
+    "fontMono": "JetBrainsMono Nerd Font",
+    "lightFrom": "07:00",
+    "opacity": 0.9500000000000001,
+    "recentThemes": [
+      "tokyonight-dark",
+      "cyberpunk",
+      "nord-light",
+      "obsidian",
+      "platinum"
+    ],
+    "scale": 1.2,
+    "screenCornerRadius": 18,
+    "screenCorners": false
+  },
+  "background": {
+    "clock": {
+      "enable": true,
+      "positions": {},
+      "screen": "all",
+      "showSeconds": true,
+      "sides": 10,
+      "style": "cookie",
+      "x": -1,
+      "y": -1
+    },
+    "images": [
+      {
+        "id": "mxwqm859",
+        "opacity": 1,
+        "path": "/home/joe/.config/quickshell/shell/assets/images/shigure.avif",
+        "positions": {},
+        "scale": 1,
+        "screen": ""
+      }
+    ],
+    "pauseImagesBehindWindows": true,
+    "showImages": false,
+    "wallpaperDir": "/home/joe/Pictures/Wallpapers"
+  },
+  "bar": {
+    "appName": "classTitle",
+    "autoHide": false,
+    "center": [
+      "resources",
+      "workspaces",
+      "media"
+    ],
+    "centerAnchor": "workspaces",
+    "cornerRadius": 14,
+    "height": 37,
+    "hidden": [],
+    "left": [
+      "start",
+      "app"
+    ],
+    "mediaMode": "icon",
+    "resourcesShowValues": false,
+    "right": [
+      "clock",
+      "tray",
+      "updates",
+      "status",
+      "notifications"
+    ],
+    "sidebarZones": [
+      "right"
+    ],
+    "startIcon": "arch",
+    "startLeft": "menu",
+    "startRight": "launcher",
+    "statusOnlyWhenMuted": true,
+    "style": "hug",
+    "superIcons": "corner",
+    "workspaceChomper": true,
+    "workspaceIcons": "color",
+    "workspacesShown": 5
+  },
+  "calendar": {
+    "holidays": true,
+    "holidaysApiUrl": "",
+    "holidaysRefreshDays": 1,
+    "notify": true,
+    "notifyMinutes": 10,
+    "syncMinutes": 10
+  },
+  "camera": {
+    "disabled": [],
+    "hdr": false,
+    "historyShown": 5,
+    "notify": true,
+    "showInBar": true,
+    "steadyFps": false,
+    "testHeight": 720,
+    "testMirror": true
+  },
+  "launcher": {
+    "maxResults": 8,
+    "position": 0.22,
+    "terminal": "kitty",
+    "webSearch": "https://www.google.com/search?q="
+  },
+  "lighting": {
+    "enabled": true,
+    "fans": "Balanced",
+    "scene": {
+      "brightness": 100,
+      "color": "#ff2a2a",
+      "fx": "sequential",
+      "speed": 50
+    }
+  },
+  "lock": {
+    "blur": true,
+    "fingerprint": true,
+    "unlockKeyring": true
+  },
+  "media": {
+    "chipSpectrum": true,
+    "popupStyle": "spectrum",
+    "sidebarStyle": "ambient"
+  },
+  "notifications": {
+    "apps": {
+      "screenshot": {
+        "popups": true,
+        "sound": "shell"
+      }
+    },
+    "dndAllow": "apps",
+    "dndSound": false,
+    "timeout": 4000
+  },
+  "osd": {
+    "timeout": 1000
+  },
+  "overlay": {
+    "clickthroughOpacity": 0.8,
+    "crosshair": "0;P;d;1;0l;10;0o;2;1b;0",
+    "darken": true,
+    "image": "",
+    "imageScale": 0.5,
+    "zoomIn": true
+  },
+  "performance": {
+    "barGpu": "auto",
+    "hoverDetails": false,
+    "onlyOnWarn": true,
+    "pollMs": 2000,
+    "ringLabels": "letter",
+    "showCpu": true,
+    "showGpu": true,
+    "showNetwork": false,
+    "showSwap": false,
+    "warnCpu": 95,
+    "warnGpu": 95,
+    "warnRam": 90
+  },
+  "sidebar": {
+    "bottomCompact": false,
+    "nightLightTemp": 4500,
+    "tiles": [
+      "wifi",
+      "bluetooth",
+      "volume",
+      "mic",
+      "darkMode",
+      "dnd",
+      "idle",
+      "recognize",
+      "power",
+      "gameMode"
+    ],
+    "wide": [
+      "wifi",
+      "bluetooth",
+      "power",
+      "gameMode"
+    ]
+  },
+  "sound": {
+    "deviceVolumes": {},
+    "overAmplify": false,
+    "perDeviceVolume": false,
+    "system": {
+      "enabled": true,
+      "events": {
+        "alarm": true,
+        "device": true,
+        "login": false,
+        "network": false,
+        "notification": true,
+        "screenshot": true,
+        "urgent": true,
+        "volume": true
+      },
+      "theme": "COSMIC",
+      "volume": 0.15000000000000002
+    }
+  },
+  "updates": {
+    "repoNotify": false
+  },
+  "user": {
+    "gif": "always"
+  },
+  "weather": {
+    "city": "Palmira",
+    "refreshMinutes": 15
+  }
+}

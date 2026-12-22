@@ -6,7 +6,7 @@ import qs.common
 
 // Escribe las animaciones elegidas en Settings como Lua de Hyprland y las aplica al momento con
 // `hyprctl eval`. El mismo archivo lo carga hyprland.lua al arrancar, así quedan guardadas.
-// Solo se escribe cuando se cambia algo desde Settings (apply()), nunca al arrancar.
+// Se escribe al cambiar algo desde Settings (apply()); al arrancar, solo si falta (equipo recién instalado).
 Singleton {
     id: root
     readonly property string file: Paths.shellState + "/hypr-animations.lua"
@@ -72,6 +72,11 @@ Singleton {
     }
 
     FileView { id: file_; path: root.file; preload: false }
+
+    // Equipo recién instalado: sin el archivo Hyprland usaría las animaciones de base y no las de Settings
+    function ensure() { if (Config.ready) missing.running = true; else waitConfig.enabled = true; }
+    Connections { id: waitConfig; enabled: false; target: Config; function onReadyChanged() { waitConfig.enabled = false; missing.running = true; } }
+    Process { id: missing; command: ["test", "-e", root.file]; onExited: code => { if (code !== 0) root.apply(); } }
 
     IpcHandler {
         target: "animations"

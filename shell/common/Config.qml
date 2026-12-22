@@ -9,6 +9,8 @@ Singleton {
     id: root
     readonly property alias options: adapter
     // XDG_CONFIG_HOME: el greeter (greeter.qml) la lee de /var/lib/greeter/shared/config
+    // Ya se leyó config.json (o se creó con los valores de fábrica): antes de esto options tiene los de fábrica
+    property bool ready: false
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/settings/shell/config.json"
 
     Timer { id: saveTimer; interval: 100; onTriggered: { file.writeAdapter(); ownWrite.restart(); } }
@@ -22,7 +24,8 @@ Singleton {
         // escritura no recarga: antes la recarga traía el archivo a medias y pisaba los valores ya puestos
         onFileChanged: if (!saveTimer.running && !ownWrite.running) reload()
         onAdapterUpdated: saveTimer.restart()
-        onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); }
+        onLoaded: root.ready = true
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); root.ready = true; }
 
         JsonAdapter {
             id: adapter

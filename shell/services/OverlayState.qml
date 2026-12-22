@@ -73,7 +73,7 @@ Singleton {
         onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); }
         JsonAdapter {
             id: store
-            property list<string> opened: ["crosshair", "recorder", "volumeMixer", "resources"]
+            property list<string> opened: ["crosshair", "recorder", "volumeMixer", "resources", "fpsLimiter", "floatingImage"]
             // { id: { x, y, width, height, pinned, clickthrough } }
             property var widgets: ({})
         }

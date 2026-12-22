@@ -297,6 +297,9 @@ seed_file() {   # seed_file <base> <destino>
 }
 _qs_settings="$DOTFILES_DIR/dots/hyprland/.config/settings/quickshell"
 seed_file "$_qs_settings/config.default.json" "$_qs_settings/config.json"
+seed_file "$DOTFILES_DIR/dots/hyprland/.config/settings/shell/config.default.json" "$DOTFILES_DIR/dots/hyprland/.config/settings/shell/config.json"
+# Apps por defecto (Settings → Default apps la reescribe): navegador, editor, visor, gestor de archivos…
+seed_file "$DOTFILES_DIR/defaults/mimeapps.list" "$TARGET_DIR/mimeapps.list"
 seed_file "$DOTFILES_DIR/defaults/zed/settings.json" "$TARGET_DIR/zed/settings.json"
 
 echo ""
