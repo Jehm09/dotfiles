@@ -5,7 +5,9 @@ local nested = os.getenv("SHELL_DEV_ALONGSIDE") == "1"
 -- Sin los mensajes de depuración de Quickshell (D-Bus de NetworkManager, Bluetooth, MPRIS): llenaban el log y
 -- `qs log -f` se caía al leerlo. Los console.log del shell (qml) se quedan. Tampoco los avisos de propiedades D-Bus:
 -- son de apps que publican mal su ícono de bandeja (Glassy no responde IconName), no del shell.
-local qsShell = "qs -p " .. SHELL_DIR .. " --log-rules '*.debug=false;qml.debug=true;quickshell.dbus.properties.warning=false'"
+-- Sin MangoHud: MANGOHUD=1 (env.lua) mete su capa Vulkan en el shell y en el portátil (Intel) crashea al abrir
+-- Settings → Camera (QtMultimedia prueba la aceleración por Vulkan)
+local qsShell = "env DISABLE_MANGOHUD=1 qs -p " .. SHELL_DIR .. " --log-rules '*.debug=false;qml.debug=true;quickshell.dbus.properties.warning=false'"
 
 hl.on("hyprland.start", function ()
     if nested then
@@ -47,8 +49,9 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("wl-paste --type text --watch bash -c 'cliphist store && cliphist list | tail -n +101 | cliphist delete && " .. shellIpc .. " clipboard update'")
     hl.exec_cmd("wl-paste --type image --watch bash -c 'cliphist store && cliphist list | tail -n +101 | cliphist delete && " .. shellIpc .. " clipboard update'")
 
-    -- Cursor
+    -- Cursor (y el de las apps GTK, que leen gsettings: en un equipo nuevo quedaría en Adwaita)
     hl.exec_cmd("hyprctl setcursor " .. CURSOR_THEME .. " " .. CURSOR_SIZE)
+    hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-theme '" .. CURSOR_THEME .. "'; gsettings set org.gnome.desktop.interface cursor-size " .. CURSOR_SIZE)
 
     -- Plugins
     hl.exec_cmd("hyprpm reload -n")

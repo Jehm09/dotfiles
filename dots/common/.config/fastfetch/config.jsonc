@@ -82,12 +82,12 @@
     },
     {
       "type": "memory",
-      "key": "  ﬙ Memory",
+      "key": "  󰍛 Memory",
       "keyColor": "magenta",
     },
     {
       "type": "swap",
-      "key": "  ﬙ Swap",
+      "key": "  󰓡 Swap",
       "keyColor": "magenta",
     },
     {
