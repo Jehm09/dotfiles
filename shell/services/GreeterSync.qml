@@ -41,6 +41,15 @@ Singleton {
         installError = "";
         installState = "installing";
         installProc.running = true;
+        noPrompt.restart();
+    }
+    // Sin agente polkit que muestre la ventana (p. ej. otro shell lo dejó tomado), pkexec espera para siempre
+    // sin que se vea nada: a los 2 min se corta y se dice por qué
+    property bool timedOut: false
+    Timer {
+        id: noPrompt
+        interval: 120000
+        onTriggered: if (installProc.running) { root.timedOut = true; installProc.running = false; }
     }
     Process {
         id: check
@@ -57,8 +66,11 @@ Singleton {
         command: ["pkexec", Paths.scripts + "/greeter/install-greeter.sh", Quickshell.env("USER")]
         stderr: StdioCollector { id: installErr }
         onExited: code => {
+            noPrompt.stop();
             // 126 = cancelado o contraseña incorrecta en polkit
-            if (code !== 0 && code !== 126) root.installError = installErr.text.trim() || "install-greeter.sh failed (" + code + ")";
+            if (root.timedOut) root.installError = "No password prompt appeared (the polkit agent isn't running): restart the shell and try again, or run `setup greeter apply` in a terminal";
+            else if (code !== 0 && code !== 126) root.installError = installErr.text.trim() || "install-greeter.sh failed (" + code + ")";
+            root.timedOut = false;
             root.installState = "checking";
             check.running = true;
             root.syncSoon();
