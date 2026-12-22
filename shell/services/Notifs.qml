@@ -18,11 +18,15 @@ Singleton {
     property bool paused: false              // mouse sobre los popups: no se van
 
     function clearAll() { for (const n of [...list]) n.dismiss(); }
+    // Popups a la vez (Settings → Notifications): con el máximo, la más vieja sale por abajo de la pila ("overflow")
+    readonly property int maxPopups: Math.max(1, Math.min(5, Config.options.notifications.maxPopups ?? 5))
+    onMaxPopupsChanged: trimPopups()
+    function trimPopups() { for (const p of popups.filter(p => p && !leaving[p.id]).slice(maxPopups)) hidePopup(p, "overflow"); }
     // Quitar un popup: primero se marca y el popup se va animado (NotificationPopups); al terminar llama a dropPopup
-    property var leaving: ({})               // id → true mientras sale
-    function hidePopup(n) {
+    property var leaving: ({})               // id → true (se venció o se cerró) | "overflow" (la empujó una nueva)
+    function hidePopup(n, how) {
         if (!n || leaving[n.id] || !popups.includes(n)) return;
-        leaving = Object.assign({}, leaving, { [n.id]: true });
+        leaving = Object.assign({}, leaving, { [n.id]: how ?? true });
     }
     function dropPopup(n) {
         popups = popups.filter(p => p && p !== n);
@@ -144,7 +148,8 @@ Singleton {
                 const shows = app.popups && (!dnd || passes);
                 if (shows && !GlobalState.sidebarOpen) {
                     if (!urgent) root.expiry[n.id] = Date.now() + root.timeoutFor(n);
-                    root.popups = [n, ...root.popups].slice(0, 5);
+                    root.popups = [n, ...root.popups];
+                    root.trimPopups();
                 }
                 if (shows && (!dnd || urgent || alarm || root.cfg.dndSound)) root.playSound(n, app, urgent, alarm);
                 n.closed.connect(() => root.hidePopup(n));

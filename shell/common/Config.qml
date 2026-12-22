@@ -226,6 +226,8 @@ Singleton {
             property JsonObject notifications: JsonObject {
                 // ms que se ve un popup normal (las críticas se quedan)
                 property int timeout: 5000
+                // Popups a la vez en pantalla (1–5): con el máximo, la más vieja sale y queda solo en la lista
+                property int maxPopups: 5
                 // Con No molestar igual aparecen: "urgent" | "alarms" (+ alarmas) | "apps" (+ las apps permitidas)
                 property string dndAllow: "apps"
                 // Lo que igual aparece con No molestar, ¿suena? (urgentes y alarmas suenan siempre)

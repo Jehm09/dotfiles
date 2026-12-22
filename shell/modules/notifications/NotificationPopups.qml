@@ -9,7 +9,7 @@ import qs.services
 
 // Popups de notificación arriba a la derecha bajo la barra, en el monitor enfocado. Entran deslizándose
 // desde el borde, se van solos (Settings → Interface; las críticas se quedan) y se pausan con el mouse encima.
-// Se cierran con la X o arrastrándolas hacia un costado.
+// Se cierran con la X, arrastrándolas hacia un costado o todas con "Clear all" (con 2 o más, debajo de la pila).
 // Monitor fijo mientras haya popups: cambiar screen de una ventana viva hace crashear a Quickshell.
 Scope {
     FocusedScreen { id: fs; shown: Notifs.popups.length > 0; closeDelay: 800 }
@@ -41,12 +41,32 @@ Scope {
 
             HoverHandler { onHoveredChanged: Notifs.paused = hovered }
 
+            // Clear all: salen en cascada sin cerrar su hueco (si no, las de abajo suben mientras salen) y al terminar
+            // se descartan todas juntas, igual que con la X de cada una
+            property bool clearing: false
+            readonly property int showing: Notifs.popups.filter(p => p && !Notifs.leaving[p.id]).length
+            function clearAll() {
+                const slots = [];
+                for (let i = 0; i < popupRep.count; i++) { const s = popupRep.itemAt(i); if (s && !s.isLeaving) slots.push(s); }
+                slots.forEach((s, i) => s.leaveInBatch(i * 45));
+                clearing = true;
+                clearRest.notifs = slots.map(s => s.modelData);
+                clearRest.interval = slots.length * 45 + 300;
+                clearRest.restart();
+            }
+            Timer {
+                id: clearRest
+                property var notifs: []
+                onTriggered: { for (const n of notifs) { Notifs.dropPopup(n); n?.dismiss(); } notifs = []; root.clearing = false; }
+            }
+
             Column {
                 id: column
                 anchors.right: parent.right
                 width: Theme.s(400)
 
                 Repeater {
+                    id: popupRep
                     // ScriptModel conserva los popups que ya estaban al llegar uno nuevo (no se recrean ni reanima)
                     model: ScriptModel { values: Notifs.popups }
                     delegate: Item {
@@ -54,9 +74,11 @@ Scope {
                         required property var modelData
                         property bool shown: false
                         property bool dismissing: false     // cerrada con la X: al terminar de salir se descarta
-                        property real collapse: 1           // al salir se cierra el hueco y los de abajo suben
+                        // Alto relativo: al entrar se abre (las de abajo bajan suaves) y al salir se cierra (suben)
+                        property real collapse: Theme.reduceMotion ? 1 : 0
+                        property real drop: 0               // al salir empujada por una nueva: cae por abajo
                         property real swipe: 0              // corrimiento al arrastrarla o al salir
-                        transform: Translate { x: slot.swipe }
+                        transform: Translate { x: slot.swipe; y: slot.drop }
                         readonly property bool leaving: !!modelData && !!Notifs.leaving[modelData.id]
                         width: column.width
                         // El espacio entre popups va dentro de cada uno, así también se cierra animado
@@ -64,22 +86,46 @@ Scope {
                         clip: collapse < 1
                         x: shown || Theme.reduceMotion ? 0 : width + Theme.s(20)
                         opacity: shown ? 1 : 0
-                        Component.onCompleted: shown = true
+                        Component.onCompleted: { shown = true; if (collapse < 1) grow.start(); }
+                        NumberAnimation { id: grow; target: slot; property: "collapse"; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
                         Behavior on x { enabled: !slot.leaving; Anim { duration: 380 } }
                         Behavior on opacity { enabled: !slot.leaving; NumberAnimation { duration: 250 } }
 
+                        property bool batch: false          // Clear all: sale sin cerrar su hueco
+                        property int delay: 0
+                        readonly property bool isLeaving: out.running || overflowOut.running || batch
                         function leave() { if (!out.running) out.start(); }
-                        onLeavingChanged: if (leaving) leave()
+                        function leaveInBatch(d) { batch = true; delay = d; dismissing = true; leave(); }
+                        // Empujada por una nueva (máximo de popups): cae, se achica y se desvanece mientras la nueva
+                        // abre su lugar arriba; se lee como una fila que avanza. Sigue en la lista del sidebar
+                        // (se lee de Notifs.leaving en el momento: una propiedad aparte podría no estar al día todavía)
+                        onLeavingChanged: {
+                            if (!leaving) return;
+                            if (Notifs.leaving[modelData.id] === "overflow" && !Theme.reduceMotion && !out.running) { grow.stop(); overflowOut.start(); }
+                            else leave();
+                        }
+                        SequentialAnimation {
+                            id: overflowOut
+                            ParallelAnimation {
+                                NumberAnimation { target: slot; property: "drop"; to: Theme.s(28); duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
+                                NumberAnimation { target: item; property: "scale"; to: 0.94; duration: 320 }
+                                NumberAnimation { target: slot; property: "opacity"; to: 0; duration: 280 }
+                                NumberAnimation { target: slot; property: "collapse"; to: 0; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
+                            }
+                            ScriptAction { script: Notifs.dropPopup(slot.modelData) }
+                        }
                         SequentialAnimation {
                             id: out
+                            PauseAnimation { duration: slot.delay }
                             ParallelAnimation {
                                 // Sale hacia el lado al que se arrastró (sola, hacia el borde)
                                 NumberAnimation { target: slot; property: "swipe"; to: Theme.reduceMotion ? slot.swipe : (slot.swipe < 0 ? -1 : 1) * (slot.width + Theme.s(20)); duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
                                 NumberAnimation { target: slot; property: "opacity"; to: 0; duration: 220 }
                             }
-                            NumberAnimation { target: slot; property: "collapse"; to: 0; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
+                            NumberAnimation { target: slot; property: "collapse"; to: slot.batch ? 1 : 0; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
                             ScriptAction {
                                 script: {
+                                    if (slot.batch) return;     // las descarta clearAll al terminar la cascada
                                     const n = slot.modelData, dismiss = slot.dismissing;
                                     Notifs.dropPopup(n);
                                     if (dismiss) n?.dismiss();
@@ -91,7 +137,7 @@ Scope {
                         DragHandler {
                             target: null
                             yAxis.enabled: false
-                            enabled: !out.running
+                            enabled: !out.running && !overflowOut.running
                             onTranslationChanged: if (active) slot.swipe = translation.x
                             onActiveChanged: {
                                 if (active) { back.stop(); return; }
@@ -112,6 +158,27 @@ Scope {
                             notification: slot.modelData
                             onDismissed: { slot.dismissing = true; slot.leave(); }
                         }
+                    }
+                }
+
+                // Debajo de la pila, a la derecha: aparece con 2 o más y se va con la cascada
+                Item {
+                    readonly property bool shown: root.showing >= 2 && !root.clearing
+                    width: column.width
+                    height: shown ? clearBtn.height + Theme.s(8) : 0
+                    opacity: shown ? 1 : 0
+                    Behavior on height { Anim { duration: 250 } }
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
+                    BarButton {
+                        id: clearBtn
+                        anchors.right: parent.right
+                        implicitHeight: Theme.s(30); padding: Theme.s(12)
+                        radius: height / 2
+                        baseColor: Theme.layer2
+                        enabled: parent.shown
+                        onClicked: root.clearAll()
+                        Icon { text: "clear_all"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
+                        Label { text: "Clear all"; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
             }
