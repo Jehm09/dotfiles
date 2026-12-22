@@ -24,14 +24,15 @@ Singleton {
     function info(id) { return catalog.find(w => w.id === id) ?? { id: id, icon: "widgets", title: id }; }
 
     // Posición de arranque (fracción del monitor) y si deja pasar los clics al quedar fijado
+    // Como los dejó Joe en su PC (2560×1440), en fracciones para que queden igual en otra resolución
     readonly property var defaults: ({
         crosshair: { fx: 0.5, fy: 0.5, clickthrough: true },
-        fpsLimiter: { fx: 0.82, fy: 0.42 },
+        fpsLimiter: { fx: 0.81, fy: 0.12, width: 348, height: 115 },
         floatingImage: { fx: 0.86, fy: 0.3 },
-        recorder: { fx: 0.04, fy: 0.08 },
-        resources: { fx: 0.8, fy: 0.68, clickthrough: true },
+        recorder: { fx: 0.14, fy: 0.22, width: 406, height: 203 },
+        resources: { fx: 0.83, fy: 0.78, width: 432, height: 228, clickthrough: true },
         notes: { fx: 0.74, fy: 0.06, clickthrough: true },
-        volumeMixer: { fx: 0.04, fy: 0.32 }
+        volumeMixer: { fx: 0.15, fy: 0.61, width: 408, height: 576 }
     })
     readonly property var opened: Array.from(store.opened)
     function isOpen(id) { return opened.includes(id); }

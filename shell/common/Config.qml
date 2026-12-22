@@ -3,8 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Configuración del shell. Vive fuera del repo (cada equipo la suya); si no existe se crea con
-// estos valores por defecto.
+// Configuración del shell. Vive fuera del repo (cada equipo la suya); si no existe se copia de config.default.json
+// (la base del repo, en la misma carpeta) y, si tampoco hay base (el greeter), se crea con estos valores de fábrica.
 Singleton {
     id: root
     readonly property alias options: adapter
@@ -15,6 +15,11 @@ Singleton {
 
     Timer { id: saveTimer; interval: 100; onTriggered: { file.writeAdapter(); ownWrite.restart(); } }
     Timer { id: ownWrite; interval: 600 }
+    Process {
+        id: seed
+        command: ["bash", "-c", '[ -e "$2" ] || cp "$1" "$2"', "_", root.path.replace(/config\.json$/, "config.default.json"), root.path]
+        onExited: code => { if (code === 0) file.reload(); else { file.writeAdapter(); root.ready = true; } }
+    }
 
     FileView {
         id: file
@@ -25,7 +30,9 @@ Singleton {
         onFileChanged: if (!saveTimer.running && !ownWrite.running) reload()
         onAdapterUpdated: saveTimer.restart()
         onLoaded: root.ready = true
-        onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); root.ready = true; }
+        // Falta (equipo nuevo, o se borró para volver a la base, aunque el shell esté abierto): no se reescribe lo que
+        // había en memoria, se parte de config.default.json
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) seed.running = true; else root.ready = true; }
 
         JsonAdapter {
             id: adapter

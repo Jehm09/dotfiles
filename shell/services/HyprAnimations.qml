@@ -6,7 +6,7 @@ import qs.common
 
 // Escribe las animaciones elegidas en Settings como Lua de Hyprland y las aplica al momento con
 // `hyprctl eval`. El mismo archivo lo carga hyprland.lua al arrancar, así quedan guardadas.
-// Se escribe al cambiar algo desde Settings (apply()); al arrancar, solo si falta (equipo recién instalado).
+// Se escribe al cambiar algo desde Settings (apply()); al arrancar, si falta o no coincide con la config.
 Singleton {
     id: root
     readonly property string file: Paths.shellState + "/hypr-animations.lua"
@@ -73,10 +73,16 @@ Singleton {
 
     FileView { id: file_; path: root.file; preload: false }
 
-    // Equipo recién instalado: sin el archivo Hyprland usaría las animaciones de base y no las de Settings
-    function ensure() { if (Config.ready) missing.running = true; else waitConfig.enabled = true; }
-    Connections { id: waitConfig; enabled: false; target: Config; function onReadyChanged() { waitConfig.enabled = false; missing.running = true; } }
-    Process { id: missing; command: ["test", "-e", root.file]; onExited: code => { if (code !== 0) root.apply(); } }
+    // Equipo recién instalado (sin el archivo Hyprland usaría las animaciones de base) o config cambiada por fuera
+    // de Settings (otra base, copiada de otro equipo): el archivo se rehace si no es lo que dice la config
+    function ensure() { if (Config.ready) current.running = true; else waitConfig.enabled = true; }
+    Connections { id: waitConfig; enabled: false; target: Config; function onReadyChanged() { waitConfig.enabled = false; current.running = true; } }
+    // Si falta, cat no imprime nada: tampoco coincide y se escribe
+    Process {
+        id: current
+        command: ["cat", root.file]
+        stdout: StdioCollector { onStreamFinished: if (text !== root.lua()) root.apply() }
+    }
 
     IpcHandler {
         target: "animations"
