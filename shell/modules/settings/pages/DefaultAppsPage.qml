@@ -88,19 +88,22 @@ Page {
             spacing: Theme.s(2)
             Label { text: row.cat.name; color: Theme.text; font.pixelSize: Theme.s(13.5); font.weight: Font.Medium }
             Label { width: parent.width; text: row.cat.description; color: Theme.textDim; font.pixelSize: Theme.s(12) }
-            Row {
+            // Cabe en la columna (no se mete debajo del desplegable): el texto largo pasa a otra línea
+            Flow {
+                id: mixedFlow
                 visible: row.mixed.length > 0 && row.current !== ""
+                width: parent.width
                 topPadding: Theme.s(4)
                 spacing: Theme.s(4)
-                Icon { text: "warning"; size: Theme.s(14); color: Theme.warn; anchors.verticalCenter: parent.verticalCenter }
+                Icon { id: mixedIcon; text: "warning"; size: Theme.s(14); color: Theme.warn }
                 Label {
-                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, mixedFlow.width - mixedIcon.width - mixedFlow.spacing)
+                    wrapMode: Text.WordWrap; elide: Text.ElideNone
                     text: "Mixed: " + row.mixed.slice(0, 3).map(m => `${m.ext || m.mime.split("/")[1]} opens in ${page.appName(m.default)}`).join(", ")
-                          + (row.mixed.length > 3 ? ` +${row.mixed.length - 3}` : "") + " · "
+                          + (row.mixed.length > 3 ? ` +${row.mixed.length - 3}` : "") + " ·"
                     color: Theme.warn; font.pixelSize: Theme.s(11)
                 }
                 Label {
-                    anchors.verticalCenter: parent.verticalCenter
                     text: `use ${page.appName(row.current)} for all`
                     color: Theme.warn; font.pixelSize: Theme.s(11); font.underline: true
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
