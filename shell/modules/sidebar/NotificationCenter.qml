@@ -46,9 +46,12 @@ Rectangle {
                 height: card.implicitHeight * collapse
                 clip: collapse < 1
                 property bool leaving: false
-                function leave(delay) {
+                // batch (Clear all): solo sale; el hueco no se cierra para que no suban las de abajo
+                property bool batch: false
+                function leave(delay, batch) {
                     if (leaving) return;
                     leaving = true;
+                    row.batch = batch ?? false;
                     out.delay = delay ?? 0;
                     out.start();
                 }
@@ -67,24 +70,24 @@ Rectangle {
                         Anim { target: card; property: "x"; to: list.width * 0.6; duration: 260; easing.bezierCurve: Theme.curveAccel }
                         NumberAnimation { target: card; property: "opacity"; to: 0; duration: 220 }
                     }
-                    Anim { target: row; property: "collapse"; to: 0; duration: 220 }
-                    ScriptAction { script: row.modelData?.dismiss() }
+                    Anim { target: row; property: "collapse"; to: row.batch ? 1 : 0; duration: 220 }
+                    ScriptAction { script: if (!row.batch) row.modelData?.dismiss() }
                 }
             }
             add: Transition { ParallelAnimation { Anim { property: "x"; from: list.width; to: 0; duration: 350 } NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } } }
-            displaced: Transition { Anim { property: "y"; duration: 300 } }
+            // Si una entrada nueva corta la animación de entrada de otra, la desplazada termina visible y en su lugar
+            displaced: Transition { ParallelAnimation { Anim { property: "y"; duration: 300 } Anim { property: "x"; to: 0; duration: 300 } NumberAnimation { property: "opacity"; to: 1; duration: 200 } } }
 
-            // Borrar todas: en cascada de arriba hacia abajo; las que no se ven (no creadas) se descartan al final
+            // Borrar todas: las visibles salen en cascada sin cerrar su hueco (si no, las de abajo suben y se
+            // quedan quietas hasta el final); cuando sale la última se descartan todas juntas
             function clearAll() {
                 let delay = 0;
-                const hidden = [];
                 for (let i = 0; i < count; i++) {
                     const it = itemAtIndex(i);
-                    if (it && it.y + it.height >= contentY && it.y <= contentY + height) { it.leave(delay); delay += 45; }
-                    else hidden.push(Notifs.list[i]);
+                    if (it && it.y + it.height > contentY && it.y < contentY + height) { it.leave(delay, true); delay += 45; }
                 }
-                clearRest.items = hidden;
-                clearRest.interval = delay + 500;
+                clearRest.items = [...Notifs.list];
+                clearRest.interval = delay + 300;
                 clearRest.restart();
             }
             Timer { id: clearRest; property var items: []; onTriggered: { for (const n of items) n?.dismiss(); items = []; } }
