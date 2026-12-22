@@ -38,19 +38,18 @@ Singleton {
         Quickshell.execDetached(["bash", "-c", 'mkdir -p "$(dirname "$2")" && { [ -f "$2" ] || rsvg-convert "$1" -o "$2"; } && exec "$3" --image "$2" --mode dark',
             "_", defaultSvg, defaultPng, Paths.scripts + "/colors/switchwall.sh"]);
     }
-    // Al arrancar (lo llama shell.qml: este singleton solo existe cuando alguien lo usa): sin fondo, o con uno que ya
-    // no existe (p. ej. el de end-4 en ~/.config/quickshell/ii, tras migrar), pone el de por defecto
+    // Al arrancar (lo llama shell.qml: este singleton solo existe cuando alguien lo usa). Solo en un equipo recién
+    // instalado, sin ningún fondo en la config compartida: nunca pisa uno elegido, aunque su archivo ya no exista
     function ensureDefault() { defaultCheck.tries = 0; defaultCheck.restart(); }
-    FileCheck { id: currentFile; path: root.current }
     Timer {
         id: defaultCheck
         property int tries: 0
         interval: 1000; repeat: true
         onTriggered: {
-            // Espera a leer la config compartida y a saber si el archivo existe (máx. ~30 s)
-            if (++tries < 30 && (!IiConfig.ready || (root.current !== "" && !currentFile.checked))) return;
+            // Espera a leer la config compartida (máx. ~30 s); si no se pudo leer, no toca nada
+            if (!IiConfig.ready && ++tries < 30) return;
             stop();
-            if (IiConfig.ready && (root.current === "" || !currentFile.exists)) root.useDefault();
+            if (IiConfig.ready && root.current === "" && IiConfig.monitorWallpapers.length === 0) root.useDefault();
         }
     }
 

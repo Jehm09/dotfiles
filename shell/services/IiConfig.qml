@@ -9,7 +9,7 @@ import qs.common
 Singleton {
     id: root
     property var data: ({})
-    // Ya se intentó leer el config.json (aunque no exista: equipo recién instalado)
+    // Se leyó bien el config.json, o no existe (equipo recién instalado). Un JSON a medio escribir no cuenta
     property bool ready: false
     readonly property string wallpaperPath: data?.background?.wallpaperPath ?? ""
     readonly property var monitorWallpapers: data?.background?.monitorWallpapers ?? []
@@ -144,9 +144,8 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
-            try { root.data = JSON.parse(text()); } catch (e) { console.warn("IiConfig:", e); }
-            root.ready = true;
+            try { root.data = JSON.parse(text()); root.ready = true; } catch (e) { console.warn("IiConfig:", e); }
         }
-        onLoadFailed: root.ready = true
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) root.ready = true; }
     }
 }
