@@ -36,15 +36,31 @@ Item {
     property real dy: 0
     property real dw: 0
     property real dh: 0
-    // Los que no se agrandan a mano siguen el tamaño de su contenido
-    readonly property real bodyW: Math.max(minWidth, (resizable && st.width > 0 ? st.width : defaultWidth) + dw)
-    readonly property real bodyH: Math.max(minHeight, (resizable && st.height > 0 ? st.height : defaultHeight) + dh)
+    // Los que no se agrandan a mano siguen el tamaño de su contenido. El tamaño de la base se achica en proporción
+    // en monitores de menos de OverlayState.baseHeight de alto (nunca se agranda); el guardado se respeta tal cual
+    readonly property real sizeK: st.baseSize ? Math.min(1, (parent?.height ?? OverlayState.baseHeight) / OverlayState.baseHeight) : 1
+    readonly property real bodyW: Math.max(minWidth, (resizable && st.width > 0 ? st.width * sizeK : defaultWidth) + dw)
+    readonly property real bodyH: Math.max(minHeight, (resizable && st.height > 0 ? st.height * sizeK : defaultHeight) + dh)
     width: bodyW + pad * 2
     height: titleBar.height + bodyH + pad
 
     // Sin posición guardada, el contenido queda centrado en la fracción del monitor de OverlayState.defaults
     readonly property real baseX: st.x >= 0 ? st.x : parent.width * st.fx - width / 2
-    readonly property real baseY: st.y >= 0 ? st.y : parent.height * st.fy - titleBar.height - bodyH / 2
+    readonly property real baseY: st.y >= 0 ? st.y : stackedY
+    // Pantallas bajas: los mínimos de tamaño no dejan achicarlos del todo y la base se podía encimar. Un widget en la
+    // posición de la base baja hasta quedar debajo de los de la base que van antes (orden de OverlayState.defaults)
+    // si se cruzan en horizontal; solo mira a los anteriores, así no hay ciclos entre sus posiciones
+    readonly property int order: Object.keys(OverlayState.defaults).indexOf(widgetId)
+    readonly property real stackedY: {
+        let top = parent.height * st.fy - titleBar.height - bodyH / 2;
+        const before = Array.from(parent?.children ?? []).filter(o => o !== root && o.order !== undefined && o.order >= 0
+            && o.order < order && o.visible && o.st.y < 0).sort((a, b) => a.order - b.order);
+        for (const o of before) {
+            const crossX = o.x < x + width && x < o.x + o.width;
+            if (crossX && o.y <= top && o.y + o.height + Theme.s(8) > top) top = o.y + o.height + Theme.s(8);
+        }
+        return top;
+    }
     x: Math.round(Math.max(0, Math.min(parent.width - width, baseX + dx)))
     y: Math.round(Math.max(0, Math.min(parent.height - height, baseY + dy)))
 

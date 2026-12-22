@@ -24,7 +24,9 @@ Singleton {
     function info(id) { return catalog.find(w => w.id === id) ?? { id: id, icon: "widgets", title: id }; }
 
     // Posición de arranque (fracción del monitor) y si deja pasar los clics al quedar fijado
-    // Como los dejó Joe en su PC (2560×1440), en fracciones para que queden igual en otra resolución
+    // Como los dejó Joe en su PC (2560×1440): posición en fracciones y tamaño medido en un monitor de baseHeight de
+    // alto (OverlayWidget lo achica en proporción en monitores más bajos), así queda igual en otra resolución
+    readonly property real baseHeight: 1440
     readonly property var defaults: ({
         crosshair: { fx: 0.5, fy: 0.5, clickthrough: true },
         fpsLimiter: { fx: 0.81, fy: 0.12, width: 348, height: 115 },
@@ -37,8 +39,9 @@ Singleton {
     readonly property var opened: Array.from(store.opened)
     function isOpen(id) { return opened.includes(id); }
     function entry(id) {
+        // baseSize: el tamaño viene de defaults (el usuario no lo cambió en este equipo)
         return Object.assign({ x: -1, y: -1, width: 0, height: 0, pinned: false, clickthrough: false, fx: 0.5, fy: 0.5 },
-            defaults[id], store.widgets[id] ?? {});
+            defaults[id], store.widgets[id] ?? {}, { baseSize: !((store.widgets[id]?.width ?? 0) > 0) });
     }
     // Los cambios se hacen con el overlay abierto: el widget pasa a ser de ese monitor
     function update(id, values) {
