@@ -22,11 +22,23 @@ Page {
     readonly property bool canTest: !!cam && cam.enabled && others.length === 0
     onCanTestChanged: if (!canTest) CameraTest.stop()
     onTestingChanged: if (!testing) realSize = Qt.size(0, 0)
-    function startTest() { if (qtFormat) CameraTest.start(qtDevice.id, qtFormat.resolution.width, qtFormat.resolution.height, qtFormat.pixelFormat === 29); }
+    // Desde el clic hasta el primer cuadro (mockup 21): ruedita y "Cancel"; si no arranca, el motivo en el mismo recuadro
+    readonly property bool starting: testing && (CameraTest.fps === 0 || realSize.width === 0)
+    property string testError: ""
+    function startTest() {
+        testError = "";
+        if (!qtDevice) testError = "Qt Multimedia doesn't list this camera";
+        else if (!qtFormat) testError = `This camera has no ${testHeight}p format`;
+        else CameraTest.start(qtDevice.id, qtFormat.resolution.width, qtFormat.resolution.height, qtFormat.pixelFormat === 29);
+    }
+    Timer {
+        interval: 10000; running: page.starting
+        onTriggered: { CameraTest.stop(); page.testError = "The camera didn't send any image in 10 s"; }
+    }
     function restartTest() { realSize = Qt.size(0, 0); if (qtFormat) CameraTest.restart(qtFormat.resolution.width, qtFormat.resolution.height, qtFormat.pixelFormat === 29); }
     onQtFormatChanged: restartTest()
     Connections { target: page.opts; function onHdrChanged() { page.restartTest(); } }
-    Connections { target: CameraTest; function onFailed(text) { Webcam.error = text; } }
+    Connections { target: CameraTest; function onFailed(text) { page.testError = text; } }
     Component.onDestruction: CameraTest.stop()
     // Tamaño de los cuadros que de verdad llegan
     property size realSize: Qt.size(0, 0)
@@ -34,9 +46,12 @@ Page {
     // Formatos de la cámara (Qt Multimedia solo los lista; su id es el /dev/videoN); MJPG si lo tiene
     MediaDevices { id: devices }
     readonly property var qtDevice: cam ? (Array.from(devices.videoInputs).find(d => cam.nodes.includes(String(d.id))) ?? null) : null
+    // La altura guardada, o si esta cámara no la tiene (p. ej. 1080 en una de 720p), la mayor que no la pase
+    readonly property int testHeight: heights.includes(opts.testHeight) ? opts.testHeight
+        : (heights.filter(h => h <= opts.testHeight).pop() ?? heights[heights.length - 1] ?? opts.testHeight)
     readonly property var qtFormat: {
         if (!qtDevice) return null;
-        const fits = Array.from(qtDevice.videoFormats).filter(f => f.resolution.height === opts.testHeight);
+        const fits = Array.from(qtDevice.videoFormats).filter(f => f.resolution.height === testHeight);
         // 29 = QVideoFrameFormat::Format_Jpeg (el enum no está expuesto en QML)
         return fits.find(f => f.pixelFormat === 29) ?? fits[0] ?? null;
     }
@@ -193,27 +208,52 @@ Page {
                 anchors.centerIn: parent
                 visible: !page.testing
                 spacing: Theme.s(10)
+                readonly property bool failed: page.testError !== "" && page.canTest
                 Icon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: !page.cam?.enabled ? "videocam_off" : page.others.length ? "no_photography" : "videocam"
-                    size: Theme.s(34); color: Theme.outline
+                    text: parent.failed ? "error" : !page.cam?.enabled ? "videocam_off" : page.others.length ? "no_photography" : "videocam"
+                    size: Theme.s(34); color: parent.failed ? Theme.error : Theme.outline
                 }
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: !page.cam?.enabled ? "The camera is off" : page.others.length ? "Another app is using it — close it to test here" : "Not testing"
-                    color: Theme.textDim
+                    text: parent.failed ? "Couldn't start the test" : !page.cam?.enabled ? "The camera is off" : page.others.length ? "Another app is using it — close it to test here" : "Not testing"
+                    color: parent.failed ? Theme.textHi : Theme.textDim; font.weight: parent.failed ? Font.DemiBold : Font.Normal
+                }
+                Label {
+                    visible: parent.failed
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(implicitWidth, Theme.s(420)); horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap; elide: Text.ElideNone
+                    text: page.testError; color: Theme.error; font.family: Theme.fontMono; font.pixelSize: Theme.s(11.5)
                 }
             }
-            LiveBadge { visible: page.testing; x: Theme.s(12); y: Theme.s(12) }
+            // Iniciando: hasta que llega el primer cuadro
             Rectangle {
-                visible: page.testing
+                anchors.fill: parent
+                visible: page.starting
+                color: Theme.layer2
+                Column {
+                    anchors.centerIn: parent
+                    spacing: Theme.s(8)
+                    Spinner { anchors.horizontalCenter: parent.horizontalCenter; size: Theme.s(36); color: Theme.primary }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: "Starting the camera…"; color: Theme.textDim }
+                    Label {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: `${page.cam?.name ?? ""} · ${CameraTest.size.width} × ${CameraTest.size.height} ${CameraTest.mjpeg ? "MJPG" : "YUYV"}`
+                        color: Theme.outline; font.pixelSize: Theme.s(11.5)
+                    }
+                }
+            }
+            LiveBadge { visible: page.testing && !page.starting; x: Theme.s(12); y: Theme.s(12) }
+            Rectangle {
+                visible: page.testing && !page.starting
                 anchors { right: parent.right; top: parent.top; margins: Theme.s(12) }
                 width: info.implicitWidth + Theme.s(16); height: Theme.s(22); radius: height / 2
                 color: Qt.rgba(0, 0, 0, 0.45)
                 Label {
                     id: info
                     anchors.centerIn: parent
-                    text: page.realSize.width > 0 && CameraTest.fps > 0 ? `${page.realSize.width} × ${page.realSize.height} · ${CameraTest.fps} fps` : "Starting…"
+                    text: `${page.realSize.width} × ${page.realSize.height} · ${CameraTest.fps} fps`
                     color: "white"; font.pixelSize: Theme.s(11)
                 }
             }
@@ -222,10 +262,10 @@ Page {
             width: parent.width; height: Theme.s(52)
             ActionButton {
                 anchors.verticalCenter: parent.verticalCenter
-                primary: true
+                primary: !page.starting
                 enabled: page.canTest; opacity: enabled ? 1 : 0.45
-                icon: page.testing ? "stop" : "play_arrow"
-                text: page.testing ? "Stop" : "Start test"
+                icon: page.starting ? "close" : page.testing ? "stop" : page.testError ? "refresh" : "play_arrow"
+                text: page.starting ? "Cancel" : page.testing ? "Stop" : page.testError ? "Try again" : "Start test"
                 onClicked: { Webcam.error = ""; page.testing ? CameraTest.stop() : page.startTest(); }
             }
             Row {
@@ -233,7 +273,7 @@ Page {
                 spacing: Theme.s(8)
                 Segmented {
                     options: page.heights.map(h => ({ value: h, label: h + "p" }))
-                    value: page.opts.testHeight
+                    value: page.testHeight
                     onPicked: v => page.opts.testHeight = v
                 }
                 Segmented {
