@@ -3,11 +3,12 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import Quickshell.Bluetooth
+import Quickshell.Services.UPower
 import qs.common
 import qs.common.widgets
 import qs.services
 
-// Estados: grabación, cámara en uso, mic y audio muteados (solo cuando aplica), red y bluetooth.
+// Estados: grabación, cámara en uso, mic y audio muteados (solo cuando aplica), red, bluetooth y batería.
 BarButton {
     id: root
     active: GlobalState.sidebarOpen
@@ -160,4 +161,41 @@ BarButton {
         Icon { text: root.sinkMuted ? "volume_off" : "volume_up"; color: root.sinkMuted ? Theme.error : Theme.text; size: Theme.s(16); width: Theme.s(22); height: Theme.s(24) } }
     Icon { text: root.netIcon; size: Theme.s(16); width: Theme.s(22); anchors.verticalCenter: parent.verticalCenter }
     Icon { text: root.btIcon; size: Theme.s(16); width: Theme.s(22); anchors.verticalCenter: parent.verticalCenter }
+
+    // Batería (mockup 25): solo en equipos que tienen una; ícono horizontal que se vacía y el porcentaje
+    readonly property var battery: UPower.displayDevice
+    readonly property real batPct: battery?.percentage ?? 0
+    readonly property int batPercent: Math.round(batPct * 100)
+    readonly property int batState: battery?.state ?? UPowerDeviceState.Unknown
+    readonly property bool charging: batState === UPowerDeviceState.Charging
+    readonly property bool batCritical: !charging && batPct <= 0.10
+    readonly property color batTone: charging ? Theme.ok : batCritical ? Theme.error : batPct <= 0.20 ? Theme.warn : Theme.text
+    readonly property string batIcon: charging ? "battery_android_bolt" : batCritical ? "battery_android_alert"
+        : batPct >= 0.95 ? "battery_android_full" : batPct <= 0.20 ? "battery_android_1" : "battery_android_" + Math.min(6, Math.max(2, Math.ceil(batPct * 6)))
+    function duration(sec) { const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min`; }
+    readonly property string batTip: {
+        if (batState === UPowerDeviceState.FullyCharged || (!UPower.onBattery && !charging && batPct >= 0.95)) return "Plugged in · fully charged";
+        if (batState === UPowerDeviceState.PendingCharge || (!UPower.onBattery && !charging)) return `${batPercent}% · plugged in, not charging`;
+        if (charging) return (battery?.timeToFull ?? 0) > 0 ? `Charging · full in ${duration(battery.timeToFull)}` : `Charging · ${batPercent}%`;
+        return `${batPercent}%` + ((battery?.timeToEmpty ?? 0) > 0 ? ` · ${duration(battery.timeToEmpty)} left` : "") + (batCritical ? " · plug in the charger" : "");
+    }
+    Conditional {
+        shown: root.battery?.isLaptopBattery ?? false
+        Row {
+            id: batPill
+            anchors.verticalCenter: parent.verticalCenter
+            leftPadding: Theme.s(2); rightPadding: Theme.s(2)
+            spacing: Theme.s(3)
+            Icon {
+                id: batIconItem
+                text: root.batIcon; fill: true; size: Theme.s(17); color: root.batTone
+                anchors.verticalCenter: parent.verticalCenter
+                SequentialAnimation on opacity { running: root.batCritical; loops: Animation.Infinite
+                    NumberAnimation { to: 0.35; duration: 700 } NumberAnimation { to: 1; duration: 700 }
+                    onStopped: batIconItem.opacity = 1 }
+            }
+            Label { text: `${root.batPercent}%`; color: root.batTone; font.pixelSize: Theme.s(12); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            ToolTipLabel { shown: root.hovering(batPill); text: root.batTip }
+        }
+    }
 }
