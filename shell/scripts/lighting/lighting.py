@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 
@@ -357,16 +358,30 @@ ORGB_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("
 ORGB_KEEP = ("dram", "motherboard", "aura", "mystic light", "rgb fusion", "polychrome")
 
 
+def keep_detector(name):
+    return any(k in name.lower() for k in ORGB_KEEP) and "corsair" not in name.lower()
+
+
 def openrgb_config():
     path = os.path.join(ORGB_DIR, "OpenRGB.json")
     if os.path.exists(path):
+        # OpenRGB agrega encendidos los detectores que no conoce (salían Das Keyboard, Chakram, HYTE…): se apagan
+        try:
+            cfg = json.load(open(path))
+            det = cfg["Detectors"]["detectors"]
+            extra = [n for n, on in det.items() if on and not keep_detector(n)]
+            if extra:
+                det.update({n: False for n in extra})
+                json.dump(cfg, open(path, "w"), indent=4)
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
         return ORGB_DIR
     try:
         names = list(json.load(open(ORGB_USER))["Detectors"]["detectors"])
     except (OSError, ValueError, KeyError):
         names = []
     names = names or ["Corsair iCUE Link System Hub"]
-    detectors = {n: any(k in n.lower() for k in ORGB_KEEP) and "corsair" not in n.lower() for n in names}
+    detectors = {n: keep_detector(n) for n in names}
     os.makedirs(ORGB_DIR, exist_ok=True)
     json.dump({"Detectors": {"detectors": detectors}}, open(path, "w"), indent=4)
     if os.path.exists(CACHE):
@@ -415,8 +430,10 @@ def pick_mode(dev, wanted):
     return next((names[w] for w in wanted if w in names), None)
 
 
-def openrgb_apply(looks, brightness, speed):
-    """looks: {"board": {fx, color}, "ram": {...}}. Una sola llamada para todos (detectar tarda)."""
+def openrgb_apply(looks, brightness, speed, tries=1):
+    """looks: {"board": {fx, color}, "ram": {...}}. Una sola llamada para todos (detectar tarda).
+    tries > 1 (al encender): si un USB trabado cuelga la detección (el Bluetooth MediaTek al venir de Windows
+    se reinicia más de un minuto), se corta a los 25 s y se reintenta."""
     args = []
     for dev in openrgb_devices():
         look = looks.get(dev["kind"])
@@ -428,8 +445,12 @@ def openrgb_apply(looks, brightness, speed):
         args += ["-d", str(dev["index"]), "-m", mode]
         if look["fx"] != "off":
             args += ["-c", led(look["color"]), "-b", str(int(brightness)), "-s", str(int(speed))]
-    if args:
-        openrgb(*args)
+    if not args:
+        return
+    for i in range(tries):
+        if openrgb(*args, timeout=25 if tries > 1 else 60) is not None:
+            return
+        time.sleep(5)
 
 
 # ---------------------------------------------------------------- comandos
@@ -451,14 +472,16 @@ def looks_from(cfg):
     return out
 
 
-def cmd_apply(cfg):
+def cmd_apply(cfg, rgb_tries=1):
+    """rgb_tries = 0: sin la placa ni la RAM (al encender van aparte, a la vez que arranca OpenLinkHub)."""
     set_custom(cfg.get("customCurve"))
     looks = looks_from(cfg)
     bri, spd = cfg.get("scene", {}).get("brightness", 80), cfg.get("scene", {}).get("speed", 45)
     if service_state()["active"]:
         olh_heal_speed(cfg.get("fans", "Balanced"))
         olh_apply(looks["link"], bri, spd, cfg.get("lcd") if cfg.get("enabled", True) else {"mode": "off"}, cfg.get("layout"))
-    openrgb_apply({"board": looks["board"], "ram": looks["ram"]}, bri, spd)
+    if rgb_tries:
+        openrgb_apply({"board": looks["board"], "ram": looks["ram"]}, bri, spd, rgb_tries)
 
 
 POLKIT_STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "shell", "lighting-polkit")
@@ -488,6 +511,11 @@ def cmd_fans(name, curve=None):
 def cmd_power(on, cfg):
     set_custom(cfg.get("customCurve"))
     if on:
+        # Placa y RAM primero y en paralelo: no esperan a que OpenLinkHub arranque (antes quedaban para el final)
+        looks, scene = looks_from(cfg), cfg.get("scene", {})
+        board = threading.Thread(target=openrgb_apply, args=({"board": looks["board"], "ram": looks["ram"]},
+                                                             scene.get("brightness", 80), scene.get("speed", 45), 6))
+        board.start()
         if service_state()["installed"]:
             systemctl("start")
             # Espera a que la API conteste (1–25 s según las imágenes del LCD) y, después, al hub: la API responde
@@ -501,7 +529,8 @@ def cmd_power(on, cfg):
                     break
                 time.sleep(0.5)
             olh_set_fans(cfg.get("fans", "Balanced"))
-        cmd_apply(cfg)
+        cmd_apply(cfg, rgb_tries=0)
+        board.join()
     else:
         if service_state()["active"]:
             olh_apply({"fx": "off", "color": "#000000"}, 0, 50, {"mode": "off"})
