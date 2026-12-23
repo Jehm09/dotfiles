@@ -59,6 +59,21 @@ Singleton {
     property var seenSinkIds: ({})
     property bool startupSettle: true
 
+    // Audífonos Bluetooth: al conectarse pasan a ser la salida. WirePlumber vuelve siempre a la última elegida
+    // (el AUX), así que sin esto seguían sonando por ahí; al desconectarlos regresa sola a la anterior
+    readonly property var bluetoothSinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && (n.name ?? "").startsWith("bluez_output."))
+    property var bluetoothSeen: ({})
+    property bool bluetoothReady: false
+    onBluetoothSinksChanged: {
+        const now = {};
+        bluetoothSinks.forEach(n => now[n.id] = true);
+        const fresh = bluetoothSinks.filter(n => !bluetoothSeen[n.id]);
+        bluetoothSeen = now;
+        if (bluetoothReady && fresh.length) Pipewire.preferredDefaultAudioSink = fresh[fresh.length - 1];
+    }
+    // Los que ya estaban conectados al arrancar el shell no cambian la salida
+    Timer { running: true; interval: 3000; onTriggered: root.bluetoothReady = true }
+
     Timer {
         id: restoreLater
         interval: 300

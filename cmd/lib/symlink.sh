@@ -7,7 +7,7 @@
 # re-running this script.
 #
 # dots/common/ holds what is not tied to the compositor: kitty, fish, yazi, mpv,
-# fastfetch, starship, fontconfig, MangoHud and the browser/editor flag files.
+# fastfetch, starship, fontconfig, MangoHud, wireplumber and the browser/editor flag files.
 #
 # Usage:
 #   ./cmd/lib/symlink.sh              Link common + hyprland
@@ -29,7 +29,7 @@ _usage() {
 Usage: setup dotfiles [--dry-run] [--unlink]
 
 Links dots/common (kitty, fish, fastfetch, yazi, mpv, starship, fontconfig, atuin,
-MangoHud, browser/editor flags), dots/hyprland, and the shell: ~/.config/hypr
+MangoHud, wireplumber, browser/editor flags), dots/hyprland, and the shell: ~/.config/hypr
 (from shell/hypr) and ~/.config/quickshell/shell; then builds shellctl.
 
 EOF
