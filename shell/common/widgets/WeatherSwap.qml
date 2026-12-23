@@ -3,7 +3,7 @@ import QtQuick.Effects
 import qs.common
 import qs.common.widgets
 
-// Ícono del clima de los relojes: al cambiar, el viejo se desenfoca y el nuevo aparece enfocándose (como SwapText).
+// Ícono del clima (relojes y barra): al cambiar, el viejo se desenfoca y el nuevo aparece enfocándose (como SwapText).
 Item {
     id: root
     property string name: "cloud"

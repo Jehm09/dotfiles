@@ -20,5 +20,6 @@ BarButton {
         color: Updates.news.length > 0 ? Theme.error : Theme.tertiary
     }
     Spinner { visible: Updates.busy; anchors.verticalCenter: parent.verticalCenter; color: Theme.tertiary }
-    Label { visible: Updates.count > 0 && !Updates.busy; text: Updates.count; color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
+    // Cuenta del número viejo al nuevo (al buscar actualizaciones o al instalar)
+    CountText { visible: Updates.count > 0 && !Updates.busy; value: Updates.count; color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
 }

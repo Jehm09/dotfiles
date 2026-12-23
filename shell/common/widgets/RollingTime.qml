@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// Hora de los relojes con dígitos que ruedan (mockup 36): solo rueda el que cambia y, si cambian varios, el de la
+// Hora (relojes y barra) con dígitos que ruedan (mockup 36): solo rueda el que cambia y, si cambian varios, el de la
 // derecha va primero. Los dígitos son tabulares, así la hora no baila de ancho.
 Row {
     id: root
@@ -10,6 +10,7 @@ Row {
     property real pixelSize: Theme.textSize
     property int weight: Font.Normal
     property real letterSpacing: 0
+    property int renderType: Text.QtRendering
     spacing: letterSpacing
 
     Repeater {
@@ -22,6 +23,7 @@ Row {
             color: root.color
             pixelSize: root.pixelSize
             weight: root.weight
+            renderType: root.renderType
         }
     }
 }

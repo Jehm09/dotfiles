@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import qs.common
 
-// Texto de los relojes que se anima al cambiar (mockup 36, "Mixed"): "roll" sube el viejo y trae el nuevo desde
+// Texto que se anima al cambiar (relojes y barra; mockup 36, "Mixed"): "roll" sube el viejo y trae el nuevo desde
 // abajo (números); "blur" desenfoca el viejo y enfoca el nuevo (palabras). El ancho también se anima, así lo que
 // está al lado se acomoda suave. Con Reduce motion solo se funde.
 Item {
@@ -14,6 +14,8 @@ Item {
     property int weight: Font.Normal
     property real letterSpacing: 0
     property int delay: 0                // para escalonar dígitos
+    // La barra usa NativeRendering (como el resto de su texto); los relojes, QtRendering
+    property int renderType: Text.QtRendering
     readonly property bool running: anim.running
 
     property string previous: ""
@@ -60,7 +62,7 @@ Item {
         font.weight: root.weight
         font.letterSpacing: root.letterSpacing
         font.features: ({ "tnum": 1 })
-        renderType: Text.QtRendering
+        renderType: root.renderType
         layer.enabled: root.running && root.mode === "blur" && !root.still
         layer.effect: MultiEffect { blurEnabled: true; blurMax: 16; blur: root.p }
     }
@@ -73,7 +75,7 @@ Item {
         transformOrigin: Item.Left
         color: root.color
         font: outText.font
-        renderType: Text.QtRendering
+        renderType: root.renderType
         layer.enabled: root.running && root.mode === "blur" && !root.still
         layer.effect: MultiEffect { blurEnabled: true; blurMax: 16; blur: 1 - root.p }
     }
