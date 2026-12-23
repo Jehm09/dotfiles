@@ -2,8 +2,10 @@
 """Tiempo de arranque para Settings → Performance → Startup.
 
   info                    (usuario) JSON: tramos del último arranque, servicios más lentos, últimos arranques,
-                          espera de GRUB, Docker al arrancar y la espera del swap (y si la causa es un audio USB lento)
-  grub-timeout N          (root) GRUB_TIMEOUT=N en /etc/default/grub y regenera /boot/grub/grub.cfg
+                          espera del menú de arranque (Limine o GRUB), Docker al arrancar y la espera del swap (y si
+                          la causa es un audio USB lento)
+  boot-timeout N          (root) espera del menú: Limine (timeout: en limine.conf, registrado y firmado de nuevo con
+                          limine-refresh) o GRUB (GRUB_TIMEOUT en /etc/default/grub y regenera grub.cfg)
   docker on-demand|boot   (root) Docker al primer uso (docker.socket) o al arrancar
   audio-fix on|off        (root) el audio USB de la placa se salta la prueba de formatos al conectarse (tardaba ~5.4 s y
                           con él la detección de discos, incluido el swap)
@@ -11,6 +13,9 @@
 import glob, json, os, re, subprocess, sys
 
 GRUB = "/etc/default/grub"
+# limine.conf del gestor y de la copia de respaldo (EFI/BOOT); limine-refresh registra su hash y firma (Secure Boot)
+LIMINE_CONFS = ("/boot/EFI/limine/limine.conf", "/boot/EFI/BOOT/limine.conf")
+LIMINE_REFRESH = "/usr/local/sbin/limine-refresh"
 # Audio USB que frena el arranque: al conectarse, snd-usb-audio fija la frecuencia de cada formato (~80 ms cada uno) y
 # hasta que termina no sigue la detección de discos. El ALC4080 de la placa ASUS tiene ~60: 5.4 s → 1.0 s con
 # QUIRK_FLAG_SKIP_IFACE_SETUP (0x4000000), que deja esa prueba para cuando se empieza a reproducir.
@@ -111,17 +116,31 @@ def history(total):
     return [d["total"] for d in data]
 
 
+def limine_confs():
+    return [c for c in LIMINE_CONFS if os.path.exists(c)]
+
+
+def boot_menu():
+    """(nombre del gestor, segundos de espera) o (None, None) si no hay uno que sepamos cambiar"""
+    for name, files, pattern in (("Limine", limine_confs(), r"^timeout:\s*(\d+)\s*$"),
+                                 ("GRUB", [GRUB] if os.path.exists(GRUB) else [], r"^GRUB_TIMEOUT=['\"]?(\d+)")):
+        if files:
+            m = re.search(pattern, open(files[0]).read(), re.M)
+            return name, int(m.group(1)) if m else None
+    return None, None
+
+
 def cmd_info():
     ph = phases()
     total = round(sum(ph.values()), 1)
     items, later = slowest()
-    grub = re.search(r"^GRUB_TIMEOUT=['\"]?(\d+)", open(GRUB).read(), re.M) if os.path.exists(GRUB) else None
+    loader, timeout = boot_menu()
     with open("/proc/stat") as f:
         btime = next(int(l.split()[1]) for l in f if l.startswith("btime"))
     print(json.dumps({
         "phases": ph, "total": total, "bootedAt": btime * 1000, "history": history(total),
         "slowest": items, "later": later,
-        "grubTimeout": int(grub.group(1)) if grub else None,
+        "bootLoader": loader, "bootTimeout": timeout,
         "dockerAtBoot": out(["systemctl", "is-enabled", "docker.service"]).strip() == "enabled",
         "dockerMs": next((i["ms"] for i in items if i["unit"] == "docker"), 0),
         "swap": swap_wait(),
@@ -133,9 +152,19 @@ def root():
         sys.exit("root only")
 
 
-def cmd_grub(n):
+def cmd_boot_timeout(n):
     root()
-    n = max(0, min(30, int(n)))
+    n = max(1, min(30, int(n)))
+    if limine_confs():
+        for conf in limine_confs():
+            text = open(conf).read()
+            text = re.sub(r"^timeout:.*$", f"timeout: {n}", text, flags=re.M) if re.search(r"^timeout:", text, re.M) \
+                else f"timeout: {n}\n" + text
+            with open(conf, "w") as f:
+                f.write(text)
+        # Sin esto Limine (con Secure Boot) rechaza el config cambiado y no arranca
+        subprocess.run([LIMINE_REFRESH], check=True)
+        return
     text = open(GRUB).read()
     text = re.sub(r"^GRUB_TIMEOUT=.*$", f"GRUB_TIMEOUT={n}", text, flags=re.M) if re.search(r"^GRUB_TIMEOUT=", text, re.M) \
         else text + f"\nGRUB_TIMEOUT={n}\n"
@@ -169,8 +198,8 @@ def main(argv):
     cmd = argv[1] if len(argv) > 1 else "info"
     if cmd == "info":
         cmd_info()
-    elif cmd == "grub-timeout" and len(argv) > 2:
-        cmd_grub(argv[2])
+    elif cmd == "boot-timeout" and len(argv) > 2:
+        cmd_boot_timeout(argv[2])
     elif cmd == "docker" and len(argv) > 2 and argv[2] in ("on-demand", "boot"):
         cmd_docker(argv[2])
     elif cmd == "audio-fix" and len(argv) > 2 and argv[2] in ("on", "off"):

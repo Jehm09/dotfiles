@@ -44,7 +44,9 @@ NVRAM_LABEL="Limine"
 LOADER='\EFI\limine\BOOTX64.EFI'
 # Fondo del primer tema (ya no se usa): se borra del ESP al reescribir el config
 OLD_WALLPAPER="$LIMINE_DIR/wallpaper.jpg"
-TIMEOUT=5
+# Espera del menú: la que ya tenga el config (Settings → Startup la cambia), 5 s la primera vez
+TIMEOUT="$(sed -n 's/^timeout: *\([0-9]\+\)$/\1/p' "$LIMINE_CONF" 2>/dev/null | head -1)"
+TIMEOUT="${TIMEOUT:-5}"
 
 # ------------------------------------------------------------------
 # What goes in limine.conf

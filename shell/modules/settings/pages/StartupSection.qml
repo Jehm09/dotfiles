@@ -17,15 +17,16 @@ Column {
     property var info: null
     readonly property var phases: info?.phases ?? {}
     readonly property var segments: [
-        { key: "firmware", label: "Firmware (BIOS)", tone: "#e0af68" }, { key: "loader", label: "GRUB", tone: "#bb9af7" },
+        { key: "firmware", label: "Firmware (BIOS)", tone: "#e0af68" }, { key: "loader", label: root.loader, tone: "#bb9af7" },
         { key: "kernel", label: "Kernel", tone: "#7dcfff" }, { key: "initrd", label: "Initrd", tone: "#7aa2f7" },
         { key: "userspace", label: "System", tone: "#9ece6a" }]
     // Qué consejos aplican (no se mira `visible` de las filas: dentro de una sección oculta siempre da false)
     readonly property bool showBios: (phases.firmware ?? 0) > 8
-    readonly property bool showGrub: info?.grubTimeout !== null && info?.grubTimeout !== undefined
+    readonly property string loader: info?.bootLoader ?? "Boot menu"
+    readonly property bool showLoader: info?.bootTimeout !== null && info?.bootTimeout !== undefined
     readonly property bool showSwap: !!info?.swap && info.swap.wait >= 2
     readonly property bool showDocker: !!info?.dockerAtBoot
-    readonly property bool anyTip: showBios || showGrub || showSwap || showDocker
+    readonly property bool anyTip: showBios || showLoader || showSwap || showDocker
     function s(n) { return n >= 60 ? `${Math.floor(n / 60)} min ${Math.round(n % 60)} s` : `${Number(n).toFixed(1)} s`; }
     function ms(n) { return n >= 1000 ? s(n / 1000) : `${n} ms`; }
 
@@ -148,15 +149,15 @@ Column {
             ActionButton { icon: biosTip.open ? "expand_less" : "help"; text: biosTip.open ? "Less" : "How"; onClicked: biosTip.open = !biosTip.open }
         }
         SettingRow {
-            id: grubTip
-            visible: root.showGrub
+            id: loaderTip
+            visible: root.showLoader
             icon: "timer"
-            label: `GRUB menu waits ${root.info?.grubTimeout ?? 0} s`
+            label: `${root.loader} menu waits ${root.info?.bootTimeout ?? 0} s`
             description: "For choosing Windows. 2 s is usually enough; you can still press a key to stop it. Changing it asks for your password"
             Segmented {
                 options: [{ value: 1, label: "1 s" }, { value: 2, label: "2 s" }, { value: 5, label: "5 s" }]
-                value: root.pending?.args[0] === "grub-timeout" ? Number(root.pending.args[1]) : root.info?.grubTimeout
-                onPicked: v => { if (v !== root.info?.grubTimeout) root.ask(["grub-timeout", String(v)], `GRUB waits ${v} s`); else root.pending = null; }
+                value: root.pending?.args[0] === "boot-timeout" ? Number(root.pending.args[1]) : root.info?.bootTimeout
+                onPicked: v => { if (v !== root.info?.bootTimeout) root.ask(["boot-timeout", String(v)], `${root.loader} waits ${v} s`); else root.pending = null; }
             }
         }
         SettingRow {
