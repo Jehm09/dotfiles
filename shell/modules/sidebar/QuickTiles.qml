@@ -22,15 +22,26 @@ GridLayout {
     readonly property var wifiNet: wifiDev ? (wifiDev.networks.values.find(n => n.connected) ?? null) : null
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var btDevice: Bluetooth.devices.values.find(d => d.connected) ?? null
+    // Conectando/desconectando ahora mismo: el tile cambia el ícono por la rueda
+    readonly property int wifiChange: root.wired || !Networking.wifiEnabled || !root.wifiDev ? ConnectionState.Unknown
+        : [ConnectionState.Connecting, ConnectionState.Disconnecting].includes(root.wifiDev.state) ? root.wifiDev.state : ConnectionState.Unknown
+    readonly property var btBusy: Bluetooth.devices.values.find(d => d.pairing || d.state === BluetoothDeviceState.Connecting
+        || d.state === BluetoothDeviceState.Disconnecting) ?? null
     readonly property int profile: PowerProfiles.profile
     function onOff(on) { return on ? "On" : "Off"; }
 
     readonly property var catalog: ({
         wifi: { icon: root.wired ? "lan" : Networking.wifiEnabled ? "wifi" : "wifi_off", label: root.wired ? "Ethernet" : "Wi-Fi",
-            status: root.wired ? "Connected" : !Networking.wifiEnabled ? "Off" : root.wifiNet?.name ?? "Not connected",
+            status: root.wired ? "Connected" : !Networking.wifiEnabled ? "Off"
+                : root.wifiChange === ConnectionState.Connecting ? "Connecting…" : root.wifiChange === ConnectionState.Disconnecting ? "Disconnecting…"
+                : root.wifiNet?.name ?? "Not connected",
+            busy: root.wifiChange !== ConnectionState.Unknown,
             on: !!root.wired || (Networking.wifiEnabled && !!root.wifiNet), toggle: () => Networking.wifiEnabled = !Networking.wifiEnabled, page: "wifi" },
         bluetooth: { icon: !root.adapter?.enabled ? "bluetooth_disabled" : root.btDevice ? "bluetooth_connected" : "bluetooth",
-            status: !root.adapter ? "Unavailable" : !root.adapter.enabled ? "Off" : root.btDevice?.name ?? "On",
+            status: !root.adapter ? "Unavailable" : !root.adapter.enabled ? "Off"
+                : root.btBusy?.pairing ? "Pairing…" : root.btBusy?.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
+                : root.btBusy ? "Connecting…" : root.btDevice?.name ?? "On",
+            busy: !!root.adapter?.enabled && !!root.btBusy,
             on: root.adapter?.enabled ?? false, toggle: () => { if (root.adapter) root.adapter.enabled = !root.adapter.enabled; }, page: "bluetooth" },
         power: { icon: root.profile === PowerProfile.Performance ? "bolt" : root.profile === PowerProfile.PowerSaver ? "energy_savings_leaf" : "balance",
             status: root.profile === PowerProfile.Performance ? "Performance" : root.profile === PowerProfile.PowerSaver ? "Power saver" : "Balanced",
@@ -97,7 +108,7 @@ GridLayout {
             Tile {
                 id: tile
                 width: cell.width; height: cell.height
-                icon: cell.t.icon; on: cell.t.on
+                icon: cell.t.icon; on: cell.t.on; busy: cell.t.busy ?? false
                 label: cell.wide ? (cell.t.label ?? Toggles.nameOf(cell.modelData)) : ""
                 status: cell.wide ? cell.t.status : ""
                 hasMenu: cell.wide && !!cell.t.page

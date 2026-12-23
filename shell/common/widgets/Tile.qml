@@ -47,10 +47,16 @@ Item {
             x: root.label ? Theme.s(11) : (parent.width - width) / 2
             spacing: Theme.s(9)
             Icon {
+                visible: !root.busy
                 text: root.icon; size: Theme.s(19); fill: root.on
                 color: root.on ? Theme.textOnPrimary : Theme.text
                 anchors.verticalCenter: parent.verticalCenter
-                RotationAnimation on rotation { running: root.busy; loops: Animation.Infinite; from: 0; to: 360; duration: 1600 }
+            }
+            Spinner {
+                visible: root.busy
+                size: Theme.s(19)
+                color: root.on ? Theme.textOnPrimary : Theme.text
+                anchors.verticalCenter: parent.verticalCenter
             }
             Column {
                 visible: root.label !== ""

@@ -108,8 +108,8 @@ Scope {
                         visible: CalendarEvents.accounts.length > 0
                         enabled: !CalendarEvents.syncing
                         anchors.verticalCenter: parent.verticalCenter; implicitWidth: Theme.s(34); implicitHeight: Theme.s(30); tooltip: "Sync now"
-                        Icon { text: "sync"; size: Theme.s(18); color: Theme.textDim
-                            RotationAnimation on rotation { running: CalendarEvents.syncing; from: 0; to: -360; duration: 1000; loops: Animation.Infinite } }
+                        Icon { visible: !CalendarEvents.syncing; text: "sync"; size: Theme.s(18); color: Theme.textDim }
+                        Spinner { visible: CalendarEvents.syncing; size: Theme.s(18); color: Theme.textDim }
                         onClicked: CalendarEvents.sync(true)
                     }
                     BarButton { anchors.verticalCenter: parent.verticalCenter; implicitWidth: Theme.s(34); implicitHeight: Theme.s(30); tooltip: "Accounts and colors"

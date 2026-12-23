@@ -66,8 +66,8 @@ Page {
                 implicitHeight: Theme.s(32); padding: Theme.s(12); baseColor: Theme.layer2
                 enabled: Updates.setupPath !== "" && !Updates.checking
                 onClicked: Updates.refresh()
-                Icon { text: "refresh"; size: Theme.s(17); anchors.verticalCenter: parent.verticalCenter
-                    RotationAnimation on rotation { running: Updates.checking; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
+                Icon { visible: !Updates.checking; text: "refresh"; size: Theme.s(17); anchors.verticalCenter: parent.verticalCenter }
+                Spinner { visible: Updates.checking; size: Theme.s(17); anchors.verticalCenter: parent.verticalCenter }
                 Label { text: Updates.checking ? "Checking…" : "Check"; anchors.verticalCenter: parent.verticalCenter }
             }
             BarButton {

@@ -62,8 +62,8 @@ Page {
         icon: "account_circle"; title: "Accounts"
         actions: [
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
-                Icon { text: "sync"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter
-                    RotationAnimation on rotation { running: CalendarEvents.syncing; loops: Animation.Infinite; from: 0; to: 360; duration: 1000 } }
+                Icon { visible: !CalendarEvents.syncing; text: "sync"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
+                Spinner { visible: CalendarEvents.syncing; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
                 Label { text: CalendarEvents.syncing ? "Syncing…" : "Sync now"; anchors.verticalCenter: parent.verticalCenter }
                 onClicked: CalendarEvents.sync(true) },
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
