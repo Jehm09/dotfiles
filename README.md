@@ -191,7 +191,25 @@ is missing.
 | `/etc/greetd/hyprland-greeter-config.lua` | the greeter's Hyprland config (`shell/scripts/greeter/`) |
 | `/etc/greetd/greeter-output` | the monitors it prefers |
 
-## Boot menu rescue entry
+## Boot menu: Limine
+
+```bash
+setup limine install    # set it up (GRUB stays as a backup); shows everything and asks
+setup limine status     # which loader booted, enrolled hash, UKIs, signatures
+setup limine apply      # regenerate limine.conf after editing /etc/kernel/cmdline
+setup limine console    # boot text at the main monitor's resolution (as 'setup grub console')
+setup limine finalize   # once Limine has booted fine: remove GRUB
+```
+
+A plain menu, like systemd-boot: grey on black, no title, with **Arch Linux**,
+**Arch Linux (console / TTY)** and **Windows** (chainloaded from its own ESP
+on another disk). `S` opens the firmware setup (not shown on screen). Each kernel boots as a UKI with the Arch logo as splash, like
+the laptop. Under Secure Boot limine.conf is checked against a hash enrolled in
+Limine itself, so never edit it by hand — see `docs/secure-boot.md`.
+archinstall installs Limine from the start (`user_configuration.json`), and
+`setup post` (step `boot`) adds these entries.
+
+## Boot menu rescue entry (GRUB)
 
 ```bash
 setup grub rescue    # add it
@@ -203,6 +221,18 @@ Adds **Arch Linux (console / TTY)** to the GRUB menu — the same entry as the
 normal one plus `systemd.unit=multi-user.target`, and without `quiet` and
 `loglevel=3` so failures are visible. It boots the full system minus the
 graphical session, which is the way back in when a greeter or compositor breaks.
+
+```bash
+setup grub console   # boot/shutdown text at the main monitor's resolution
+```
+
+The boot console is one framebuffer cloned to every output, as big as the
+biggest one: with a 4K TV plugged in, 1440p monitors show only its top-left
+corner. This adds `video=<output>:<main resolution>@60` for each bigger output
+(the main monitor is the first one in `/etc/greetd/greeter-output`). Only the
+console changes; Hyprland still sets its own modes. It also drops `quiet`, so
+boot and shutdown list systemd's `[ OK ]` steps instead of a black screen
+(`loglevel=3` stays). `setup greeter apply` runs it too.
 
 It is written to `/boot/grub/custom.cfg`, not `/etc/grub.d/40_custom`, because
 Arch's `41_custom` already makes `grub.cfg` source that file at boot. So the entry
@@ -280,6 +310,9 @@ developer credentials are needed. Details in [docs/calendar.md](docs/calendar.md
 ./setup greeter apply    Re-apply its config
 ./setup grub rescue      Add the console entry to the boot menu
 ./setup grub reinstall   grub-install with the Secure Boot flags, signed and verified
+./setup grub console     Boot text at the main monitor's resolution
+./setup limine install   Limine boot menu: Arch, console, Windows, Secure Boot; GRUB as backup
+./setup limine finalize  Remove GRUB once Limine boots fine
 ./setup update check     What is stale, changes nothing
 ./setup update all       System, packages and links, in order
 ./setup --help           Show help

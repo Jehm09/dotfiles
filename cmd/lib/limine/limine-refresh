@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Puts the current Limine on the ESP: a fresh copy of the package's BOOTX64.EFI
+# next to every limine.conf, with that config's BLAKE2B enrolled in it, then
+# signed with the sbctl keys. Installed to /usr/local/sbin by 'setup limine';
+# runs as root from the limine pacman hook and after every limine.conf change.
+#
+# The enrolled hash is what makes Limine refuse a tampered limine.conf under
+# Secure Boot, so after ANY edit to limine.conf this must run again: a config
+# that does not match its enrolled hash stops the boot.
+set -euo pipefail
+
+ESP="${ESP:-/boot}"
+SRC=/usr/share/limine/BOOTX64.EFI
+[[ -f "$SRC" ]] || { echo "limine-refresh: $SRC not found — is limine installed?" >&2; exit 1; }
+
+sign=false
+if command -v sbctl >/dev/null && [[ "$(sbctl status --json 2>/dev/null)" =~ \"installed\":\ *true ]]; then
+    sign=true
+fi
+
+for dir in "$ESP/EFI/limine" "$ESP/EFI/BOOT"; do
+    # EFI/BOOT sin limine.conf es otro gestor (GRUB de respaldo): no se toca
+    [[ -f "$dir/limine.conf" ]] || continue
+    install -m0755 "$SRC" "$dir/BOOTX64.EFI"
+    limine enroll-config --quiet "$dir/BOOTX64.EFI" "$(b2sum "$dir/limine.conf" | cut -d' ' -f1)"
+    if $sign; then
+        sbctl sign -s "$dir/BOOTX64.EFI" >/dev/null
+    fi
+    echo "limine-refresh: $dir/BOOTX64.EFI updated, config enrolled$($sign && echo ', signed')"
+done

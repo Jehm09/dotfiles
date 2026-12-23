@@ -10,7 +10,7 @@
     "archinstall-language": "English",
     "auth_config": {},
     "bootloader_config": {
-        "bootloader": "Grub",
+        "bootloader": "Limine",
         "removable": true,
         "uki": true
     },

@@ -32,6 +32,8 @@
 #   setup grub remove      Delete the entry
 #   setup grub reinstall   grub-install with the Secure Boot flags, refresh the
 #                          fallback copy, grub-mkconfig, sign and verify
+#   setup grub console     Boot console at the main monitor's resolution on the
+#                          bigger outputs (a 4K TV made it look zoomed/cropped)
 
 set -Eeuo pipefail
 
@@ -39,14 +41,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$DOTFILES_DIR/cmd/lib/utils.sh"
 source "$DOTFILES_DIR/cmd/lib/secureboot.sh"
+source "$DOTFILES_DIR/cmd/lib/bootloader.sh"
 
-GRUB_CFG="/boot/grub/grub.cfg"
-CUSTOM_CFG="/boot/grub/custom.cfg"
-ENTRY_TITLE="Arch Linux (console / TTY)"
-
-# The unit to boot into. multi-user.target is the full system minus the
-# graphical session: networking, sshd and all the TTYs, no display manager.
-RESCUE_UNIT="multi-user.target"
+GRUB_CFG="$GRUB_DIR/grub.cfg"
+CUSTOM_CFG="$GRUB_DIR/custom.cfg"
+ENTRY_TITLE="$RESCUE_TITLE"
 
 # The --modules/--disable-shim-lock pair is what lets GRUB boot under Secure Boot
 # with sbctl keys and no shim; never drop them.
@@ -198,6 +197,50 @@ cmd_remove() {
     fi
 }
 
+# ------------------------------------------------------------------
+# Boot console resolution (helpers in bootloader.sh)
+# ------------------------------------------------------------------
+GRUB_DEFAULT_FILE=/etc/default/grub
+
+cmd_console() {
+    prevent_root
+    local yes=false dry=false a
+    for a in "$@"; do
+        case "$a" in
+            --yes) yes=true ;;
+            --dry-run) dry=true ;;
+            *) error "Unknown option: $a"; exit 1 ;;
+        esac
+    done
+    if [[ ! -f "$GRUB_DEFAULT_FILE" || ! -f "$GRUB_CFG" ]]; then
+        info "No GRUB here — boot console resolution not managed."
+        return 0
+    fi
+    local cur new
+    cur="$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"$/\1/p' "$GRUB_DEFAULT_FILE" | head -1)"
+    new="$(boot_console_cmdline "$cur")"
+
+    if [[ "$new" == "$cur" ]]; then
+        success "Boot console already matches the main monitor and shows the boot steps"
+        return 0
+    fi
+    info "Kernel parameters (GRUB_CMDLINE_LINUX_DEFAULT):"
+    echo "      before: $cur"
+    echo "      after:  $new"
+    $dry && { info "[dry-run] Nothing changed."; return 0; }
+    if ! $yes; then
+        local answer=""
+        read -r -p "Apply it and regenerate grub.cfg? [y/N] " answer
+        [[ "$answer" =~ ^[yY]$ ]] || { info "Cancelled — nothing changed."; return 0; }
+    fi
+    sudo cp "$GRUB_DEFAULT_FILE" "$GRUB_DEFAULT_FILE.bak"
+    sudo sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"$new\"|" "$GRUB_DEFAULT_FILE"
+    sudo grub-mkconfig -o "$GRUB_CFG"
+    # La entrada de consola (custom.cfg) es una copia de la normal: se rehace con los parámetros nuevos
+    [[ -f "$CUSTOM_CFG" ]] && cmd_rescue >/dev/null
+    success "Boot console set (backup: $GRUB_DEFAULT_FILE.bak) — takes effect on the next boot"
+}
+
 _usage() {
     cat <<EOF
 
@@ -211,6 +254,10 @@ Usage: setup grub <subcommand>
                --disable-shim-lock), copy it to the fallback $FALLBACK_EFI,
                grub-mkconfig, then sign and verify with sbctl. Use it instead
                of a bare grub-install, even when the Arch news shows one.
+    console    Boot/shutdown text at the main monitor's resolution on bigger
+               outputs (e.g. a 4K TV made it look zoomed and cut on 1440p
+               monitors), and without 'quiet' so the [ OK ] steps show instead
+               of a black screen. Shows the change and asks. --dry-run, --yes
 
 The entry exists so a broken greeter or compositor cannot lock you out: pick it
 at the GRUB menu, log in on a TTY, fix whatever is wrong.
@@ -223,6 +270,7 @@ case "${1:-}" in
     status) shift; cmd_status "$@" ;;
     remove) shift; cmd_remove "$@" ;;
     reinstall) shift; cmd_reinstall "$@" ;;
+    console) shift; cmd_console "$@" ;;
     -h|--help|help|"") _usage ;;
     *) error "Unknown subcommand: $1"; _usage; exit 1 ;;
 esac

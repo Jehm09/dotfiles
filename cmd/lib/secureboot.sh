@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
 # secureboot.sh — library: are the files the firmware boots signed by sbctl?
-# Sourced by grub.sh, update.sh and system-update.sh. Needs no root: it reads
+# Sourced by grub.sh, limine.sh, update.sh and system-update.sh. Needs no root: it reads
 # the Authenticode signature straight from each PE file instead of asking
 # `sbctl verify`, which opens the private key. See docs/secure-boot.md.
 
 ESP_DIR="/boot"
-# What the firmware loads: GRUB, its fallback copy (what the BIOS boots when it
-# loses the GRUB entry: BIOS update, CMOS reset) and the kernels GRUB hands over to.
-SECUREBOOT_EFI_FILES=("$ESP_DIR/EFI/GRUB/grubx64.efi" "$ESP_DIR/EFI/BOOT/BOOTX64.EFI")
+# What the firmware loads: the boot manager (Limine and/or GRUB), the fallback
+# copy (what the BIOS boots when it loses its entries: BIOS update, CMOS reset)
+# and the kernels: the UKIs Limine chainloads, the vmlinuz GRUB hands over to.
+SECUREBOOT_EFI_FILES=("$ESP_DIR/EFI/limine/BOOTX64.EFI" "$ESP_DIR/EFI/GRUB/grubx64.efi" "$ESP_DIR/EFI/BOOT/BOOTX64.EFI")
 # Common Name of the certificate `sbctl create-keys` signs with.
 SECUREBOOT_CERT_CN="Database Key"
 
@@ -20,7 +21,7 @@ secureboot_enabled() {
 
 secureboot_files() {
     local f
-    for f in "${SECUREBOOT_EFI_FILES[@]}" "$ESP_DIR"/vmlinuz-*; do
+    for f in "${SECUREBOOT_EFI_FILES[@]}" "$ESP_DIR"/EFI/Linux/*.efi "$ESP_DIR"/vmlinuz-*; do
         [[ -f "$f" ]] && echo "$f"
     done
     return 0
@@ -49,14 +50,27 @@ secureboot_signed() {
     ((count > 0))
 }
 
+# Limine: cada limine.conf tiene que coincidir con el hash registrado en su BOOTX64.EFI (limine enroll-config); si
+# no, con Secure Boot el arranque se detiene. El hash queda escrito en el binario como texto.
+secureboot_limine_mismatch() {
+    local dir
+    for dir in "$ESP_DIR/EFI/limine" "$ESP_DIR/EFI/BOOT"; do
+        [[ -f "$dir/limine.conf" && -f "$dir/BOOTX64.EFI" ]] || continue
+        grep -qaF "$(b2sum "$dir/limine.conf" | cut -d' ' -f1)" "$dir/BOOTX64.EFI" || echo "$dir/limine.conf"
+    done
+    return 0
+}
+
+# Lo que impediría arrancar con Secure Boot: archivos sin firmar y limine.conf sin registrar
 secureboot_unsigned() {
     local f
     while IFS= read -r f; do
         secureboot_signed "$f" || echo "$f"
     done < <(secureboot_files)
+    secureboot_limine_mismatch
 }
 
-# Human report for `setup grub status` and `setup update check`; 1 = something unsigned.
+# Human report for `setup grub|limine status` and `setup update check`; 1 = something unsigned.
 secureboot_report() {
     if ! command -v sbctl &>/dev/null; then
         info "sbctl is not installed — Secure Boot is not managed here"
@@ -76,6 +90,10 @@ secureboot_report() {
             rc=1
         fi
     done < <(secureboot_files)
-    ((rc == 0)) || warn "Fix: sudo sbctl sign -s <file>, then sudo sbctl verify — before rebooting"
+    while IFS= read -r f; do
+        warn "NOT enrolled $f — Limine would stop the boot"
+        rc=1
+    done < <(secureboot_limine_mismatch)
+    ((rc == 0)) || warn "Fix before rebooting: sudo sbctl sign-all (unsigned files), sudo limine-refresh (Limine)"
     return "$rc"
 }

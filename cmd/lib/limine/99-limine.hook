@@ -1,0 +1,16 @@
+# pacman upgrades the limine package, but the firmware boots the copy on the
+# ESP. This refreshes that copy, enrolls limine.conf's hash in it and signs it
+# for Secure Boot (a bare copy would be unsigned and unenrolled: no boot).
+# Same name as archinstall's hook, which only copies, so this one replaces it.
+# Installed by 'setup limine install'.
+
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = limine
+
+[Action]
+Description = Updating Limine on the ESP (enroll config, sign)...
+When = PostTransaction
+Exec = /usr/local/sbin/limine-refresh

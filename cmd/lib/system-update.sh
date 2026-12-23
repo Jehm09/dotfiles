@@ -237,22 +237,24 @@ _unlock_sudo_askpass() {
     success "sudo unlocked with the password from the box"
 }
 
-# Secure Boot on: the sbctl hooks sign GRUB and the kernel during the upgrade.
-# Whatever they missed gets one `sign-all` (only re-signs files already in its
-# database); what is still unsigned ends up in $_unsigned and stops the power off.
+# Secure Boot on: the hooks sign the boot manager (GRUB, or Limine with its config
+# enrolled) and the kernel/UKI during the upgrade. Whatever they missed gets one
+# `sign-all` (only re-signs files already in its database) and, for Limine, one
+# limine-refresh; what is still wrong ends up in $_unsigned and stops the power off.
 _check_secureboot() {
     secureboot_enabled || { info "Secure Boot is off — nothing to check"; return 0; }
     mapfile -t _unsigned < <(secureboot_unsigned)
     if ((${#_unsigned[@]})); then
-        warn "Unsigned boot files: ${_unsigned[*]} — running sbctl sign-all"
+        warn "Boot files not ready for Secure Boot: ${_unsigned[*]} — running sbctl sign-all"
         sudo sbctl sign-all || true
+        [[ -x /usr/local/sbin/limine-refresh ]] && { sudo /usr/local/sbin/limine-refresh || true; }
         mapfile -t _unsigned < <(secureboot_unsigned)
     fi
     if ((${#_unsigned[@]})); then
         warn "Still unsigned (Linux would not boot with Secure Boot on): ${_unsigned[*]}"
-        warn "Fix: sudo sbctl sign -s <file>, then sudo sbctl verify — see docs/secure-boot.md"
+        warn "Fix: sudo sbctl sign -s <file> / sudo limine-refresh, then sudo sbctl verify — see docs/secure-boot.md"
     else
-        success "GRUB, its fallback copy and the kernel are signed"
+        success "Boot manager, its fallback copy and the kernel are signed"
     fi
     return 0
 }
@@ -289,7 +291,7 @@ _power() {   # _power <final state> <final message>
         poweroff) systemctl poweroff || loginctl poweroff ;;
         reboot)   systemctl reboot   || loginctl reboot   ;;
         windows)
-            # BootNext vale para un solo arranque: el siguiente vuelve a GRUB.
+            # BootNext vale para un solo arranque: el siguiente vuelve al gestor de arranque habitual.
             local entry
             entry="$(_windows_boot_entry)"
             if [[ -z "$entry" ]] || ! sudo efibootmgr --bootnext "$entry" >/dev/null; then
@@ -389,7 +391,7 @@ cmd_run() {
     msg="$changed package(s) upgraded or installed."
     ((${#_aur_failed[@]})) && msg+=" AUR did not build: ${_aur_failed[*]} (kept the installed version)."
     ((pacnew)) && msg+=" $pacnew .pacnew/.pacsave file(s) to merge."
-    ((${#_unsigned[@]})) && msg+=" Secure Boot: unsigned ${_unsigned[*]} — sign before rebooting (sudo sbctl sign -s <file>).$(_not_powering_off)"
+    ((${#_unsigned[@]})) && msg+=" Secure Boot: not ready ${_unsigned[*]} — fix before rebooting (sudo sbctl sign-all; sudo limine-refresh).$(_not_powering_off)"
     [[ -n "$reasons" && -z "$_then" ]] && msg+=" Reboot needed."
     local final=ok title="System update finished"
     if ((${#_unsigned[@]})); then

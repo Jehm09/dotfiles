@@ -22,7 +22,7 @@ Page {
         Notice { visible: Updates.rebootReasons.length > 0; icon: "restart_alt"
             text: "Reboot to finish the last update:\n" + Updates.rebootReasons.join("\n") }
         Notice { visible: Updates.unsignedBootFiles.length > 0; icon: "gpp_bad"; tone: Theme.error
-            text: "Secure Boot: these boot files aren't signed and Linux won't boot until they are. Run `sudo sbctl sign -s <file>` and `sudo sbctl verify` before rebooting:\n"
+            text: "Secure Boot: Linux won't boot until these are fixed. Before rebooting, run `sudo sbctl sign-all` for unsigned files and `sudo limine-refresh` for limine.conf:\n"
                 + Updates.unsignedBootFiles.join("\n") }
         Notice { visible: Updates.news.length > 0; icon: "newspaper"; action: "Read"; onActed: Qt.openUrlExternally("https://archlinux.org/news/")
             text: "Arch news newer than your packages; some ask for manual steps before updating:\n" + Updates.news.join("\n") }

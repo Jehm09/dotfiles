@@ -20,6 +20,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$DOTFILES_DIR/cmd/lib/utils.sh"
+source "$DOTFILES_DIR/cmd/lib/bootloader.sh"
 
 GREETD_CONF="/etc/greetd/config.toml"
 HYPRLAND_GREETER_CONF="/etc/greetd/hyprland-greeter-config.lua"
@@ -60,11 +61,16 @@ _install_pkgs() {
 # that fails to start leaves no TTY to fix it from, and the only recourse is
 # editing the kernel line from GRUB by hand on every boot.
 _require_rescue() {
-    [[ -f /boot/grub/custom.cfg ]] && return 0
-    # Sin GRUB (systemd-boot, o GRUB en otra ruta) la entrada no se puede agregar: antes esto cortaba todo
-    # `setup post` en un portátil. Queda el aviso; Ctrl+Alt+F2 sigue dando una consola si el greeter falla.
-    if [[ ! -f /boot/grub/grub.cfg ]]; then
-        warn "No /boot/grub/grub.cfg — cannot add the GRUB console entry on this machine."
+    boot_rescue_present && return 0
+    if boot_has_limine; then
+        warn "Limine has no console entry yet — run 'setup limine install' (the 'boot' step of 'setup post')."
+        warn "Until then, if the login screen fails to start, press Ctrl+Alt+F2 for a console."
+        return 0
+    fi
+    # Sin GRUB ni Limine (systemd-boot, o GRUB en otra ruta) la entrada no se puede agregar: antes esto cortaba
+    # todo `setup post` en un portátil. Queda el aviso; Ctrl+Alt+F2 sigue dando una consola si el greeter falla.
+    if ! boot_has_grub; then
+        warn "No GRUB or Limine here — cannot add a console entry to the boot menu."
         warn "If the login screen ever fails to start, press Ctrl+Alt+F2 for a console."
         return 0
     fi
@@ -292,6 +298,14 @@ _greetd_configure() {
     _greetd_keyboard
     _greeter_quickshell
 
+    # Texto del arranque/apagado a la resolución del monitor principal (una TV 4K lo dejaba con zoom y cortado)
+    step "Boot console"
+    # Los dos mientras GRUB queda de respaldo de Limine; cada uno no hace nada si su gestor no está
+    bash "$DOTFILES_DIR/cmd/lib/grub.sh" console --yes \
+        || warn "Could not set the boot console resolution — run 'setup grub console'"
+    bash "$DOTFILES_DIR/cmd/lib/limine.sh" console --yes \
+        || warn "Could not set the boot console resolution — run 'setup limine console'"
+
     # Matches what the sysc-greet-hyprland package writes on install
     # (https://github.com/Nomadcxx/sysc-greet). start-hyprland is Hyprland's
     # own launcher: it restarts the compositor in safe mode if it crashes.
@@ -368,11 +382,11 @@ cmd_status() {
     echo -e "  ${_CLR_BOLD}Active${_CLR_RST}   $dm"
     echo
 
-    if [[ ! -f /boot/grub/custom.cfg ]]; then
-        warn "No GRUB console entry — a broken greeter would lock you out."
-        warn "Run 'setup grub rescue'."
+    if ! boot_rescue_present; then
+        warn "No console entry in the boot menu — a broken greeter would lock you out."
+        boot_has_limine && warn "Run 'setup limine install'." || warn "Run 'setup grub rescue'."
     else
-        success "GRUB console entry present"
+        success "Boot menu has a console entry"
     fi
 
     case "$dm" in
@@ -504,9 +518,9 @@ cmd_check() {
         || warn "no pam_gnome_keyring — you will be asked for the keyring password"
 
     step "Way back in"
-    [[ -f /boot/grub/custom.cfg ]] \
-        && success "GRUB console entry present" \
-        || { error "no GRUB console entry — run 'setup grub rescue' first"; fail=1; }
+    boot_rescue_present \
+        && success "Boot menu has a console entry" \
+        || { error "no console entry in the boot menu — run 'setup limine install' or 'setup grub rescue' first"; fail=1; }
 
     echo
     if [[ $fail -eq 0 ]]; then

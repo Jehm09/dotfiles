@@ -2,6 +2,8 @@
 
 Set up on 2026-12-03 so Windows reports Secure Boot "On" (Epic's anti-cheat
 asks for Secure Boot + TPM 2.0) while Arch keeps booting through GRUB.
+Since 2026-12-23 the boot manager is moving to Limine (`setup limine`), with
+GRUB kept as a backup until `setup limine finalize` — see [Limine](#limine).
 
 ## How it is built
 
@@ -17,6 +19,8 @@ asks for Secure Boot + TPM 2.0) while Arch keeps booting through GRUB.
   `/boot/EFI/GRUB/grubx64.efi`, `/boot/EFI/BOOT/BOOTX64.EFI` (the fallback
   the firmware boots when it loses the GRUB entry) and `/boot/vmlinuz-*`.
   `grub.cfg`, `custom.cfg` and the initramfs are not verified.
+  With Limine: `/boot/EFI/limine/BOOTX64.EFI` and the UKIs
+  `/boot/EFI/Linux/arch-*.efi` (kernel + initramfs + Arch logo in one file).
 - DKMS modules (nvidia, vboxdrv, mt7925) load as usual: the kernel does not
   require signed modules (`lockdown=none`, `sig_enforce=N`). Leave them alone.
 - Windows' GRUB entry comes from `/etc/grub.d/40_custom` (os-prober is off).
@@ -45,10 +49,35 @@ asks for Secure Boot + TPM 2.0) while Arch keeps booting through GRUB.
 What the repo checks for you:
 
 - `setup update system --then poweroff|reboot|windows` checks the files above
-  after the upgrade, runs `sbctl sign-all` once if anything is unsigned, and
-  **does not power off or reboot** if something is still unsigned. Settings →
-  Update shows the unsigned files.
+  after the upgrade, and with Limine also that each limine.conf matches the hash
+  enrolled in its binary. It runs `sbctl sign-all` and `limine-refresh` once if
+  anything is wrong, and **does not power off or reboot** if something still
+  is. Settings → Update shows what is wrong.
 - `setup grub status` and `setup update check` list what is signed.
+
+## Limine
+
+- `setup limine install` builds a UKI per kernel, writes
+  `/boot/EFI/limine/limine.conf`, **enrolls its BLAKE2B hash** in Limine's
+  `BOOTX64.EFI` (`limine enroll-config`) and signs that binary. Under Secure
+  Boot Limine compares limine.conf with the enrolled hash on every boot: **a
+  hand edit to limine.conf stops the boot.** Change it only with
+  `setup limine apply` (or `console`), which re-enrolls and re-signs.
+- The kernel parameters live in `/etc/kernel/cmdline` and go in limine.conf,
+  not in the UKI (`--no-cmdline`): that is what lets the console entry boot the
+  same UKI with `systemd.unit=multi-user.target`. limine.conf is covered by the
+  enrolled hash, so the parameters are just as protected.
+- Upgrading the `limine` package: its hook (`/etc/pacman.d/hooks/99-limine.hook`
+  → `/usr/local/sbin/limine-refresh`) copies the new binary to the ESP,
+  enrolls and signs it. A new kernel: mkinitcpio rebuilds the UKI and sbctl's
+  post hook signs it.
+- Windows is chainloaded from its own ESP by partition GUID; the firmware
+  checks Microsoft's signature (hence `sbctl enroll-keys -m`).
+- `setup limine status`: which loader booted, whether each limine.conf matches
+  its enrolled hash, the UKIs and their signatures.
+- If Limine panics with a hash mismatch: boot GRUB (F8 at the ASUS logo) while
+  it is still installed, then `sudo limine-refresh`. After `finalize`: Secure
+  Boot off (Other OS, below), boot, `sudo limine-refresh`, Secure Boot on.
 
 ## BIOS (ASUS: Boot → Secure Boot)
 
@@ -80,10 +109,11 @@ installed without `--disable-shim-lock`: with Secure Boot off, run
 
 ## Fresh install
 
-archinstall installs GRUB without these flags and unsigned. Install with
-Secure Boot **off**, then repeat the setup: `sbctl create-keys`, `setup grub
-reinstall`, clear the keys in the BIOS (Setup Mode), `sbctl enroll-keys -m`,
-and turn Secure Boot on. The private keys live only in `/var/lib/sbctl/keys`.
+archinstall installs Limine (`user_configuration.json`), unsigned. Install
+with Secure Boot **off**; `setup post` (step `boot`) writes its config and enrolls the
+config. Then: `sbctl create-keys`, `sudo limine-refresh` (signs Limine) and
+`sudo mkinitcpio -P` (signs the UKIs), clear the keys in the BIOS (Setup Mode),
+`sbctl enroll-keys -m`, and turn Secure Boot on. The private keys live only in `/var/lib/sbctl/keys`.
 Keep an encrypted copy off this machine if you want to sign from a live USB.
 
 ## Plan B (only if an anti-cheat rejects self-signed keys)

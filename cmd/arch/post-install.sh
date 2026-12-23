@@ -13,11 +13,12 @@
 #   2   aur        install yay / paru / both — steps 3+ install through it
 #   3   desktop    deps-hyprland + deps-quickshell + Python venv
 #   4   apps       everything in apps.conf (official + AUR)
-#   5   greeter    greetd + sysc-greet (Hyprland)
-#   6   hooks      install packages/hooks/enabled/ to /etc/pacman.d/hooks
-#   7   dotfiles   symlink ~/.config — dots/common + dots/hyprland
-#   8   shell      set fish as the login shell
-#   9   hwfix      udev rules from packages/udev + polkit/modules-load + Logitech mouse blacklist + initramfs
+#   5   boot       Limine: menu entries, UKIs with the Arch logo, Secure Boot (cmd/lib/limine.sh)
+#   6   greeter    greetd + sysc-greet (Hyprland)
+#   7   hooks      install packages/hooks/enabled/ to /etc/pacman.d/hooks
+#   8   dotfiles   symlink ~/.config — dots/common + dots/hyprland
+#   9   shell      set fish as the login shell
+#   10  hwfix      udev rules from packages/udev + polkit/modules-load + Logitech mouse blacklist + initramfs
 #
 # Usage:
 #   setup post                        Pick steps in a menu
@@ -43,7 +44,7 @@ prevent_root
 # Every step has a name. --only and --skip take those names, the menu shows
 # them, and each numbered section below is guarded by its _do_<name> variable.
 # Adding a step means adding it here, to STEP_DESC, and to its own section.
-STEPS=(multilib aur desktop apps greeter hooks dotfiles shell hwfix)
+STEPS=(multilib aur desktop apps boot greeter hooks dotfiles shell hwfix)
 
 # Descriptions double as the menu labels. The order of STEPS above is the order
 # things must happen in, and the numbers make that visible: each step assumes the
@@ -54,11 +55,12 @@ declare -A STEP_DESC=(
     [aur]="2. base     paru/yay — every step below installs through it"
     [desktop]="3. desktop  graphical stack — Hyprland/Quickshell"
     [apps]="4. apps     browsers, editors, games — apps.conf"
-    [greeter]="5. login    greetd + sysc-greet"
-    [hooks]="6. system   pacman hooks from hooks/enabled/"
-    [dotfiles]="7. config   ~/.config — kitty, fish, fastfetch, hypr, quickshell"
-    [shell]="8. config   fish as the login shell"
-    [hwfix]="9. hardware udev rules, Logitech mouse fix + initramfs"
+    [boot]="5. boot     Limine menu, Arch logo, Secure Boot"
+    [greeter]="6. login    greetd + sysc-greet"
+    [hooks]="7. system   pacman hooks from hooks/enabled/"
+    [dotfiles]="8. config   ~/.config — kitty, fish, fastfetch, hypr, quickshell"
+    [shell]="9. config   fish as the login shell"
+    [hwfix]="10. hardware udev rules, Logitech mouse fix + initramfs"
 )
 
 # One label format for both the menu and --help, so they cannot drift.
@@ -377,7 +379,26 @@ if [[ $_do_apps == true ]]; then
 fi
 
 # ------------------------------------------------------------------
-# 5. Login screen
+# 5. Boot menu — Limine
+# ------------------------------------------------------------------
+# archinstall installs Limine (user_configuration.json); this adds the console
+# and Windows entries, UKIs with the Arch logo and the
+# Secure Boot enrollment. A machine still on GRUB is not migrated here: that is
+# 'setup limine install' on purpose, with GRUB kept as a backup.
+if [[ $_do_boot == true ]]; then
+    step "Boot menu (Limine)"
+    source "$REPO_ROOT/cmd/lib/bootloader.sh"
+    if boot_has_limine; then
+        bash "$REPO_ROOT/cmd/lib/limine.sh" install --yes
+    elif boot_has_grub; then
+        info "This machine boots with GRUB — to switch: setup limine install (GRUB stays as a backup)"
+    else
+        warn "No Limine or GRUB found on $BOOT_ESP — boot menu left as it is"
+    fi
+fi
+
+# ------------------------------------------------------------------
+# 6. Login screen
 # ------------------------------------------------------------------
 if [[ $_do_greeter == true ]]; then
     step "Login screen (greetd)"
@@ -423,7 +444,7 @@ ENV
 fi
 
 # ------------------------------------------------------------------
-# 6. Pacman hooks
+# 7. Pacman hooks
 # ------------------------------------------------------------------
 if [[ $_do_hooks == true ]]; then
     step "Pacman hooks"
@@ -431,6 +452,8 @@ if [[ $_do_hooks == true ]]; then
     if [[ -d "$HOOKS_SRC" ]] && compgen -G "$HOOKS_SRC/*.hook" > /dev/null; then
         sudo mkdir -p /etc/pacman.d/hooks
         for hook in "$HOOKS_SRC"/*.hook; do
+            # El aviso de grub-install sobra en una máquina sin GRUB (Limine tras 'setup limine finalize')
+            [[ "$(basename "$hook")" == grub-* ]] && ! pacman -Q grub &>/dev/null && continue
             sudo install -Dm644 "$hook" "/etc/pacman.d/hooks/$(basename "$hook")"
             info "Installed: $(basename "$hook")"
         done
@@ -441,7 +464,7 @@ if [[ $_do_hooks == true ]]; then
 fi
 
 # ------------------------------------------------------------------
-# 7. Dotfiles
+# 8. Dotfiles
 # ------------------------------------------------------------------
 if [[ $_do_dotfiles == true ]]; then
     step "Dotfiles"
@@ -451,7 +474,7 @@ if [[ $_do_dotfiles == true ]]; then
 fi
 
 # ------------------------------------------------------------------
-# 8. Fish as default shell
+# 9. Fish as default shell
 # ------------------------------------------------------------------
 if [[ $_do_shell == true ]]; then
     step "Default shell"
@@ -469,7 +492,7 @@ if [[ $_do_shell == true ]]; then
 fi
 
 # ------------------------------------------------------------------
-# 9. Hardware fixes (udev rules, Logitech mouse scroll wheel)
+# 10. Hardware fixes (udev rules, Logitech mouse scroll wheel)
 # ------------------------------------------------------------------
 if [[ $_do_hwfix == true ]]; then
     step "Hardware fixes (udev rules, Logitech mouse)"
@@ -501,8 +524,11 @@ if [[ $_do_hwfix == true ]]; then
     fi
 
     # Settings → Lighting: OpenLinkHub sin contraseña (polkit) e i2c-dev para la RAM (OpenRGB)
-    for _src in "$REPO_ROOT"/packages/polkit/*.rules "$REPO_ROOT"/packages/modules-load/*.conf; do
+    # Y el apagado: servicios de usuario colgados se matan a los 10 s (systemd/user.conf.d)
+    for _src in "$REPO_ROOT"/packages/polkit/*.rules "$REPO_ROOT"/packages/modules-load/*.conf \
+                "$REPO_ROOT"/packages/systemd/user.conf.d/*.conf; do
         case "$_src" in
+            */user.conf.d/*) _dst="/etc/systemd/user.conf.d/$(basename "$_src")" ;;
             *.rules) _dst="/etc/polkit-1/rules.d/$(basename "$_src")" ;;
             *) _dst="/etc/modules-load.d/$(basename "$_src")" ;;
         esac
@@ -521,6 +547,28 @@ if [[ $_do_hwfix == true ]]; then
     fi
     sudo rm -f /var/lib/openlinkhub/database/lcd/images/{concentric,openlinkhub}.gif
 
+    # Pantallas solo en NVIDIA: sin el hook kms la imagen de arranque no lleva nouveau (desactivado) con su firmware
+    # ni amdgpu con el suyo: el UKI baja de ~264 a ~115 MB, y el firmware lo lee y verifica entero con Secure Boot
+    # (~2 s menos en Limine). Lo recomienda la wiki de Arch con el driver de NVIDIA, que sigue cargando temprano por
+    # MODULES. Con la pantalla en la gráfica integrada (portátil) kms se queda: da la resolución desde el arranque.
+    _rebuild_initramfs=false
+    _only_nvidia_outputs() {
+        local conn card any=1
+        for conn in /sys/class/drm/card*-*; do
+            [[ $(cat "$conn/status" 2>/dev/null) == connected ]] || continue
+            card=${conn##*/}; card=${card%%-*}
+            [[ $(basename "$(readlink -f "/sys/class/drm/$card/device/driver")") == nvidia ]] || return 1
+            any=0
+        done
+        return $any
+    }
+    if _only_nvidia_outputs && grep -qE '^HOOKS=\(.*\bkms\b' /etc/mkinitcpio.conf; then
+        info "Removing the kms hook from /etc/mkinitcpio.conf (NVIDIA only: keeps nouveau out of the boot image)..."
+        sudo cp /etc/mkinitcpio.conf /etc/mkinitcpio.conf.bak
+        sudo sed -i -E '/^HOOKS=/ s/ kms\b//' /etc/mkinitcpio.conf
+        _rebuild_initramfs=true
+    fi
+
     _modprobe_src="$REPO_ROOT/packages/modprobe/blacklist-hid-logitech-hidpp.conf"
     _modprobe_dst="/etc/modprobe.d/blacklist-hid-logitech-hidpp.conf"
 
@@ -531,9 +579,12 @@ if [[ $_do_hwfix == true ]]; then
     else
         info "Installing hid_logitech_hidpp blacklist to $_modprobe_dst..."
         sudo install -Dm644 "$_modprobe_src" "$_modprobe_dst"
+        _rebuild_initramfs=true
+        success "Logitech mouse fix installed — reboot for the scroll wheel to work"
+    fi
+    if [[ $_rebuild_initramfs == true ]]; then
         info "Rebuilding initramfs (mkinitcpio -P)..."
         sudo mkinitcpio -P
-        success "Logitech mouse fix installed — reboot for the scroll wheel to work"
     fi
 fi
 
