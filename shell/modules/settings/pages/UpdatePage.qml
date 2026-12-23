@@ -182,13 +182,17 @@ Page {
             bottomPadding: Theme.s(6)
             spacing: Theme.s(3)
             Repeater {
+                id: commitList
                 model: ShellRepo.commits.slice(0, 12)
                 Row {
+                    id: commitRow
                     required property var modelData
+                    // Ancho de la tarjeta (no de la página): si no, el asunto largo se salía del cuadro
+                    width: commitList.parent.width - commitList.parent.leftPadding
                     spacing: Theme.s(10)
-                    Label { width: Theme.s(56); text: modelData.hash; font.family: Theme.fontMono; font.pixelSize: Theme.s(11.5); color: Theme.primary }
-                    Label { width: Theme.s(64); text: new Date(modelData.time).toLocaleDateString(Qt.locale(), "d MMM"); font.pixelSize: Theme.s(11.5); color: Theme.textDim }
-                    Label { width: page.width - page.reservedRight - Theme.s(200); text: modelData.subject; font.pixelSize: Theme.s(12); elide: Text.ElideRight }
+                    Label { id: commitHash; width: Theme.s(56); text: commitRow.modelData.hash; font.family: Theme.fontMono; font.pixelSize: Theme.s(11.5); color: Theme.primary }
+                    Label { id: commitDate; width: Theme.s(64); text: new Date(commitRow.modelData.time).toLocaleDateString(Qt.locale(), "d MMM"); font.pixelSize: Theme.s(11.5); color: Theme.textDim }
+                    Label { width: commitRow.width - commitHash.width - commitDate.width - 2 * commitRow.spacing; text: commitRow.modelData.subject; font.pixelSize: Theme.s(12); elide: Text.ElideRight }
                 }
             }
             Label { visible: ShellRepo.behind > 12; text: `…and ${ShellRepo.behind - 12} more`; font.pixelSize: Theme.s(11.5); color: Theme.textDim }
