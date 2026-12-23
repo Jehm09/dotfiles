@@ -139,6 +139,9 @@ Singleton {
                 property JsonObject scene: JsonObject {
                     property string fx: "wallpaper"
                     property string color: "#7aa2f7"
+                    // Segundo color de los efectos que lo usan ("" = automático, como antes) y 3.º/4.º de Gradient
+                    property string color2: ""
+                    property var stops: []
                     property int brightness: 80
                     property int speed: 45
                 }
@@ -148,6 +151,20 @@ Singleton {
                 property var layout: ({ top: 3, front: 3, rear: 1, bottom: 0, side: 0, slots: {} })
                 // Velocidad de ventiladores y bomba LINK: Quiet | Balanced | Performance
                 property string fans: "Balanced"
+                // Alertas de temperatura (mockup 27 B). Cada nivel empieza cuando un sensor pasa su número durante
+                // `hold` segundos (0 = ese sensor no lo dispara). actions: fans | lights | notify | notifySound | log | shutdown
+                property JsonObject alerts: JsonObject {
+                    property bool enabled: true
+                    property int hysteresis: 5          // termina cuando todo está este tanto por debajo
+                    property bool cumulative: true      // los niveles altos mantienen lo de los de abajo
+                    property bool fixReadings: true     // lecturas imposibles del hub → reiniciar OpenLinkHub
+                    property var levels: [
+                        { name: "Warm", cpu: 90, gpu: 83, liquid: 45, hold: 30, actions: ["fans"] },
+                        { name: "Hot", cpu: 96, gpu: 88, liquid: 52, hold: 30, actions: ["lights", "notify", "log"] },
+                        { name: "Critical", cpu: 98, gpu: 92, liquid: 57, hold: 10, actions: ["log", "notifySound"] },
+                        { name: "Emergency", cpu: 105, gpu: 97, liquid: 62, hold: 5, actions: ["shutdown"] }
+                    ]
+                }
                 // Pantalla del AIO. mode: liquid | cpu | gpu | both | clock | image | off
                 property JsonObject lcd: JsonObject {
                     property string mode: "liquid"
@@ -340,6 +357,12 @@ Singleton {
             property JsonObject updates: JsonObject {
                 // Avisar cuando el repo dotfiles tenga commits nuevos en GitHub (revisa cada 6 h)
                 property bool repoNotify: false
+            }
+            property JsonObject cleanup: JsonObject {
+                // Aviso cuando lo seguro pasa de 20 GB o el disco queda con menos del 15% libre (a lo sumo semanal)
+                property bool remind: true
+                // off | weekly | monthly: limpia lo seguro que no pide contraseña al iniciar sesión, si toca
+                property string auto: "monthly"
             }
         }
     }

@@ -4,7 +4,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
-import "lightfx.js" as Fx
+import "lightingfx.js" as Fx
 
 // Settings → Lighting → Layout (mockup 16): dónde va cada ventilador de la cadena LINK. Cada lugar del dibujo
 // dice su nombre corto (T1 = arriba 1…) y qué ventilador tiene; "Find my fans" prende uno a la vez en blanco y

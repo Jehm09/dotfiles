@@ -110,6 +110,13 @@ Singleton {
         if (!diskProc.running) diskProc.running = true;
     }
     onDetailsActiveChanged: if (detailsActive) readDetails()
+    // Solo temperaturas (alertas de temperatura): sin df ni red
+    property int tempWatchers: 0
+    function readTemps() {
+        if (cpuTempFile.path) { cpuTempFile.reload(); root.cpuTemp = root.readTemp(cpuTempFile); }
+        if (root.gpuSource === "nvidia") root.gpuTemp = root.nvidiaTemp;
+        else if (gpuTempFile.path) { gpuTempFile.reload(); root.gpuTemp = root.readTemp(gpuTempFile); }
+    }
     // hwmon cambia de número entre arranques: se busca por nombre (AMD k10temp / Intel coretemp, amdgpu)
     Process {
         running: true
@@ -173,6 +180,7 @@ Singleton {
             root.swapHistory = root.push(root.swapHistory, root.swap);
             if (root.gpuSource === "amd") { gpuFile.reload(); root.gpu = Number(gpuFile.text().trim()) / 100 || 0; }
             if (root.detailsActive) root.readDetails();
+            else if (root.tempWatchers > 0) root.readTemps();
         }
     }
 }

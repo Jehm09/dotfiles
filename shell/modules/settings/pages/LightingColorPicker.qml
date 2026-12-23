@@ -4,7 +4,7 @@ import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
 import qs.services
-import "lightfx.js" as Fx
+import "lightingfx.js" as Fx
 
 // Color de Lighting (mockup 15 A): del fondo (sigue al fondo), presets fijos o uno propio.
 // value: hex o "wp:0|1|2" (primario/secundario/terciario del fondo). showCurrent: tarjeta con el color elegido.
@@ -12,9 +12,11 @@ Item {
     id: root
     property string value: "#ffffff"
     property bool showCurrent: true
+    // Color 2 de la escena: "Auto" (valor "") deja que cada efecto elija su segundo color como antes
+    property bool allowAuto: false
     signal picked(string value)
 
-    readonly property string hex: String(Lighting.resolve(value))
+    readonly property string hex: value === "" ? "#808080" : String(Lighting.resolve(value))
     readonly property int wpIndex: value.startsWith("wp:") ? Number(value.slice(3)) : -1
     readonly property int presetIndex: wpIndex < 0 ? Fx.PRESETS.indexOf(value) : -1
     implicitHeight: Math.max(current.visible ? current.height : 0, groups.implicitHeight)
@@ -167,6 +169,15 @@ Item {
                     }
                     Icon { text: "colorize"; size: Theme.s(16); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
                     Label { text: "Pick…"; anchors.verticalCenter: parent.verticalCenter }
+                }
+                BarButton {
+                    visible: root.allowAuto
+                    implicitHeight: Theme.s(30); padding: Theme.s(12)
+                    baseColor: root.value === "" ? Theme.primaryContainer : Theme.layer2
+                    tooltip: "Each effect picks its own second color, as before"
+                    onClicked: root.picked("")
+                    Icon { text: "auto_fix"; size: Theme.s(16); color: root.value === "" ? Theme.textOnPrimaryContainer : Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+                    Label { text: "Auto"; color: root.value === "" ? Theme.textOnPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
                 }
                 // Selector: saturación/brillo y tono
                 Rectangle {

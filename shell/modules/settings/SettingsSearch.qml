@@ -25,7 +25,7 @@ Item {
         apps: "DefaultAppsPage", lighting: "LightingPage", appearance: "AppearancePage", themes: "ThemesPage", bar: "BarPage",
         animations: "AnimationsPage", background: "BackgroundPage", keybinds: "KeybindsPage", interface: "InterfacePage",
         calendar: "CalendarPage", lock: "LockPage", services: "ServicesPage", monitor: "MonitorPage", performance: "PerformancePage",
-        update: "UpdatePage", about: "AboutPage"
+        cleanup: "CleanupPage", update: "UpdatePage", about: "AboutPage"
     })
     // { key: [{ label, description, section }] } a medida que se leen los archivos
     property var parsed: ({})
@@ -124,6 +124,8 @@ Item {
         ["lock", "Preview", "preview lock screen test"],
         ["services", "City", "weather location"],
         ["calendar", "API key", "holidays festivos keyring token"],
+        ["cleanup", "Clean", "disk space free junk cache pacman paccache paru yay mise docker trash coredump journal logs orphans"],
+        ["cleanup", "Keep it clean", "remind automatic monthly weekly schedule trim package cache hook"],
         ["update", "System packages", "pacman paru aur upgrade sudo news pacnew"],
         ["update", "Notify me", "new dotfiles commits github repo pull other computer"],
         ["monitor", "CPU", "usage per core processor threads temperature frequency load governor"],
@@ -138,6 +140,8 @@ Item {
         ["lighting", "Own look", "device follow scene ram memory board motherboard color", "Devices"],
         ["lighting", "Layout", "fans case top front rear position order identify link chain find"],
         ["lighting", "Cooler screen", "aio lcd pump display gif image liquid temperature"],
+        ["lighting", "Colors", "second color two colors gradient pairs split fade music synthwave", "Scene"],
+        ["lighting", "Temperature alerts", "heat hot cpu gpu liquid fans max red shutdown log alarm overheat"],
         ["lighting", "Setup", "install openrgb openlinkhub i2c memory polkit"],
         ["apps", "Web browser", "default browser links http", "Main apps"],
         ["apps", "File manager", "default folders dolphin", "Main apps"],

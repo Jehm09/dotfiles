@@ -4,6 +4,8 @@
 var FX = [["static", "circle", "Static"], ["breathing", "air", "Breathing"], ["cycle", "autorenew", "Color cycle"],
           ["rainbow", "looks", "Rainbow wave"], ["wallpaper", "wallpaper", "Match wallpaper"], ["temp", "thermostat", "CPU temp"],
           ["spectrum", "graphic_eq", "Gradient"], ["spin", "cyclone", "Spin"],
+          // Por ventilador (perfil por LED de OpenLinkHub): según el Layout, y Music con lo que suena (cava)
+          ["split", "splitscreen", "Split"], ["fade", "blur_linear", "Fade across"], ["music", "music_note", "Music"],
           // El resto de efectos del hub (OpenLinkHub); placa y RAM usan el más parecido que traen
           ["marquee", "more_horiz", "Marquee"], ["spinner", "progress_activity", "Spinner"], ["arc", "line_curve", "Arc"],
           ["wave", "waves", "Wave"], ["rain", "water_drop", "Rain"],
@@ -16,8 +18,16 @@ var FX = [["static", "circle", "Static"], ["breathing", "air", "Breathing"], ["c
 var PRESETS = ["#ffffff", "#ff2a2a", "#ff8a1e", "#ffd21e", "#3cff6e", "#1ee6ff", "#2a5bff", "#b23cff", "#ff3cc8"];
 var PRESET_NAMES = ["White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"];
 var COLOR_FX = ["static", "breathing", "spectrum", "spin", "marquee", "spinner", "arc", "wave", "rain", "storm", "flickering",
-                "rotarystack", "sequential", "circleshift", "colorpulse"];
-var SPEED_FX = ["breathing", "cycle", "rainbow", "spectrum", "spin", "marquee", "spinner", "arc", "wave", "rain", "flickering",
+                "rotarystack", "sequential", "circleshift", "colorpulse", "split", "fade", "music"];
+// Los que usan un segundo color (sin elegirlo: el de siempre, ver second); Gradient hasta 4
+var TWO_FX = ["breathing", "spectrum", "spin", "marquee", "spinner", "arc", "wave", "rain", "storm", "rotarystack",
+              "sequential", "circleshift", "colorpulse", "split", "fade", "music"];
+function colorCount(fx) { return fx === "spectrum" ? 4 : TWO_FX.indexOf(fx) >= 0 ? 2 : COLOR_FX.indexOf(fx) >= 0 ? 1 : 0; }
+// Pares que combinan bien (Colors → Pairs); "wp" = primario y secundario del fondo
+var PAIRS = [["Synthwave", "#1ee6ff", "#b23cff"], ["Fire", "#ff8a1e", "#ff2a2a"], ["Ice", "#2a5bff", "#ffffff"],
+             ["Aurora", "#3cff6e", "#1ee6ff"], ["Neon", "#ff3cc8", "#2a5bff"], ["Royal", "#ffd21e", "#b23cff"],
+             ["From your wallpaper", "wp:0", "wp:1"]];
+var SPEED_FX = ["music", "breathing", "cycle", "rainbow", "spectrum", "spin", "marquee", "spinner", "arc", "wave", "rain", "flickering",
                 "watercolor", "nebula", "colorwarp", "pastel", "spiral", "pastelspiral", "rotator", "rotarystack", "sequential", "circleshift", "colorpulse"];
 var OFF = "#16161c";
 
@@ -68,32 +78,50 @@ var MORE = { marquee: [5, "same"], spinner: [1, "same"], arc: [2, "near"], wave:
              storm: [4, "white"], flickering: [1, "same"], watercolor: [8, "same"], nebula: [5, "same"], colorwarp: [3, "same"],
              pastel: [4, "same"], spiral: [2, "same"], pastelspiral: [2, "same"], rotator: [5, "same"], rotarystack: [5, "near"],
              sequential: [5, "black"], circleshift: [5, "far"], colorpulse: [2, "black"] };
-function ring(fx, color, k, K, t, speed, wp, fan) {
-    var sp = 0.2 + speed / 40, c = Qt.color(color), dark = Qt.color(OFF);
+// look: { fx, color, color2 ("" = automático), stops (colores 3 y 4 de Gradient), pos (0 abajo – 1 arriba),
+// group (0 entrada · 1 salida), level (Music, 0–1) }
+function ring(look, k, K, t, speed, wp, fan) {
+    var fx = look.fx, color = look.color, sp = 0.2 + speed / 40, c = Qt.color(color), dark = Qt.color(OFF);
+    var two = look.color2 ? Qt.color(look.color2) : null;
     if (fx === "off") return OFF;
     if (fx === "static") return color;
     if (fx === "wallpaper") return wp[0];
-    if (fx === "breathing") {          // colorshift: del color a apagado y de vuelta
+    if (fx === "breathing") {          // colorshift: del color al segundo (o a apagado) y de vuelta
         var cyc = t / secs(Math.PI / (2 * sp)), f = cyc % 1;
-        return mix(c, dark, Math.floor(cyc) % 2 ? 1 - f : f);
+        return mix(c, two || dark, Math.floor(cyc) % 2 ? 1 - f : f);
     }
     if (fx === "cycle") return stops(WHEEL, t / secs(9 / sp));                    // todos del mismo color
     if (fx === "rainbow") return rainbowAt(k / K + t / secs(6 / sp));            // el arcoíris gira en cada aro
-    if (fx === "spectrum") return stops([color, hueShift(color, 50), color, hueShift(color, -50)], t / secs(2 * Math.PI / sp));
-    if (fx === "spin") {               // circle: un punto que brilla y da la vuelta a cada aro, el resto apagado
+    if (fx === "spectrum") return stops(gradient(look), t / secs(2 * Math.PI / sp));
+    if (fx === "spin") {               // circle: un punto que da la vuelta; su color va del 1 al 2 alrededor del aro
         var p = (t / secs(2.5 / sp)) % 1, d = Math.abs(p - k / K);
         if (d > 0.5) d = 1 - d;
-        return mix(dark, c, Math.max(0, Math.cos(d * Math.PI * 6)));
+        return mix(dark, two ? mix(c, two, k / K) : c, Math.max(0, Math.cos(d * Math.PI * 6)));
     }
-    if (MORE[fx]) return more(fx, c, dark, k, K, t, sp, fan || 0);
+    if (fx === "split") return (look.group || 0) ? (two || hueShift(c, 180)) : c;
+    if (fx === "fade") return mix(c, two || hueShift(c, 90), look.pos === undefined ? 0.5 : look.pos);
+    if (fx === "music") {              // con lo que suena: tenue en 1, los golpes lo suben hacia 2
+        var lv = look.level === undefined ? 0.5 + 0.5 * Math.sin(t * 6) * Math.sin(t * 2.3) : look.level;
+        return mix(scale(c, 0.25), two || c, Math.max(0, Math.min(1, lv)));
+    }
+    if (MORE[fx]) return more(fx, c, dark, k, K, t, sp, fan || 0, two);
     if (fx === "liquid") return led("temp", color, 0, 1, t * 0.4, speed, wp);
     return led(fx, color, 0, 1, t, speed, wp);
 }
+// Paradas de Gradient: las elegidas (1–4) o, sin segundo color, el color yendo y viniendo ±50°
+function gradient(look) {
+    if (!look.color2) return [look.color, hueShift(look.color, 50), look.color, hueShift(look.color, -50)];
+    return [look.color, look.color2].concat((look.stops || []).filter(function (x) { return !!x; }));
+}
 
 // Los ventiladores QX tienen 34 LEDs: los efectos que avanzan LED por LED se calculan sobre 34 y se muestran en K
-function more(fx, c, dark, k, K, t, sp, fan) {
+function more(fx, c, dark, k, K, t, sp, fan, two) {
     var S = secs(MORE[fx][0] * 1.325 / sp), e = MORE[fx][1], L = 34, i = Math.floor(k * L / K), p = (t / S) % 1;
-    var c2 = e === "black" ? dark : e === "white" ? Qt.color("#ffffff") : e === "near" ? hueShift(c, 40) : e === "far" ? hueShift(c, 90) : c;
+    var c2 = two ? two : e === "black" ? dark : e === "white" ? Qt.color("#ffffff") : e === "near" ? hueShift(c, 40) : e === "far" ? hueShift(c, 90) : c;
+    // Con segundo color elegido, OpenLinkHub va del 1 al 2 (según el tiempo o la posición en el aro)
+    if (two && fx === "marquee") return ((i + Math.floor(p * 4)) % 4) < 2 ? mix(c, two, p) : dark;
+    if (two && fx === "spinner") return i === Math.floor(p * L) ? mix(c, two, p) : dark;
+    if (two && fx === "wave") return mix(c, two, 0.5 * (1 + Math.sin(2 * Math.PI * (t * 10 / S + i) / S)));
     var d, f;
     switch (fx) {
     case "marquee": return ((i + Math.floor(p * 4)) % 4) < 2 ? c : dark;                 // bloques de 2 encendidos y 2 apagados
@@ -152,6 +180,17 @@ function slots(layout) {
         for (var i = 1; i <= (layout[SIDES[s][0]] || 0); i++) out.push(SIDES[s][0] + "-" + i);
     out.push("pump");
     return out;
+}
+// Dónde está un lugar en el gabinete: pos 0 (abajo) – 1 (arriba); group 0 = entra aire (frente, abajo, lateral) · 1 = sale
+// (arriba, atrás). Igual que lighting.py (place) para Split y Fade across
+function place(slot, layout) {
+    if (!slot || slot === "pump") return { pos: 0.5, group: 0 };
+    var p = slot.split("-"), side = p[0], i = Number(p[1]) || 1, n = (layout || {})[side] || 1;
+    if (side === "top") return { pos: 1, group: 1 };
+    if (side === "rear") return { pos: 0.8, group: 1 };
+    if (side === "front") return { pos: n > 1 ? 0.85 - 0.7 * (i - 1) / (n - 1) : 0.5, group: 0 };
+    if (side === "bottom") return { pos: 0, group: 0 };
+    return { pos: 0.5, group: 0 };
 }
 function slotName(v) {
     if (!v) return "Not placed";

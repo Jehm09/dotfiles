@@ -21,7 +21,12 @@ Singleton {
     function resolve(c) { return String(c).startsWith("wp:") ? (wallpaper[Number(c.slice(3))] ?? wallpaper[0]) : c; }
     function look(key) {
         const d = cfg.devices[key] ?? {};
-        return d.follow === false ? { fx: d.fx ?? "static", color: resolve(d.color ?? "#ffffff") } : { fx: cfg.scene.fx, color: resolve(cfg.scene.color) };
+        if (alertLook) return alertLook;
+        return d.follow === false ? { fx: d.fx ?? "static", color: resolve(d.color ?? "#ffffff"), color2: "", stops: [] } : sceneLook();
+    }
+    function sceneLook() {
+        return alertLook ?? { fx: cfg.scene.fx, color: resolve(cfg.scene.color), color2: cfg.scene.color2 ? resolve(cfg.scene.color2) : "",
+            stops: Array.from(cfg.scene.stops ?? []).map(c => resolve(c)) };
     }
     function setDevice(key, changes) {
         const all = Object.assign({}, cfg.devices);
@@ -29,10 +34,15 @@ Singleton {
         cfg.devices = all;
         apply();
     }
+    // Alerta de temperatura activa (Thermal): todo muestra este look hasta que se enfríe
+    property var alertLook: null
+    onAlertLookChanged: if (cfg.enabled) run(["apply", payload()])
     function payload() {
+        const scene = sceneLook();
         return JSON.stringify({ enabled: cfg.enabled, wallpaper,
-            scene: { fx: cfg.scene.fx, color: resolve(cfg.scene.color), brightness: cfg.scene.brightness, speed: cfg.scene.speed },
-            devices: Object.keys(cfg.devices).reduce((all, k) => { all[k] = Object.assign({}, cfg.devices[k], { color: resolve(cfg.devices[k].color ?? "#ffffff") }); return all; }, {}),
+            scene: Object.assign({}, scene, { brightness: alertLook ? Math.max(60, cfg.scene.brightness) : cfg.scene.brightness, speed: alertLook ? 70 : cfg.scene.speed }),
+            devices: alertLook ? {} : Object.keys(cfg.devices).reduce((all, k) => { all[k] = Object.assign({}, cfg.devices[k], { color: resolve(cfg.devices[k].color ?? "#ffffff") }); return all; }, {}),
+            layout: cfg.layout,
             fans: cfg.fans, lcd: { mode: cfg.lcd.mode, rotation: cfg.lcd.rotation, brightness: cfg.lcd.brightness } });
     }
 
@@ -76,7 +86,87 @@ Singleton {
     function endFind() { apply(); }
     function setFans(name) {
         cfg.fans = name;
-        if (cfg.enabled) run(["fans", name]);
+        if (cfg.enabled && !alertFansOn) run(["fans", name]);
+    }
+    // Alerta de temperatura: ventiladores y bomba al 100% (perfil Max) hasta que se enfríe
+    property bool alertFansOn: false
+    function alertFans(on) {
+        alertFansOn = on;
+        if (cfg.enabled) run(["fans", on ? "Max" : cfg.fans]);
+    }
+
+    // Lecturas imposibles del hub (los sensores de los ventiladores y el líquido rondan 25–45 °C)
+    function impossible(members) { return members.some(m => m.temperature > 100 || m.temperature < -5); }
+    readonly property bool sensorError: impossible(members)
+    // Mientras las luces estén prendidas se mira la API cada minuto (sin procesos: una petición local). Si las
+    // lecturas son imposibles se reinicia OpenLinkHub una vez; si siguen mal, Settings muestra "Sensor error".
+    property bool healing: false
+    property real healedAt: 0
+    function checkSensors() {
+        const req = new XMLHttpRequest();
+        req.onreadystatechange = () => {
+            if (req.readyState !== XMLHttpRequest.DONE || req.status !== 200) return;
+            let bad = false;
+            try {
+                const devices = JSON.parse(req.responseText)?.devices ?? {};
+                bad = Object.values(devices).some(d => impossible(Object.values(d?.GetDevice?.devices ?? {})));
+                root.readMembers(devices);
+            } catch (e) { return; }
+            if (!bad) { root.healing = false; return; }
+            if (!root.cfg.alerts.fixReadings) return;
+            if (Date.now() - root.healedAt < 10 * 60000) return;     // una vez cada 10 min como mucho
+            root.healedAt = Date.now();
+            root.healing = true;
+            console.warn("Lighting: impossible readings from OpenLinkHub, restarting it");
+            root.run(["heal", root.payload()]);
+        };
+        req.open("GET", "http://127.0.0.1:27003/api/devices/");
+        req.send();
+    }
+    // Con alertas de temperatura, cada 2 s (de acá sale el líquido); si no, cada minuto
+    Timer { interval: root.cfg.alerts.enabled ? 2000 : 60000; repeat: true; running: root.cfg.enabled; onTriggered: root.checkSensors() }
+    onSensorErrorChanged: if (sensorError) checkSensors()
+
+    // Canales del hub (Music) y temperatura del líquido (alertas), de la misma respuesta de la API
+    property var linkChannels: []       // [{ serial, channel, leds }]
+    property real liquid: NaN
+    function readMembers(devices) {
+        const out = [];
+        let liq = NaN;
+        for (const [serial, d] of Object.entries(devices))
+            for (const m of Object.values(d?.GetDevice?.devices ?? {})) {
+                out.push({ serial, channel: m.channelId, leds: m.AIO ? 44 : 34 });
+                if (m.AIO && m.temperature > 0) liq = m.temperature;
+            }
+        linkChannels = out;
+        liquid = impossible([{ temperature: liq }]) ? NaN : liq;
+    }
+
+    // Music: los ventiladores laten con lo que suena (graves de cava). Solo corre con algo sonando; en silencio
+    // quedan tenues en el color 1 (lo deja lighting.py) y no se manda nada
+    readonly property bool musicOn: cfg.enabled && !alertLook && look("link").fx === "music"
+    onMusicOnChanged: { Cava.hold("lighting", musicOn, false); if (musicOn) checkSensors(); }
+    Component.onCompleted: if (musicOn) Cava.hold("lighting", true, false)
+    property real musicLevel: 0
+    property bool musicIdle: true
+    Timer { interval: 66; repeat: true; running: root.musicOn; onTriggered: root.musicFrame() }
+    function musicFrame() {
+        const v = Cava.values;
+        let bass = 0;
+        for (let i = 0; i < Math.min(8, v.length); i++) bass += v[i] / 8;
+        musicLevel = Math.max(bass, musicLevel * 0.82);         // sube al golpe y baja suave
+        if (musicLevel < 0.02) { if (musicIdle) return; musicLevel = 0; musicIdle = true; }
+        else musicIdle = false;
+        const lk = look("link"), a = Qt.color(lk.color), b = Qt.color(lk.color2 || lk.color), f = musicLevel;
+        const lin = x => Math.round(Math.pow(Math.max(0, Math.min(1, x)), 2.2) * 255);   // como led() de lighting.py
+        const r = lin(a.r * 0.25 + (b.r - a.r * 0.25) * f), g = lin(a.g * 0.25 + (b.g - a.g * 0.25) * f), bl = lin(a.b * 0.25 + (b.b - a.b * 0.25) * f);
+        for (const ch of linkChannels) {
+            const zones = {};
+            for (let i = 0; i < ch.leds; i++) zones[i] = { red: r, green: g, blue: bl };
+            const req = new XMLHttpRequest();
+            req.open("POST", "http://127.0.0.1:27003/api/color/setLedData");
+            req.send(JSON.stringify({ deviceId: ch.serial, channelId: ch.channel, subDeviceId: 0, save: false, colorZones: zones }));
+        }
     }
 
     function refresh() { if (!statusProc.running) statusProc.running = true; }

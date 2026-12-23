@@ -7,7 +7,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
-import "lightfx.js" as Fx
+import "lightingfx.js" as Fx
 
 // Lighting (mockup 10): escena, dispositivos, dónde va cada ventilador, pantalla del AIO y lo que hace falta
 // instalar. El trabajo lo hace services/Lighting.qml (scripts/lighting/lighting.py).
@@ -31,6 +31,28 @@ Page {
 
     function setScene(key, v) { cfg.scene[key] = v; Lighting.apply(); }
     function pickColor(c) { if (!Fx.COLOR_FX.includes(cfg.scene.fx)) cfg.scene.fx = "static"; setScene("color", c); }
+    // Colores de la escena (mockup 27 A): 1, 2 (o Auto) y 3–4 de Gradient. slot = cuál edita el selector
+    property int slot: 0
+    readonly property int colorCount: Fx.colorCount(cfg.scene.fx)
+    readonly property var extra: Array.from(cfg.scene.stops ?? [])
+    readonly property int slotsShown: colorCount === 4 && cfg.scene.color2 !== "" ? 2 + extra.length : Math.max(1, Math.min(2, colorCount))
+    onSlotsShownChanged: if (slot >= slotsShown) slot = 0
+    function slotValue(i) { return i === 0 ? cfg.scene.color : i === 1 ? cfg.scene.color2 : (extra[i - 2] ?? ""); }
+    function setSlot(i, v) {
+        if (i === 0) return pickColor(v);
+        if (i === 1) { setScene("color2", v); if (v === "") setScene("stops", []); return; }
+        const list = extra.slice();
+        list[i - 2] = v;
+        setScene("stops", list);
+    }
+    function addSlot() { const list = extra.slice(); list.push(Lighting.wallpaper[2] ?? "#ffffff"); setScene("stops", list); slot = 1 + list.length; }
+    function removeSlot(i) { const list = extra.slice(); list.splice(i - 2, 1); slot = 0; setScene("stops", list); }
+    function colorName(v) {
+        if (v === "") return "Auto";
+        if (String(v).startsWith("wp:")) return "Wallpaper " + ["primary", "secondary", "tertiary"][Number(v.slice(3))];
+        const i = Fx.PRESETS.indexOf(v);
+        return i >= 0 ? Fx.PRESET_NAMES[i] : String(v).toUpperCase();
+    }
     function inTerminal(script) {
         Quickshell.execDetached([Config.options.launcher.terminal, "--hold", "bash", "-c", script, "_", Quickshell.shellPath("")]);
     }
@@ -69,13 +91,15 @@ Page {
         property real glow: 0.8
         property var wp: []
         property string pumpTemp: ""
+        // Music: nivel de lo que suena (undefined = la vista previa lo inventa)
+        property var level: undefined
         readonly property real k: width / 360
         readonly property var fans: {
             const out = [], L = layout;
-            for (let i = 0; i < Math.min(3, L.top ?? 0); i++) out.push({ x: 210 - i * 72, y: 46, r: 28 });
-            for (let i = 0; i < Math.min(3, L.front ?? 0); i++) out.push({ x: 314, y: 120 + i * 72, r: 28 });
-            for (let i = 0; i < Math.min(1, L.rear ?? 0); i++) out.push({ x: 42, y: 124, r: 24 });
-            for (let i = 0; i < Math.min(3, L.bottom ?? 0); i++) out.push({ x: 210 - i * 60, y: 306, r: 20 });
+            for (let i = 0; i < Math.min(3, L.top ?? 0); i++) out.push({ x: 210 - i * 72, y: 46, r: 28, slot: `top-${i + 1}` });
+            for (let i = 0; i < Math.min(3, L.front ?? 0); i++) out.push({ x: 314, y: 120 + i * 72, r: 28, slot: `front-${i + 1}` });
+            for (let i = 0; i < Math.min(1, L.rear ?? 0); i++) out.push({ x: 42, y: 124, r: 24, slot: "rear-1" });
+            for (let i = 0; i < Math.min(3, L.bottom ?? 0); i++) out.push({ x: 210 - i * 60, y: 306, r: 20, slot: `bottom-${i + 1}` });
             return out;
         }
         function c(look, i, n) { return Fx.led(look.fx, look.color, i, n, time, speed, wp); }
@@ -100,36 +124,20 @@ Page {
                 Rectangle { width: parent.width; height: 14 * cp.k; radius: parent.radius; color: cp.c(cp.ramLook, parent.index, 2) }
             }
         }
-        LedRing { preview: cp; fan: 99; x: 150 * cp.k; y: 130 * cp.k; width: 60 * cp.k; thickness: 3 * cp.k; color: "#0b0b10"; hub: false
+        LedRing { preview: cp; fan: 99; slot: "pump"; x: 150 * cp.k; y: 130 * cp.k; width: 60 * cp.k; thickness: 3 * cp.k; color: "#0b0b10"; hub: false
             Label { anchors.centerIn: parent; text: cp.pumpTemp; color: Theme.textHi; font.pixelSize: Math.max(9, 13 * cp.k); font.weight: Font.DemiBold } }
         Repeater {
             model: cp.fans
             LedRing {
                 required property var modelData
                 required property int index
-                preview: cp; fan: index
+                preview: cp; fan: index; slot: modelData.slot
                 x: (modelData.x - modelData.r) * cp.k; y: (modelData.y - modelData.r) * cp.k
                 width: modelData.r * 2 * cp.k; thickness: 4 * cp.k
             }
         }
     }
     // Una fila de Setup: qué es, cómo está y el botón que lo arregla
-    component SetupRow: SettingRow {
-        id: sr
-        property string state_: ""          // ok | warn | off
-        property string chipText
-        property string action: ""
-        signal acted()
-        Row {
-            spacing: Theme.s(8)
-            Chip { anchors.verticalCenter: parent.verticalCenter; visible: sr.chipText !== ""; text: sr.chipText; icon: sr.state_ === "ok" ? "check" : sr.state_ === "warn" ? "error" : ""
-                tone: sr.state_ === "warn" ? Theme.warn : Theme.ok; dim: sr.state_ === "off" }
-            BarButton { visible: sr.action !== ""; implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2; onClicked: sr.acted()
-                Icon { text: "build"; size: Theme.s(16); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: sr.action; anchors.verticalCenter: parent.verticalCenter } }
-        }
-    }
-
     // ---------- escena ----------
     Section {
         icon: "auto_awesome"; title: "Scene"; subtitle: "What every device shows, unless it has its own"
@@ -143,7 +151,7 @@ Page {
                 link: page.cfg.enabled ? Lighting.look("link") : ({ fx: "off", color: "#000" })
                 boardLook: page.cfg.enabled ? Lighting.look("board") : ({ fx: "off", color: "#000" })
                 ramLook: page.cfg.enabled ? Lighting.look("ram") : ({ fx: "off", color: "#000" })
-                pumpTemp: { const p = Lighting.members.find(m => m.pump); return p?.temperature ? `${Math.round(p.temperature)}°` : ""; }
+                pumpTemp: { const p = Lighting.members.find(m => m.pump); return Lighting.sensorError ? "!" : p?.temperature ? `${Math.round(p.temperature)}°` : ""; }
             }
             Column {
                 id: sceneControls
@@ -168,6 +176,21 @@ Page {
                                 Icon { anchors.horizontalCenter: parent.horizontalCenter; text: fxTile.modelData[1]; size: Theme.s(22); color: fxTile.on ? Theme.textOnPrimaryContainer : Theme.textDim }
                                 Label { anchors.horizontalCenter: parent.horizontalCenter; text: fxTile.modelData[2]; font.pixelSize: Theme.s(12); color: fxTile.on ? Theme.textOnPrimaryContainer : Theme.text }
                             }
+                            // Cuántos colores tuyos usa (los de arcoíris no usan ninguno)
+                            Row {
+                                anchors { right: parent.right; top: parent.top; margins: Theme.s(6) }
+                                spacing: Theme.s(2)
+                                Repeater {
+                                    model: Math.min(2, Fx.colorCount(fxTile.modelData[0]))
+                                    Rectangle {
+                                        required property int index
+                                        readonly property string value: index === 0 ? page.cfg.scene.color : page.cfg.scene.color2
+                                        width: Theme.s(7); height: width; radius: width / 2
+                                        color: value === "" ? "transparent" : Lighting.resolve(value)
+                                        border.width: 1; border.color: value === "" ? Theme.textDim : Qt.rgba(0, 0, 0, 0.4)
+                                    }
+                                }
+                            }
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: page.setScene("fx", fxTile.modelData[0]) }
                         }
@@ -179,20 +202,115 @@ Page {
                     ValueSlider { value: page.cfg.scene.speed; from: 1; to: 100; stepSize: 1; suffix: "%"; onMoved: v => page.setScene("speed", v) } }
             }
         }
-        // Color de la escena (mockup 15 A)
+        // Colores de la escena (mockups 15 A y 27 A)
         Column {
             width: parent.width; spacing: Theme.s(12); topPadding: Theme.s(6)
-            opacity: page.cfg.enabled ? (Fx.COLOR_FX.includes(page.cfg.scene.fx) ? 1 : 0.55) : 0.4
+            opacity: page.cfg.enabled ? (page.colorCount > 0 ? 1 : 0.55) : 0.4
             enabled: page.cfg.enabled
             Behavior on opacity { NumberAnimation { duration: 150 } }
             Rectangle { width: parent.width; height: 1; color: Theme.line }
             Row {
                 spacing: Theme.s(10)
                 Icon { text: "palette"; size: Theme.s(18); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: "Color"; color: Theme.textHi; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: "Used by Static, Breathing, Gradient and Spin"; color: Theme.textDim; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
+                Label { text: "Colors"; color: Theme.textHi; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: page.colorCount === 0 ? "This effect makes its own colors"
+                        : page.colorCount === 1 ? "This effect uses one color"
+                        : page.colorCount === 4 ? "Gradient flows through up to 4 colors · Color 2 on Auto picks them for you"
+                        : "Color 2 on Auto picks one that suits the effect"
+                    color: Theme.textDim; font.pixelSize: Theme.s(12)
+                }
             }
-            LightingColorPicker { width: parent.width; value: page.cfg.scene.color; onPicked: v => page.pickColor(v) }
+            // Color 1, 2 (o Auto), 3 y 4
+            Row {
+                spacing: Theme.s(10)
+                Repeater {
+                    model: page.slotsShown
+                    Rectangle {
+                        id: slotCard
+                        required property int index
+                        readonly property string value: page.slotValue(index)
+                        readonly property bool on: page.slot === index
+                        width: Theme.s(150); height: Theme.s(50); radius: Theme.radiusControl
+                        color: Theme.layer2; border.width: Theme.s(2); border.color: on ? Theme.primary : "transparent"
+                        Row {
+                            x: Theme.s(10); anchors.verticalCenter: parent.verticalCenter; spacing: Theme.s(9)
+                            Rectangle {
+                                width: Theme.s(30); height: width; radius: Theme.s(8); anchors.verticalCenter: parent.verticalCenter
+                                color: slotCard.value === "" ? "transparent" : Lighting.resolve(slotCard.value)
+                                border.width: slotCard.value === "" ? 1 : 0; border.color: Theme.textDim
+                                Behavior on color { ColorAnimation { duration: 250 } }
+                                Icon { visible: slotCard.value === ""; anchors.centerIn: parent; text: "auto_fix"; size: Theme.s(16); color: Theme.textDim }
+                            }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                Label { text: `Color ${slotCard.index + 1}`; color: Theme.textHi; font.pixelSize: Theme.s(12); font.weight: Font.Medium }
+                                Label { text: page.colorName(slotCard.value); color: Theme.textDim; font.pixelSize: Theme.s(11); width: Theme.s(80); elide: Text.ElideRight }
+                            }
+                        }
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { onTapped: page.slot = slotCard.index }
+                        // Los colores 3 y 4 de Gradient se pueden quitar
+                        BarButton {
+                            visible: slotCard.index >= 2
+                            anchors { right: parent.right; rightMargin: Theme.s(4); verticalCenter: parent.verticalCenter }
+                            implicitWidth: Theme.s(24); implicitHeight: Theme.s(24); tooltip: "Remove"
+                            onClicked: page.removeSlot(slotCard.index)
+                            Icon { text: "close"; size: Theme.s(15); color: Theme.textDim }
+                        }
+                    }
+                }
+                Rectangle {
+                    visible: page.colorCount === 4 && page.cfg.scene.color2 !== "" && page.extra.length < 2
+                    width: Theme.s(120); height: Theme.s(50); radius: Theme.radiusControl
+                    color: "transparent"; border.width: 1; border.color: Theme.outline
+                    Row {
+                        anchors.centerIn: parent; spacing: Theme.s(6)
+                        Icon { text: "add"; size: Theme.s(16); color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                        Label { text: `Color ${3 + page.extra.length}`; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: page.addSlot() }
+                }
+            }
+            // Pares que combinan bien
+            Column {
+                visible: page.colorCount >= 2
+                width: parent.width; spacing: Theme.s(8)
+                Label { text: "PAIRS THAT WORK WELL"; color: Theme.outline; font.pixelSize: Theme.s(10.5); font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
+                Flow {
+                    width: parent.width; spacing: Theme.s(8)
+                    Repeater {
+                        model: Fx.PAIRS
+                        Rectangle {
+                            id: pair
+                            required property var modelData
+                            readonly property bool on: page.cfg.scene.color === modelData[1] && page.cfg.scene.color2 === modelData[2]
+                            height: Theme.s(30); width: pairRow.implicitWidth + Theme.s(18); radius: height / 2
+                            color: Theme.layer2; border.width: 1; border.color: on ? Theme.primary : Theme.line
+                            Row {
+                                id: pairRow
+                                x: Theme.s(6); anchors.verticalCenter: parent.verticalCenter; spacing: Theme.s(7)
+                                Row {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    Rectangle { width: Theme.s(16); height: Theme.s(16); topLeftRadius: height / 2; bottomLeftRadius: height / 2; color: Lighting.resolve(pair.modelData[1]) }
+                                    Rectangle { width: Theme.s(16); height: Theme.s(16); topRightRadius: height / 2; bottomRightRadius: height / 2; color: Lighting.resolve(pair.modelData[2]) }
+                                }
+                                Label { text: pair.modelData[0]; color: pair.on ? Theme.textHi : Theme.text; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
+                            }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: { page.cfg.scene.color = pair.modelData[1]; page.cfg.scene.stops = []; page.setScene("color2", pair.modelData[2]); } }
+                        }
+                    }
+                }
+            }
+            LightingColorPicker {
+                width: parent.width; showCurrent: false
+                allowAuto: page.slot === 1
+                value: page.slotValue(page.slot)
+                onPicked: v => page.setSlot(page.slot, v)
+            }
         }
     }
 
@@ -242,7 +360,7 @@ Page {
                                     height: Theme.s(20); width: memRow.implicitWidth + Theme.s(12); radius: Theme.s(4); color: Theme.layer3
                                     Row { id: memRow; anchors.centerIn: parent; spacing: Theme.s(5)
                                         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Theme.s(8); height: width; radius: width / 2
-                                            color: page.cfg.enabled ? Fx.ring(Lighting.look("link").fx, Lighting.look("link").color, 0, 24, page.t, page.cfg.scene.speed, Lighting.wallpaper) : Fx.OFF }
+                                            color: page.cfg.enabled ? Fx.ring(Lighting.look("link"), 0, 24, page.t, page.cfg.scene.speed, Lighting.wallpaper) : Fx.OFF }
                                         Label { anchors.verticalCenter: parent.verticalCenter; text: mem.slot ? Fx.slotName(mem.slot) : mem.modelData.pump ? "Pump" : `${mem.modelData.channel}`; color: Theme.textDim; font.pixelSize: Theme.s(11) } }
                                 }
                             }
@@ -307,9 +425,10 @@ Page {
                     Label {
                         anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
                         visible: fanRow.fanMembers.length > 0
-                        text: `Fans ${Math.round(fanRow.fanMembers.reduce((a, m) => a + m.rpm, 0) / Math.max(1, fanRow.fanMembers.length))} RPM`
+                        text: Lighting.sensorError ? (Lighting.healing ? "Sensor error · restarting OpenLinkHub…" : "Sensor error · readings from the hub are wrong")
+                            : `Fans ${Math.round(fanRow.fanMembers.reduce((a, m) => a + m.rpm, 0) / Math.max(1, fanRow.fanMembers.length))} RPM`
                             + (fanRow.pump ? ` · pump ${fanRow.pump.rpm} RPM · liquid ${(fanRow.pump.temperature ?? 0).toFixed(1)} °C` : "")
-                        color: Theme.textDim; font.pixelSize: Theme.s(11.5)
+                        color: Lighting.sensorError ? Theme.error : Theme.textDim; font.pixelSize: Theme.s(11.5)
                     }
                 }
                 Item { visible: devRow.modelData.key === "link"; width: 1; height: Theme.s(10) }
@@ -353,7 +472,7 @@ Page {
                     anchors.centerIn: parent; visible: lcd.mode !== "image" && lcd.mode !== "off"
                     Label { anchors.horizontalCenter: parent.horizontalCenter; color: "white"; font.pixelSize: Theme.s(lcd.mode === "both" ? 32 : 46); font.weight: Font.DemiBold
                         text: lcd.mode === "clock" ? Qt.formatTime(new Date(), "HH:mm")
-                            : lcd.mode === "liquid" ? (Lighting.members.find(m => m.pump)?.temperature ?? 0).toFixed(1)
+                            : lcd.mode === "liquid" ? (Lighting.sensorError ? "--" : (Lighting.members.find(m => m.pump)?.temperature ?? 0).toFixed(1))
                             : lcd.mode === "cpu" ? page.deg(Resources.cpuTemp) : lcd.mode === "gpu" ? page.deg(Resources.gpuTemp)
                             : `${page.deg(Resources.cpuTemp)} · ${page.deg(Resources.gpuTemp)}` }
                     Label { anchors.horizontalCenter: parent.horizontalCenter; color: "#99aaaa"; font.pixelSize: Theme.s(13); font.letterSpacing: 1
@@ -415,45 +534,238 @@ Page {
         }
     }
 
+    // ---------- alertas de temperatura (mockup 27 B) ----------
+    readonly property var alerts: cfg.alerts
+    property bool setupOpen: false
+    readonly property var levelColors: ["#e0af68", "#ff8a1e", "#f7768e", "#c0283c"]
+    readonly property var actionInfo: ({
+        fans: ["mode_fan", "Max cooling", false], lights: ["lightbulb", "Red lights", true],
+        notify: ["notifications", "Notify", false], notifySound: ["notifications_active", "Notify + sound", false],
+        log: ["description", "Write to log", false], shutdown: ["power_settings_new", "Shut down after 5 s", true] })
+    readonly property var actionOrder: ["fans", "lights", "notify", "notifySound", "log", "shutdown"]
+    function setLevel(i, key, v) {
+        const list = JSON.parse(JSON.stringify(Array.from(alerts.levels)));
+        list[i][key] = v;
+        alerts.levels = list;
+    }
+    function toggleAction(i, a) {
+        const acts = Array.from(alerts.levels[i].actions ?? []);
+        const k = acts.indexOf(a);
+        if (k >= 0) acts.splice(k, 1); else acts.push(a);
+        setLevel(i, "actions", acts.sort((x, y) => actionOrder.indexOf(x) - actionOrder.indexOf(y)));
+    }
+    FileView { id: cpuInfo; path: "/proc/cpuinfo"; blockLoading: true }
+    readonly property string cpuName: (cpuInfo.text().match(/model name\s*:\s*(.+)/)?.[1] ?? "").replace(/^AMD\s+|^Intel\(R\)\s+Core\(TM\)\s+/, "").replace(/\s+\d+-Core Processor$/, "")
+    readonly property var pumpMember: Lighting.members.find(m => m.pump) ?? null
+
+
+    Section {
+        icon: "device_thermostat"; title: "Temperature alerts"
+        subtitle: "What the PC does when it gets hot · checked every 2 s"
+        actions: [ Switch { checked: page.alerts.enabled; onToggled: page.alerts.enabled = !page.alerts.enabled } ]
+        Column {
+            width: parent.width; spacing: Theme.s(10)
+            opacity: page.alerts.enabled ? 1 : 0.45
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+
+            // Temperaturas ahora y en qué nivel está cada una
+            Row {
+                width: parent.width; spacing: Theme.s(10)
+                Repeater {
+                    model: [["memory", "CPU", page.cpuName, Thermal.cpu, "cpu"],
+                            ["developer_board", "GPU", Resources.gpuName, Thermal.gpu, "gpu"],
+                            ["water_drop", "Liquid", page.pumpMember ? page.pumpMember.name.replace(/^iCUE LINK\s+/, "").replace(/\s+LCD$/, "") : (page.cfg.enabled ? "" : "needs Lights on"), Thermal.liquid, "liquid"]]
+                    Rectangle {
+                        id: tcard
+                        required property var modelData
+                        // El nivel más alto cuyo número ya pasó este sensor
+                        readonly property int lv: {
+                            let out = -1;
+                            Thermal.levels.forEach((l, i) => { if (l[tcard.modelData[4]] > 0 && tcard.modelData[3] >= l[tcard.modelData[4]]) out = i; });
+                            return out;
+                        }
+                        width: (parent.width - Theme.s(20)) / 3; height: Theme.s(58); radius: Theme.radiusControl; color: Theme.layer2
+                        Icon { id: tIcon; x: Theme.s(12); anchors.verticalCenter: parent.verticalCenter; text: tcard.modelData[0]; size: Theme.s(22); color: Theme.primary }
+                        Column {
+                            anchors { left: tIcon.right; leftMargin: Theme.s(10); right: tChip.left; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
+                            Label { text: isNaN(tcard.modelData[3]) ? "—" : `${Math.round(tcard.modelData[3])}°`; color: Theme.textHi; font.pixelSize: Theme.s(20); font.weight: Font.DemiBold }
+                            Label { width: parent.width; elide: Text.ElideRight; text: tcard.modelData[1] + (tcard.modelData[2] ? " · " + tcard.modelData[2] : ""); color: Theme.textDim; font.pixelSize: Theme.s(11.5) }
+                        }
+                        Chip {
+                            id: tChip
+                            anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                            visible: !isNaN(tcard.modelData[3])
+                            text: tcard.lv >= 0 ? Thermal.levels[tcard.lv].name : "Normal"
+                            tone: tcard.lv >= 0 ? page.levelColors[tcard.lv] : Theme.ok
+                        }
+                    }
+                }
+            }
+
+            Label { topPadding: Theme.s(6); text: "LEVELS · EACH ONE STARTS WHEN ANY SENSOR STAYS ABOVE ITS NUMBER FOR THE TIME SHOWN"; color: Theme.outline; font.pixelSize: Theme.s(10.5); font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
+            Label { width: parent.width; wrapMode: Text.Wrap; text: "A Ryzen 9000 runs up to ~95 °C under heavy load by design, so nothing starts there."; color: Theme.textDim; font.pixelSize: Theme.s(11.5) }
+            // Cabecera y filas de la tabla: mismas columnas
+            Row {
+                x: Theme.s(12); spacing: Theme.s(8)
+                Repeater {
+                    model: [["LEVEL", 108], ["CPU", 60], ["GPU", 60], ["LIQUID", 60], ["FOR", 60], ["THEN", 200]]
+                    Label { required property var modelData; required property int index; width: Theme.s(modelData[1]); text: modelData[0]
+                        horizontalAlignment: index >= 1 && index <= 4 ? Text.AlignHCenter : Text.AlignLeft
+                        color: Theme.outline; font.pixelSize: Theme.s(10.5); font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
+                }
+            }
+            Repeater {
+                model: page.alerts.levels.length
+                Rectangle {
+                    id: lvRow
+                    required property int index
+                    readonly property var lv: page.alerts.levels[index]
+                    readonly property bool active: Thermal.level === index
+                    width: parent.width; height: Math.max(Theme.s(46), lvActs.implicitHeight + Theme.s(16)); radius: Theme.radiusControl
+                    color: active ? Qt.rgba(Qt.color(page.levelColors[index]).r, Qt.color(page.levelColors[index]).g, Qt.color(page.levelColors[index]).b, 0.14) : Theme.layer2
+                    Row {
+                        x: Theme.s(12); anchors.verticalCenter: parent.verticalCenter; spacing: Theme.s(8)
+                        Row {
+                            width: Theme.s(108); spacing: Theme.s(8); anchors.verticalCenter: parent.verticalCenter
+                            Rectangle { width: Theme.s(10); height: width; radius: width / 2; color: page.levelColors[lvRow.index]; anchors.verticalCenter: parent.verticalCenter }
+                            Label { text: lvRow.lv.name; color: Theme.textHi; font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                        }
+                        AlertNumberField { anchors.verticalCenter: parent.verticalCenter; value: lvRow.lv.cpu ?? 0; onEdited: v => page.setLevel(lvRow.index, "cpu", v) }
+                        AlertNumberField { anchors.verticalCenter: parent.verticalCenter; value: lvRow.lv.gpu ?? 0; onEdited: v => page.setLevel(lvRow.index, "gpu", v) }
+                        AlertNumberField { anchors.verticalCenter: parent.verticalCenter; value: lvRow.lv.liquid ?? 0; onEdited: v => page.setLevel(lvRow.index, "liquid", v) }
+                        AlertNumberField { anchors.verticalCenter: parent.verticalCenter; value: lvRow.lv.hold ?? 0; suffix: "s"; onEdited: v => page.setLevel(lvRow.index, "hold", v) }
+                        Flow {
+                            id: lvActs
+                            width: lvRow.width - Theme.s(12 + 108 + 60 * 4 + 8 * 5 + 12); spacing: Theme.s(5)
+                            anchors.verticalCenter: parent.verticalCenter
+                            Repeater {
+                                model: lvRow.lv.actions ?? []
+                                AlertActionChip { required property string modelData; action: modelData; info_: page.actionInfo; onClicked: page.toggleAction(lvRow.index, modelData) }
+                            }
+                            AlertActionAdd {
+                                info: page.actionInfo
+                                missing: page.actionOrder.filter(a => !(lvRow.lv.actions ?? []).includes(a))
+                                onChosen: a => page.toggleAction(lvRow.index, a)
+                            }
+                        }
+                    }
+                }
+            }
+            // Probar un nivel (izquierda) y lo secundario, sin fondo, a la derecha
+            Item {
+                width: parent.width; height: Theme.s(32)
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.s(6)
+                    Label { text: "Try"; color: Theme.textDim; font.pixelSize: Theme.s(12.5); anchors.verticalCenter: parent.verticalCenter; rightPadding: Theme.s(4) }
+                    Repeater {
+                        model: page.alerts.levels
+                        BarButton {
+                            id: tryBtn
+                            required property var modelData
+                            required property int index
+                            readonly property bool testing: Thermal.simLevel === index
+                            readonly property color tone: page.levelColors[index] ?? Theme.error
+                            implicitHeight: Theme.s(30); padding: Theme.s(12); radius: height / 2
+                            baseColor: testing ? Qt.rgba(tone.r, tone.g, tone.b, 0.22) : Theme.layer2
+                            border.width: testing ? 1 : 0; border.color: tone
+                            tooltip: testing ? "Stop the test" : `Show ${modelData.name} for 10 s` + (index === page.alerts.levels.length - 1 ? " (only the countdown, nothing turns off)" : "")
+                            onClicked: testing ? Thermal.endTry() : Thermal.tryLevel(index)
+                            Rectangle { visible: !tryBtn.testing; width: Theme.s(8); height: width; radius: width / 2; color: tryBtn.tone; anchors.verticalCenter: parent.verticalCenter }
+                            Icon { visible: tryBtn.testing; text: "stop"; size: Theme.s(15); color: tryBtn.tone; anchors.verticalCenter: parent.verticalCenter }
+                            Label { text: tryBtn.modelData.name; font.pixelSize: Theme.s(12.5); color: tryBtn.testing ? tryBtn.tone : Theme.text; anchors.verticalCenter: parent.verticalCenter }
+                        }
+                    }
+                }
+                Row {
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    spacing: Theme.s(2)
+                    ActionButton { icon: "description"; text: "Open log"; baseColor: "transparent"; onClicked: Thermal.openLog() }
+                    ActionButton { icon: "restart_alt"; text: "Reset"; baseColor: "transparent"; tooltip: "Put the default levels back"
+                        onClicked: page.alerts.levels = page.defaultLevels }
+                }
+            }
+            Label {
+                width: parent.width; wrapMode: Text.Wrap
+                text: Thermal.simulating ? `Showing ${Thermal.levels[Thermal.simLevel]?.name ?? ""} for 10 s with fake temperatures · click it again to stop`
+                                         : "Shows a level for 10 s with fake temperatures, nothing really heats up. Emergency only shows the countdown."
+                color: Theme.textDim; font.pixelSize: Theme.s(11.5)
+            }
+
+            Label { topPadding: Theme.s(6); text: "BEHAVIOUR"; color: Theme.outline; font.pixelSize: Theme.s(10.5); font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
+            SettingRow { label: "Back to normal"; description: "A level ends when every sensor is this much below its number, so it doesn't flicker on and off"
+                AlertNumberField { value: page.alerts.hysteresis; onEdited: v => page.alerts.hysteresis = Math.max(1, v) } }
+            SettingRow { label: "Higher levels keep the lower ones"; description: "At Hot the fans stay at max too"
+                Switch { checked: page.alerts.cumulative; onToggled: page.alerts.cumulative = !page.alerts.cumulative } }
+            SettingRow { divider: false; label: "Fix wrong readings"; description: "If the Corsair hub reports something impossible (liquid over 100 °C), restart OpenLinkHub instead of reacting to it"
+                Switch { checked: page.alerts.fixReadings; onToggled: page.alerts.fixReadings = !page.alerts.fixReadings } }
+        }
+    }
+    readonly property var defaultLevels: [
+        { name: "Warm", cpu: 90, gpu: 83, liquid: 45, hold: 30, actions: ["fans"] },
+        { name: "Hot", cpu: 96, gpu: 88, liquid: 52, hold: 30, actions: ["lights", "notify", "log"] },
+        { name: "Critical", cpu: 98, gpu: 92, liquid: 57, hold: 10, actions: ["log", "notifySound"] },
+        { name: "Emergency", cpu: 105, gpu: 97, liquid: 62, hold: 5, actions: ["shutdown"] }
+    ]
+
     // ---------- setup ----------
     Section {
-        icon: "build"; title: "Setup"; subtitle: "What the page needs; each fix opens a terminal so you see what it runs"
+        id: setupSec
+        icon: "build"; title: "Setup"; subtitle: "What the page needs · fixes open a terminal so you see what runs"
+        // Todo bien: una línea de resumen y los detalles plegados. Si falta algo, se ven todas las filas
+        readonly property var olh: page.st?.olh ?? null
+        readonly property bool allOk: !!page.st && page.st.openrgb.installed && !!olh?.installed && page.st.polkit && page.st.i2c.access && !!page.board
+        readonly property bool showRows: !allOk || page.setupOpen
         SetupRow {
-            divider: false; icon: "memory"; label: "OpenRGB"
-            description: "Motherboard (ASUS Aura) and memory · applies the colors and exits, nothing stays running"
-            state_: page.st?.openrgb?.installed ? "ok" : "warn"; chipText: page.st ? (page.st.openrgb.installed ? "Installed" : "Missing") : ""
-            action: page.st && !page.st.openrgb.installed ? "Install" : ""
-            onActed: page.inTerminal("sudo pacman -S --needed openrgb")
+            id: setupSummary
+            visible: setupSec.allOk
+            divider: false; icon: "task_alt"; state_: "ok"; label: "Everything is ready"
+            description: `OpenRGB, OpenLinkHub ${page.st?.olh?.active ? "running" : "stopped"}, permissions, ${page.board ? 1 : 0} board and ${page.rams.length} RAM found`
+            action: page.setupOpen ? "Hide details" : "Details"; actionIcon: page.setupOpen ? "expand_less" : "expand_more"
+            onActed: page.setupOpen = !page.setupOpen
         }
-        SetupRow {
-            icon: "mode_fan"; label: "OpenLinkHub"
-            description: "Corsair iCUE LINK hub, fans, pump and screen · 127.0.0.1:27003 · stops when Lights is off"
-            readonly property var olh: page.st?.olh ?? null
-            state_: !olh ? "" : !olh.installed ? "warn" : olh.active ? "ok" : "off"
-            chipText: !olh ? "" : !olh.installed ? "Missing" : olh.active ? `Running · ${page.mb(olh.memory)} MB · ${olh.cpu.toFixed(1)} % CPU` : "Stopped"
-            action: olh && !olh.installed ? "Install" : ""
-            onActed: page.inTerminal("if command -v paru >/dev/null; then paru -S --needed openlinkhub-bin; else yay -S --needed openlinkhub-bin; fi")
-        }
-        SetupRow {
-            icon: "key"; label: "No password for the switch"
-            description: "Lets \"Lights\" start and stop OpenLinkHub (polkit rule, only that service)"
-            state_: page.st?.polkit ? "ok" : "warn"; chipText: page.st ? (page.st.polkit ? "OK" : "Missing") : ""
-            action: page.st && !page.st.polkit ? "Fix" : ""
-            onActed: page.inTerminal('sudo install -Dm644 "$(readlink -f "$1")/../packages/polkit/50-shell-lighting.rules" /etc/polkit-1/rules.d/50-shell-lighting.rules && echo Done')
-        }
-        SetupRow {
-            icon: "sd_card"; label: "Memory access"
-            description: "The RAM lights are on the SMBus: needs i2c-dev loaded at boot and access to /dev/i2c-*"
-            state_: page.st?.i2c?.access ? "ok" : "warn"; chipText: page.st ? (page.st.i2c.access ? "OK" : "Missing") : ""
-            action: page.st && !page.st.i2c.access ? "Fix" : ""
-            onActed: page.inTerminal('sudo install -Dm644 "$(readlink -f "$1")/../packages/modules-load/i2c-dev.conf" /etc/modules-load.d/i2c-dev.conf && sudo modprobe i2c-dev && echo Done')
-        }
-        SetupRow {
-            icon: "search"; label: "Board and memory"
-            description: "OpenRGB looks for them once and remembers; look again after changing hardware"
-            state_: page.board ? "ok" : "warn"; chipText: page.st?.openrgb?.installed ? `${page.board ? 1 : 0} board · ${page.rams.length} RAM` : ""
-            action: page.st?.openrgb?.installed ? "Detect again" : ""
-            onActed: Lighting.rescan()
+        Column {
+            visible: setupSec.showRows
+            width: parent.width
+            readonly property var olh: setupSec.olh
+            SetupRow {
+                divider: setupSummary.visible; icon: "memory"; label: "OpenRGB"
+                description: "Motherboard (ASUS Aura) and memory · applies the colors and exits, nothing stays running"
+                state_: !page.st ? "" : page.st.openrgb.installed ? "ok" : "warn"; status: page.st ? (page.st.openrgb.installed ? "Installed" : "Missing") : ""
+                action: page.st && !page.st.openrgb.installed ? "Install" : ""
+                onActed: page.inTerminal("sudo pacman -S --needed openrgb")
+            }
+            SetupRow {
+                icon: "mode_fan"; label: "OpenLinkHub"
+                description: "Corsair iCUE LINK hub, fans, pump and screen · stops when Lights is off"
+                readonly property var olh: parent.olh
+                state_: !olh ? "" : !olh.installed ? "warn" : olh.active ? "ok" : "off"
+                status: !olh ? "" : !olh.installed ? "Missing" : olh.active ? `Running · ${page.mb(olh.memory)} MB · ${olh.cpu.toFixed(1)} % CPU` : "Stopped"
+                action: olh && !olh.installed ? "Install" : ""
+                onActed: page.inTerminal("if command -v paru >/dev/null; then paru -S --needed openlinkhub-bin; else yay -S --needed openlinkhub-bin; fi")
+            }
+            SetupRow {
+                icon: "key"; label: "No password for the switch"
+                description: "Lets Lights start and stop OpenLinkHub (polkit rule, only that service)"
+                state_: !page.st ? "" : page.st.polkit ? "ok" : "warn"; status: page.st ? (page.st.polkit ? "Set up" : "Missing") : ""
+                action: page.st && !page.st.polkit ? "Fix" : ""
+                onActed: page.inTerminal('sudo install -Dm644 "$(readlink -f "$1")/../packages/polkit/50-shell-lighting.rules" /etc/polkit-1/rules.d/50-shell-lighting.rules && echo Done')
+            }
+            SetupRow {
+                icon: "sd_card"; label: "Memory access"
+                description: "The RAM lights are on the SMBus: i2c-dev loaded at boot and access to /dev/i2c-*"
+                state_: !page.st ? "" : page.st.i2c.access ? "ok" : "warn"; status: page.st ? (page.st.i2c.access ? "Set up" : "Missing") : ""
+                action: page.st && !page.st.i2c.access ? "Fix" : ""
+                onActed: page.inTerminal('sudo install -Dm644 "$(readlink -f "$1")/../packages/modules-load/i2c-dev.conf" /etc/modules-load.d/i2c-dev.conf && sudo modprobe i2c-dev && echo Done')
+            }
+            SetupRow {
+                icon: "search"; label: "Board and memory"
+                description: "OpenRGB looks for them once and remembers; look again after changing hardware"
+                state_: !page.st?.openrgb?.installed ? "" : page.board ? "ok" : "warn"
+                status: page.st?.openrgb?.installed ? `${page.board ? 1 : 0} board · ${page.rams.length} RAM` : ""
+                action: page.st?.openrgb?.installed ? "Detect again" : ""; actionIcon: "refresh"
+                onActed: Lighting.rescan()
+            }
         }
     }
 }

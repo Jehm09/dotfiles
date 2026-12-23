@@ -46,7 +46,9 @@ ORGB_FX = {"static": ["static", "direct"], "wallpaper": ["static", "direct"], "t
            "storm": ["static", "direct"], "flickering": ["static", "direct"], "rain": ["breathing"],
            **{fx: ["spectrum cycle", "rainbow"] for fx in ("watercolor", "nebula", "colorwarp", "rotator")},
            **{fx: ["rainbow", "spectrum cycle"] for fx in ("pastel", "spiral", "pastelspiral")},
-           "colorpulse": ["breathing"], "liquid": ["static", "direct"]}
+           "colorpulse": ["breathing"], "liquid": ["static", "direct"],
+           # por ventilador (Split, Fade across, Music): placa y RAM quedan en el color 1
+           **{fx: ["static", "direct"] for fx in ("split", "fade", "music")}}
 LCD_MODES = {"liquid": 0, "cpu": 2, "gpu": 3, "both": 6, "clock": 9, "image": 10}
 
 
@@ -111,6 +113,15 @@ def service_state():
             "memory": rss if active else 0, "cpu": round(max(0.0, cpu), 1) if active else 0}
 
 
+def led_counts(serial):
+    """LEDs de cada canal del hub (los QX tienen 34, la bomba con pantalla 44): de la base de OpenLinkHub."""
+    try:
+        devs = json.load(open(f"/var/lib/openlinkhub/database/led/{serial}.json")).get("devices") or {}
+        return {int(k): int(v.get("ledChannels") or 34) for k, v in devs.items()}
+    except (OSError, ValueError):
+        return {}
+
+
 def link_hubs():
     devices = (api("/api/devices/") or {}).get("devices") or {}
     hubs = []
@@ -119,8 +130,10 @@ def link_hubs():
         members = dev.get("devices") or {}
         if not members:
             continue
+        leds = led_counts(serial)
         hubs.append({"serial": serial, "product": d.get("Product", ""),
                      "members": sorted(({"channel": m.get("channelId"), "name": m.get("name", ""), "label": m.get("label", ""),
+                                         "leds": leds.get(m.get("channelId"), 44 if m.get("AIO") else 34),
                                          "rgb": m.get("rgb", ""), "temperature": m.get("temperature", 0), "rpm": m.get("rpm", 0),
                                          # campos sin etiqueta json en OpenLinkHub: salen con el nombre de Go
                                          "pump": bool(m.get("AIO")), "lcd": bool(m.get("LCDSerial"))}
@@ -130,19 +143,24 @@ def link_hubs():
 
 # Velocidad de ventiladores y bomba (Settings → Lighting → Fans). Quiet y Performance son de OpenLinkHub y miden la
 # CPU; Balanced es propio y mide el líquido como "Equilibrado" de iCUE: ~60% (~1450 RPM en los QX) a 35 °C.
-FAN_PROFILES = ("Quiet", "Balanced", "Performance")
+FAN_PROFILES = ("Quiet", "Balanced", "Performance", "Max")
 BALANCED = {"fans": [(20, 50), (30, 55), (35, 60), (40, 70), (45, 85), (50, 100), (60, 100)],
             "pump": [(20, 70), (35, 75), (45, 90), (50, 100), (60, 100)]}
 
 
+# Max: ventiladores y bomba al 100% (alertas de temperatura). Propio y no el aioCriticalTemperature de OpenLinkHub,
+# que olh_heal_speed trata como "quedó trabado"
+CURVES = {"Balanced": BALANCED, "Max": {"fans": [(0, 100), (65, 100)], "pump": [(0, 100), (65, 100)]}}
+
+
 def olh_fan_profile(name):
     name = name if name in FAN_PROFILES else "Balanced"
-    if name == "Balanced":
+    if name in CURVES:
         existing = (api("/api/temperatures/") or {}).get("data") or {}
-        if "Balanced" not in existing:
-            api("/api/temperatures/new", {"profile": "Balanced", "sensor": 2, "static": False, "linear": False, "zeroRpm": False})
-            for kind, points in ((0, BALANCED["pump"]), (1, BALANCED["fans"])):
-                api("/api/temperatures/updateGraph", {"profile": "Balanced", "updateType": kind,
+        if name not in existing:
+            api("/api/temperatures/new", {"profile": name, "sensor": 2, "static": False, "linear": False, "zeroRpm": False})
+            for kind, points in ((0, CURVES[name]["pump"]), (1, CURVES[name]["fans"])):
+                api("/api/temperatures/updateGraph", {"profile": name, "updateType": kind,
                                                       "points": [{"x": x, "y": y} for x, y in points]}, "PUT")
     return name
 
@@ -201,26 +219,27 @@ def olh_effect(look, speed):
     """Perfil de OpenLinkHub y lo que se le manda. Los tiempos imitan la vista previa de Settings (lightfx.js):
     sp = 0.2 + speed / 40. OpenLinkHub mide `speed` en segundos (1–10)."""
     fx, color = look["fx"], look["color"]
+    two = look.get("color2") or ""          # segundo color elegido ("" = el automático de siempre)
     sp = 0.2 + speed / 40
     secs = lambda x: round(max(1.0, min(10.0, x)), 2)
     black = rgb("#000000")
     if fx == "off":
         return "static", {"startColor": black, "endColor": black, "speed": 1}
-    if fx == "breathing":           # de ida y vuelta entre el color y apagado (colorshift), sin saltos
-        return "colorshift", {"startColor": rgb(color), "endColor": black, "speed": secs(math.pi / (2 * sp))}
+    if fx == "breathing":           # de ida y vuelta entre el color y el segundo o apagado (colorshift), sin saltos
+        return "colorshift", {"startColor": rgb(color), "endColor": rgb(two) if two else black, "speed": secs(math.pi / (2 * sp))}
     if fx == "cycle":               # todo el PC del mismo color, recorriendo el círculo de colores
         wheel = ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff"]
         return "gradient", {"startColor": rgb(color), "endColor": rgb(color), "speed": secs(9 / sp), "colorZones": zones(wheel)}
     if fx == "rainbow":             # arcoíris girando en cada ventilador
         return "rainbow", {"startColor": rgb(color), "endColor": rgb(color), "speed": secs(6 / sp)}
-    if fx == "spectrum":            # el color va y viene hacia sus vecinos (±50°)
-        stops = [color, hue_shift(color, 50), color, hue_shift(color, -50)]
+    if fx == "spectrum":            # los colores elegidos (2–4) o el color yendo y viniendo hacia sus vecinos (±50°)
+        stops = [color, two] + [c for c in look.get("stops") or [] if c] if two else [color, hue_shift(color, 50), color, hue_shift(color, -50)]
         return "gradient", {"startColor": rgb(color), "endColor": rgb(color), "speed": secs(2 * math.pi / sp), "colorZones": zones(stops)}
-    if fx == "spin":                # una luz que da vueltas en el aro de cada ventilador
-        return "circle", {"startColor": rgb(color), "endColor": rgb(color), "speed": secs(2.5 / sp)}
+    if fx == "spin":                # una luz que da vueltas en el aro; con segundo color cambia de 1 a 2 alrededor
+        return "circle", {"startColor": rgb(color), "endColor": rgb(two or color), "speed": secs(2.5 / sp)}
     if fx in OLH_MORE:              # el resto de efectos del hub, tal cual
         profile, base, end = OLH_MORE[fx]
-        end = {"same": color, "black": "#000000", "white": "#ffffff", "near": hue_shift(color, 40), "far": hue_shift(color, 90)}[end]
+        end = two or {"same": color, "black": "#000000", "white": "#ffffff", "near": hue_shift(color, 40), "far": hue_shift(color, 90)}[end]
         start = "#ffffff" if fx == "rotator" else color
         return profile, {"startColor": rgb(start), "endColor": rgb(end), "speed": secs(base * 1.325 / sp)}
     if fx == "liquid":              # frío → caliente según el líquido del AIO (cambia despacio)
@@ -230,14 +249,60 @@ def olh_effect(look, speed):
     return "static", {"startColor": rgb(color), "endColor": rgb(color), "speed": 1}
 
 
-def olh_apply(look, brightness, speed, lcd):
+# Split, Fade across y Music: un color por ventilador con el perfil por LED ("led") de OpenLinkHub. Dónde está cada
+# uno sale del Layout (igual que place() en lightingfx.js); Music lo va cambiando Lighting.qml con lo que suena.
+PER_FAN_FX = ("split", "fade", "music")
+
+
+def place(slot, layout):
+    if not slot or slot == "pump":
+        return 0.5, 0
+    side, _, i = slot.partition("-")
+    i, n = int(i or 1), int(layout.get(side) or 1)
+    return {"top": (1.0, 1), "rear": (0.8, 1), "bottom": (0.0, 0),
+            "front": (0.85 - 0.7 * (i - 1) / (n - 1) if n > 1 else 0.5, 0)}.get(side, (0.5, 0))
+
+
+def mix(a, b, f):
+    a, b = a.lstrip("#"), b.lstrip("#")
+    return "#" + "".join(f"{round(int(a[k:k + 2], 16) + (int(b[k:k + 2], 16) - int(a[k:k + 2], 16)) * f):02x}" for k in (0, 2, 4))
+
+
+def per_fan_color(look, slot, layout, index, count):
+    color, two = look["color"], look.get("color2") or ""
+    if slot is None:                 # sin ubicar en el Layout: alterna / reparte por orden
+        pos, group = (index / max(1, count - 1)), index % 2
+    else:
+        pos, group = place(slot, layout)
+    if look["fx"] == "split":
+        return (two or hue_shift(color, 180)) if group else color
+    if look["fx"] == "fade":
+        return mix(color, two or hue_shift(color, 90), pos)
+    return mix("#000000", color, 0.25)          # music: tenue hasta que algo suene
+
+
+def olh_apply_per_fan(hub, look, layout):
+    slots = (layout or {}).get("slots") or {}
+    members = hub["members"]
+    for n, m in enumerate(members):
+        c = led(per_fan_color(look, slots.get(f'{hub["serial"]}:{m["channel"]}'), layout or {}, n, len(members)))
+        r, g, b = (int(c[k:k + 2], 16) for k in (0, 2, 4))
+        api("/api/color/setLedData", {"deviceId": hub["serial"], "channelId": m["channel"], "subDeviceId": 0, "save": True,
+                                      "colorZones": {str(i): {"red": r, "green": g, "blue": b} for i in range(m.get("leds") or 34)}})
+    api("/api/color", {"deviceId": hub["serial"], "channelId": -1, "profile": "led"})
+
+
+def olh_apply(look, brightness, speed, lcd, layout=None):
     for hub in link_hubs():
         serial = hub["serial"]
         fx = look["fx"]
-        profile, data = olh_effect(look, speed)
-        api("/api/color/change", dict({"deviceId": serial, "profile": profile, "middleColor": rgb("#ffd21e"),
-                                       "rgbMinTemp": 35, "rgbMaxTemp": 85}, **data), "PUT")
-        api("/api/color", {"deviceId": serial, "channelId": -1, "profile": profile})
+        if fx in PER_FAN_FX:
+            olh_apply_per_fan(hub, look, layout)
+        else:
+            profile, data = olh_effect(look, speed)
+            api("/api/color/change", dict({"deviceId": serial, "profile": profile, "middleColor": rgb("#ffd21e"),
+                                           "rgbMinTemp": 35, "rgbMaxTemp": 85}, **data), "PUT")
+            api("/api/color", {"deviceId": serial, "channelId": -1, "profile": profile})
         api("/api/brightness/gradual", {"deviceId": serial, "brightness": 0 if fx == "off" else int(brightness)})
         for m in hub["members"]:
             if m["lcd"] and lcd:
@@ -344,7 +409,7 @@ def looks_from(cfg):
         look = dict(scene) if d.get("follow", True) else {"fx": d.get("fx", "static"), "color": d.get("color", "#ffffff")}
         if look.get("fx") == "wallpaper":
             look["color"] = wp[0]
-        look["color2"] = wp[1] if look.get("fx") in ("wallpaper", "spectrum") else look.get("color")
+        look.setdefault("color2", "")
         if not on:
             look["fx"] = "off"
         look.setdefault("color", "#ffffff")
@@ -357,7 +422,7 @@ def cmd_apply(cfg):
     bri, spd = cfg.get("scene", {}).get("brightness", 80), cfg.get("scene", {}).get("speed", 45)
     if service_state()["active"]:
         olh_heal_speed(cfg.get("fans", "Balanced"))
-        olh_apply(looks["link"], bri, spd, cfg.get("lcd") if cfg.get("enabled", True) else {"mode": "off"})
+        olh_apply(looks["link"], bri, spd, cfg.get("lcd") if cfg.get("enabled", True) else {"mode": "off"}, cfg.get("layout"))
     openrgb_apply({"board": looks["board"], "ram": looks["ram"]}, bri, spd)
 
 
@@ -405,6 +470,15 @@ def cmd_power(on, cfg):
             olh_apply({"fx": "off", "color": "#000000"}, 0, 50, {"mode": "off"})
         openrgb_apply({"board": {"fx": "off", "color": "#000000"}, "ram": {"fx": "off", "color": "#000000"}}, 0, 0)
         systemctl("stop")
+
+
+def cmd_heal(cfg):
+    """OpenLinkHub quedó leyendo basura del hub (líquido a 200+ °C → ventiladores al máximo): reiniciarlo lo
+    vuelve a inicializar. Pasa si otro programa (p. ej. `openrgb` a mano) le habla al hub mientras lo maneja."""
+    if service_state()["active"]:
+        systemctl("stop")
+        time.sleep(1)
+    cmd_power(True, cfg)
 
 
 def cmd_identify(serial, channel):
@@ -499,6 +573,8 @@ def main(argv):
         cmd_power(argv[2] == "on", json.loads(argv[3]) if len(argv) > 3 else {})
     elif cmd == "fans":
         cmd_fans(argv[2])
+    elif cmd == "heal":
+        cmd_heal(json.loads(argv[2]))
     elif cmd == "find":
         cmd_find(argv[2], int(argv[3]))
     elif cmd == "identify":
