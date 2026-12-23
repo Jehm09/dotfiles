@@ -19,22 +19,28 @@ Item {
     function open() { input.forceActiveFocus(); input.selectAll(); }
     function close() { input.text = ""; input.focus = false; }
 
-    // Archivo de cada página
+    // Archivos de cada página (con las secciones que viven en su propio archivo)
     readonly property var files: ({
-        quick: "QuickPage", display: "DisplayPage", network: "NetworkPage", bluetooth: "BluetoothSettingsPage", sound: "SoundPage", "sound/sounds": "SystemSoundsPage", notifications: "NotificationsPage",
-        apps: "DefaultAppsPage", lighting: "LightingPage", appearance: "AppearancePage", themes: "ThemesPage", bar: "BarPage",
-        animations: "AnimationsPage", background: "BackgroundPage", keybinds: "KeybindsPage", interface: "InterfacePage",
-        calendar: "CalendarPage", lock: "LockPage", services: "ServicesPage", monitor: "MonitorPage", performance: "PerformancePage",
-        disks: "CleanupPage", update: "UpdatePage", about: "AboutPage"
+        quick: ["QuickPage"], display: ["DisplayPage"], network: ["NetworkPage"], bluetooth: ["BluetoothSettingsPage"], sound: ["SoundPage"],
+        "sound/sounds": ["SystemSoundsPage"], notifications: ["NotificationsPage"], camera: ["CameraPage"], apps: ["DefaultAppsPage"],
+        lighting: ["LightingPage"], appearance: ["AppearancePage"], themes: ["ThemesPage"], bar: ["BarPage"], animations: ["AnimationsPage"],
+        background: ["BackgroundPage"], keybinds: ["KeybindsPage"], interface: ["InterfacePage"], calendar: ["CalendarPage"],
+        lock: ["LockPage"], services: ["ServicesPage"], monitor: ["MonitorPage"], performance: ["PerformancePage", "StartupSection"],
+        disks: ["DiskHealthSection", "CleanupPage"], update: ["UpdatePage"], about: ["AboutPage"]
     })
-    // { key: [{ label, description, section }] } a medida que se leen los archivos
-    property var parsed: ({})
+    // { archivo: [{ label, description, section }] } a medida que se leen; parsed junta los de cada página
+    property var parsedFiles: ({})
+    readonly property var parsed: {
+        const out = {};
+        for (const key in files) out[key] = [].concat(...Array.from(files[key], f => parsedFiles[f] ?? []));
+        return out;
+    }
     Instantiator {
-        model: Object.keys(root.files)
+        model: [].concat(...Object.keys(root.files).map(k => Array.from(root.files[k])))
         delegate: FileView {
             required property string modelData
-            path: Quickshell.shellPath("modules/settings/pages/" + root.files[modelData] + ".qml")
-            onLoaded: { const all = Object.assign({}, root.parsed); all[modelData] = SearchIndex.parse(text()); root.parsed = all; }
+            path: Quickshell.shellPath("modules/settings/pages/" + modelData + ".qml")
+            onLoaded: { const all = Object.assign({}, root.parsedFiles); all[modelData] = SearchIndex.parse(text()); root.parsedFiles = all; }
         }
     }
 
@@ -103,7 +109,7 @@ Item {
         ["quick", "Game mode", "gaming"],
         ["quick", "Do not disturb", "notifications dnd"],
         ["quick", "Keep awake", "idle inhibit"],
-        ["keybinds", "Keyboard shortcuts", "keys cheatsheet keybinds"],
+        ["keybinds", "Keyboard shortcuts", "keys cheatsheet keybinds", "Window"],
         ["interface", "Web search", "google search engine"],
         ["interface", "Sidebar card", "music player style media vinyl spectrum cava ambient visualizer"],
         ["interface", "Bar player", "music player popup"],
@@ -126,7 +132,7 @@ Item {
         ["services", "City", "weather location"],
         ["calendar", "API key", "holidays festivos keyring token"],
         ["disks", "Health", "disk drive smart nvme ssd failing errors wear life warn"],
-        ["disks", "Clean", "disk space free junk cache pacman paccache paru yay mise docker trash coredump journal logs orphans"],
+        ["disks", "Clean", "disk space free junk cache pacman paccache paru yay mise docker trash coredump journal logs orphans", "Cleanup"],
         ["disks", "Keep it clean", "remind automatic monthly weekly schedule trim package cache hook"],
         ["update", "System packages", "pacman paru aur upgrade sudo news pacnew"],
         ["update", "Notify me", "new dotfiles commits github repo pull other computer"],

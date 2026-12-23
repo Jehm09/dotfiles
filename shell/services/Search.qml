@@ -67,7 +67,11 @@ Singleton {
         const c = Object.assign({}, usage.counts);
         c[entry.id] = (c[entry.id] ?? 0) + 1;
         usage.counts = c;
-        entry.execute();
+        // MangoHud solo en los juegos: Steam (y los accesos a sus juegos, que abren Steam) va con MANGOHUD=1 y sus
+        // juegos lo heredan; el resto de las apps no carga la capa
+        const cmd = Array.from(entry.command ?? []);
+        if (/(^|\/)steam$/.test(cmd[0] ?? "")) Quickshell.execDetached(["env", "-u", "DISABLE_MANGOHUD", "MANGOHUD=1", ...cmd]);
+        else entry.execute();
     }
 
     readonly property var frequentApps: {

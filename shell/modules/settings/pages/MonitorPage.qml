@@ -563,7 +563,9 @@ Page {
     Section {
         id: procSec
         bare: true
-        icon: "list"; title: "Processes"; subtitle: page.allProcs ? "Top 8" : "Grouped by app · top 8"
+        icon: "list"; title: "Processes"
+        // Como el Administrador de tareas: 100% es todo el procesador, no un núcleo
+        subtitle: (page.allProcs ? "Top 8" : "Grouped by app · top 8") + (SysMonitor.cpuThreads ? ` · CPU is the share of all ${SysMonitor.cpuThreads} threads` : "")
         actions: Segmented { options: [{ value: false, label: "Apps" }, { value: true, label: "All processes" }]; value: page.allProcs; onPicked: v => page.allProcs = v }
         Card {
             id: procCard

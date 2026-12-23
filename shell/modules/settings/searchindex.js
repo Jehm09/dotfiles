@@ -28,10 +28,11 @@ function prop(own, name) {
     return m ? m[1].replace(/\\(.)/g, "$1") : "";
 }
 
-// [{ label, description, section }]; las secciones van con label vacío
+// [{ label, description, section }]; las secciones van con label vacío. Un GroupTitle (título chico que agrupa
+// secciones, p. ej. Startup) cuenta como sección para las filas que siguen y no están en una Section con título
 function parse(text) {
-    const sections = [], rows = [];
-    const re = /\b(SettingRow|Section)\s*\{/g;
+    const sections = [], headings = [], rows = [];
+    const re = /\b(SettingRow|Section|GroupTitle)\s*\{/g;
     let m;
     while ((m = re.exec(text))) {
         const open = m.index + m[0].length - 1;
@@ -39,13 +40,18 @@ function parse(text) {
         if (m[1] === "Section") {
             const title = prop(b.own, "title");
             if (title) sections.push({ title, subtitle: prop(b.own, "subtitle"), start: open, end: b.end });
+        } else if (m[1] === "GroupTitle") {
+            const title = prop(b.own, "text");
+            if (title) headings.push({ title, pos: open });
         } else {
             const label = prop(b.own, "label");
             if (label) rows.push({ label, description: prop(b.own, "description"), pos: open });
         }
     }
-    const sectionOf = pos => sections.filter(s => s.start < pos && pos < s.end).pop()?.title ?? "";
+    const sectionOf = pos => sections.filter(s => s.start < pos && pos < s.end).pop()?.title
+        ?? headings.filter(h => h.pos < pos).pop()?.title ?? "";
     return sections.map(s => ({ label: "", description: s.subtitle, section: s.title }))
+        .concat(headings.map(h => ({ label: "", description: "", section: h.title })))
         .concat(rows.map(r => ({ label: r.label, description: r.description, section: sectionOf(r.pos) })));
 }
 

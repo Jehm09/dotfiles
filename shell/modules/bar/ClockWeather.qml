@@ -26,7 +26,7 @@ Row {
         padding: Theme.s(10)
         spacing: Theme.s(4)
         onClicked: GlobalState.openCalendar("", "weather")
-        Icon { text: Weather.icon; fill: true; size: Theme.s(16); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
+        WeatherIcon { name: Weather.icon; size: Theme.s(16); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
         Label { text: Weather.temperature + "°C"; anchors.verticalCenter: parent.verticalCenter }
     }
 }

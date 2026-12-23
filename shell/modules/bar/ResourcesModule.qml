@@ -54,7 +54,9 @@ Row {
             Label { visible: ring.mode === "letter"; anchors.centerIn: parent; text: ring.label[0]; font.pixelSize: Theme.s(10); font.weight: Font.Bold; color: ring.hot ? Theme.error : Theme.textHi }
         }
         property real animated: value
-        Behavior on animated { Anim { duration: 600 } }
+        // Solo se anima si se ve y el cambio se nota: oculto ("Only on warning") o por 1-2% redibujaba las dos
+        // barras a 144-180 Hz durante 600 ms cada 2 s, para nada
+        Behavior on animated { enabled: ring.visible && Math.abs(ring.value - ring.animated) >= 0.02; Anim { duration: 600 } }
         // Identificador: texto (CPU/RAM…) o ícono, según Settings → Performance
         Label { visible: Config.options.performance.ringLabels === "text"; text: ring.label; color: Theme.textDim; font.pixelSize: Theme.s(11); anchors.verticalCenter: parent.verticalCenter }
         Label { visible: Config.options.bar.resourcesShowValues; text: Math.round(ring.value * 100) + "%"; anchors.verticalCenter: parent.verticalCenter }

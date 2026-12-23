@@ -27,8 +27,8 @@ hl.env("XDG_MENU_PREFIX", "plasma-")
 -- Virtual environment
 hl.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV", home_dir .. "/.local/state/quickshell/.venv")
 
--- MangoHud en todo lo Vulkan (capa implícita). OpenGL sigue necesitando `mangohud %command%` en Steam
-hl.env("MANGOHUD", "1")
+-- MangoHud solo en los juegos: el lanzador del shell abre Steam con MANGOHUD=1 (services/Search.qml) y sus juegos
+-- lo heredan. Global (MANGOHUD=1 acá) cargaba su capa Vulkan en todo: Zed, el shell. OpenGL: `mangohud %command%`
 
 -- Cursor para todo lo que no lee gsettings (XWayland, Qt, Electron, juegos): sin esto caen al default del
 -- sistema (/usr/share/icons/default → Adwaita) y el puntero cambia según la ventana. Se elige en

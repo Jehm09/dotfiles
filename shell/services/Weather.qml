@@ -77,16 +77,32 @@ Singleton {
         });
     }
 
-    // Códigos WMO → ícono de Material Symbols
+    // Códigos WMO → ícono de Material Symbols. rainy_light/rainy_heavy son solo las gotas, sin nube: todo es "rainy"
+    // Color de una temperatura en una escala fija (mockup 37, opción C): el mismo color significa lo mismo cualquier
+    // semana. 10° azul, 17° celeste, 24° amarillo, 30° naranja, 35° rojo
+    readonly property var tempScale: [[10, [122, 162, 247]], [17, [125, 207, 255]], [24, [224, 175, 104]], [30, [255, 158, 100]], [35, [247, 118, 142]]]
+    function tempColor(t) {
+        const s = tempScale;
+        let c = s[s.length - 1][1];
+        if (t <= s[0][0]) c = s[0][1];
+        else for (let i = 1; i < s.length; i++) {
+            if (t > s[i][0]) continue;
+            const k = (t - s[i - 1][0]) / (s[i][0] - s[i - 1][0]), a = s[i - 1][1], b = s[i][1];
+            c = a.map((v, j) => v + (b[j] - v) * k);
+            break;
+        }
+        return Qt.rgba(c[0] / 255, c[1] / 255, c[2] / 255, 1);
+    }
+
     function iconFor(code, day) {
         if (code === 0) return [day ? "clear_day" : "clear_night", "Clear"];
         if (code <= 2) return [day ? "partly_cloudy_day" : "partly_cloudy_night", "Partly cloudy"];
         if (code === 3) return ["cloud", "Cloudy"];
         if (code <= 48) return ["foggy", "Fog"];
-        if (code <= 57) return ["rainy_light", "Drizzle"];
+        if (code <= 57) return ["rainy", "Drizzle"];
         if (code <= 67) return ["rainy", "Rain"];
         if (code <= 77) return ["weather_snowy", "Snow"];
-        if (code <= 82) return ["rainy_heavy", "Showers"];
+        if (code <= 82) return ["rainy", "Showers"];
         return ["thunderstorm", "Storm"];
     }
 

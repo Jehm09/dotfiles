@@ -6,6 +6,7 @@ import qs.services
 
 // Reloj "Glass": tarjeta de vidrio esmerilado con hora, fecha, cuánto va del día, clima y el próximo evento.
 // backdrop: lo que hay detrás (el fondo del escritorio) para desenfocarlo; sin él, solo el vidrio translúcido.
+// Los cambios se animan como en el mockup 36.
 Item {
     id: root
     required property var cfg
@@ -64,12 +65,11 @@ Item {
         width: root.width - root.pad * 2
         spacing: Theme.s(4 * root.k)
 
-        Label {
+        RollingTime {
             text: Qt.formatTime(root.now, "HH:mm")
-            color: Theme.textHi; font.pixelSize: Theme.s(76 * root.k); font.weight: Font.Light; font.letterSpacing: -Theme.s(2 * root.k)
-            renderType: Text.QtRendering
+            color: Theme.textHi; pixelSize: Theme.s(76 * root.k); weight: Font.Light; letterSpacing: -Theme.s(2 * root.k)
         }
-        Label { visible: root.cfg.showDate; text: Qt.locale().toString(root.now, "dddd, d MMMM"); color: Theme.text; font.pixelSize: Theme.s(17 * root.k) }
+        SwapText { visible: root.cfg.showDate; text: Qt.locale().toString(root.now, "dddd, d MMMM"); color: Theme.text; pixelSize: Theme.s(17 * root.k) }
         // Cuánto va del día
         Item { width: 1; height: Theme.s(8 * root.k) }
         Rectangle {
@@ -78,6 +78,7 @@ Item {
             Rectangle {
                 height: parent.height; radius: parent.radius; color: Theme.primary
                 width: parent.width * (root.now.getHours() * 60 + root.now.getMinutes()) / 1440
+                Behavior on width { Anim { duration: Math.round(800 * Theme.motion) } }
             }
         }
         Item { width: 1; height: Theme.s(10 * root.k); visible: weatherRow.visible || eventRow.visible }
@@ -91,30 +92,35 @@ Item {
             Row {
                 spacing: Theme.s(10 * root.k)
                 anchors.verticalCenter: parent.verticalCenter
-                Icon { text: Weather.icon; fill: true; size: Theme.s(22 * root.k); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: Weather.temperature + " °C · " + Weather.description; color: Theme.textHi; font.pixelSize: Theme.s(15 * root.k)
-                    anchors.verticalCenter: parent.verticalCenter }
+                WeatherSwap { name: Weather.icon; size: Theme.s(22 * root.k); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.s(5 * root.k)
+                    CountText { value: Weather.temperature; format: "%1 °C ·"; color: Theme.textHi; font.pixelSize: Theme.s(15 * root.k)
+                        anchors.verticalCenter: parent.verticalCenter }
+                    SwapText { text: Weather.description; color: Theme.textHi; pixelSize: Theme.s(15 * root.k); anchors.verticalCenter: parent.verticalCenter }
+                }
             }
-            Label {
+            Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 visible: Weather.daily.length > 0
-                text: Weather.daily.length ? `↑${Math.round(Weather.daily[0].max)}° ↓${Math.round(Weather.daily[0].min)}°` : ""
-                color: Theme.textDim; font.pixelSize: Theme.s(14 * root.k)
+                CountText { value: Weather.daily[0]?.max ?? 0; format: "↑%1° "; color: Theme.textDim; font.pixelSize: Theme.s(14 * root.k) }
+                CountText { value: Weather.daily[0]?.min ?? 0; format: "↓%1°"; color: Theme.textDim; font.pixelSize: Theme.s(14 * root.k) }
             }
         }
-        Row {
+        Item {
             id: eventRow
             visible: root.nextEvent !== null
-            spacing: Theme.s(10 * root.k)
-            topPadding: weatherRow.visible ? Theme.s(4 * root.k) : 0
-            Rectangle { width: Theme.s(4 * root.k); height: evCol.height; radius: width / 2
-                color: root.nextEvent ? CalendarEvents.colorOf(root.nextEvent) : Theme.secondary }
-            Column {
-                id: evCol
-                width: content.width - Theme.s(14 * root.k)
-                Label { width: parent.width; text: root.nextEvent ? CalendarEvents.titleOf(root.nextEvent) : ""
-                    color: Theme.textHi; font.pixelSize: Theme.s(15 * root.k); font.weight: Font.Medium }
-                Label { text: root.nextEvent ? root.eventWhen(root.nextEvent) : ""; color: Theme.textDim; font.pixelSize: Theme.s(13 * root.k) }
+            width: parent.width
+            height: ev.height + ev.y
+            ClockEvent {
+                id: ev
+                y: weatherRow.visible ? Theme.s(4 * root.k) : 0
+                width: parent.width
+                k: root.k
+                title: root.nextEvent ? CalendarEvents.titleOf(root.nextEvent) : ""
+                when: root.nextEvent ? root.eventWhen(root.nextEvent) : ""
+                tone: root.nextEvent ? CalendarEvents.colorOf(root.nextEvent) : Theme.secondary
             }
         }
     }

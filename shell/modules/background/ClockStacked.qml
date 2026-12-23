@@ -3,7 +3,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Reloj "Stacked": horas arriba y minutos abajo, gruesos; el minuto en el color de acento.
+// Reloj "Stacked": horas arriba y minutos abajo, gruesos; el minuto en el color de acento. Los cambios se animan
+// como en el mockup 36 (dígitos que ruedan, fecha que se desenfoca, grados que cuentan).
 Column {
     id: root
     required property var cfg
@@ -14,15 +15,14 @@ Column {
     Column {
         spacing: -Theme.s(34 * k)
         Repeater {
-            model: [{ text: Qt.formatTime(root.now, "HH"), color: Theme.textHi }, { text: Qt.formatTime(root.now, "mm"), color: Theme.primary }]
-            Label {
+            model: [{ format: "HH", color: Theme.textHi }, { format: "mm", color: Theme.primary }]
+            RollingTime {
                 required property var modelData
-                text: modelData.text
+                text: Qt.formatTime(root.now, modelData.format)
                 color: modelData.color
-                font.pixelSize: Theme.s(150 * root.k)
-                font.weight: Font.ExtraBold
-                font.letterSpacing: -Theme.s(5 * root.k)
-                renderType: Text.QtRendering
+                pixelSize: Theme.s(150 * root.k)
+                weight: Font.ExtraBold
+                letterSpacing: -Theme.s(5 * root.k)
             }
         }
     }
@@ -30,15 +30,15 @@ Column {
         visible: root.cfg.showDate || (root.cfg.showWeather && Weather.ready)
         spacing: Theme.s(6 * root.k)
         leftPadding: Theme.s(4 * root.k)
-        Label {
+        SwapText {
             visible: root.cfg.showDate
             text: Qt.locale().toString(root.now, "ddd d MMM") + (root.cfg.showWeather && Weather.ready ? "  ·" : "")
-            color: Theme.textHi; font.pixelSize: Theme.s(19 * root.k); font.weight: Font.Medium
+            color: Theme.textHi; pixelSize: Theme.s(19 * root.k); weight: Font.Medium
             anchors.verticalCenter: parent.verticalCenter
         }
-        Icon { visible: root.cfg.showWeather && Weather.ready; text: Weather.icon; fill: true; size: Theme.s(20 * root.k); color: Theme.tertiary
+        WeatherSwap { visible: root.cfg.showWeather && Weather.ready; name: Weather.icon; size: Theme.s(20 * root.k); color: Theme.tertiary
             anchors.verticalCenter: parent.verticalCenter }
-        Label { visible: root.cfg.showWeather && Weather.ready; text: Weather.temperature + "°"
+        CountText { visible: root.cfg.showWeather && Weather.ready; value: Weather.temperature; format: "%1°"
             color: Theme.textHi; font.pixelSize: Theme.s(19 * root.k); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
     }
 }

@@ -22,6 +22,7 @@ Item {
             source: root.picture ? "file://" + root.picture : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true; cache: false; smooth: true; mipmap: true
+            sourceSize.width: 256   // una foto de cámara entera serían ~48 MB decodificada
             playing: root.visible && (Config.options.user.gif === "always" || root.lockScreen)
         }
     }

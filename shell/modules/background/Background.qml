@@ -57,8 +57,9 @@ Variants {
             asynchronous: true
             cache: false
             smooth: true
-            mipmap: true
-            sourceSize: Qt.size(win.modelData.width * 1.25, win.modelData.height * 1.25)
+            // Decodificado al tamaño exacto de la pantalla: se dibuja 1:1, sin mipmaps. El 1.25× de end-4 era para su
+            // parallax (acá no hay) y costaba ~28 MB de RAM por monitor en vez de ~14
+            sourceSize: Qt.size(win.modelData.width, win.modelData.height)
             opacity: 0
             Behavior on opacity { enabled: win.style === "fade"; NumberAnimation { duration: win.duration; easing.type: Easing.InOutQuad } }
             // El fondo anterior se va con el shader del estilo, encima del nuevo

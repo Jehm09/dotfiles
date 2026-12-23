@@ -41,13 +41,15 @@ Item {
 
         // Mini disco con la carátula de etiqueta
         Item {
+            id: disc
             width: Theme.s(20); height: width
             anchors.verticalCenter: parent.verticalCenter
-            RotationAnimation on rotation {
-                from: 0; to: 360; duration: 6000
-                loops: Animation.Infinite
-                running: true
-                paused: !root.playing || Theme.reduceMotion
+            // A 30 cuadros/s y no con RotationAnimation: una animación redibuja la barra a 144-180 Hz en cada
+            // monitor (~5% de CPU por barra, medido) para un disco de 20 px; así ~1%
+            Timer {
+                interval: 33; repeat: true
+                running: root.playing && root.visible && !Theme.reduceMotion
+                onTriggered: disc.rotation = (disc.rotation + 2) % 360
             }
             Rectangle {
                 anchors.fill: parent; radius: width / 2

@@ -43,8 +43,18 @@ Flickable {
         scrollAnim.to = Math.max(0, top < maxY ? top : Math.min(maxY, sectionStops[sections.indexOf(section)] ?? maxY));
         scrollAnim.restart();
     }
-    // Buscador: lleva a la fila con ese label (o a la sección con ese título) y la resalta un momento
+    // Buscador: lleva a la fila con ese label (o a la sección / grupo con ese título) y la resalta un momento.
+    // Hay partes que se arman tarde (Startup lee sus datos al abrir la página): si aún no está se reintenta, y
+    // mientras dura el resaltado se reacomoda si la página cambia de alto
+    property var revealReq: null
+    property Item revealTarget: null
     function reveal(label, section) {
+        revealReq = { label: label, section: section };
+        revealTarget = null;
+        revealRetry.left = 20;
+        return revealNow();
+    }
+    function revealNow() {
         const find = (item, test) => {
             for (const c of item.children) {
                 if (!c.visible) continue;
@@ -54,19 +64,47 @@ Flickable {
             }
             return null;
         };
+        const { label, section } = revealReq;
         const target = (label && find(column, c => c.label === label && c.description !== undefined && c.divider !== undefined))
-            || (section && find(column, c => c.isSection && c.title === section));
-        if (!target) return;
-        const p = target.mapToItem(root.contentItem, 0, 0);
-        scrollAnim.to = Math.max(0, Math.min(p.y - height * 0.3, contentHeight - height));
-        scrollAnim.restart();
-        const row = !target.isSection;
-        flash.x = p.x - (row ? Theme.s(8) : Theme.s(6));
-        flash.y = p.y - (row ? 0 : Theme.s(6));
-        flash.width = target.width + (row ? Theme.s(16) : Theme.s(12));
-        flash.height = target.height + (row ? 0 : Theme.s(12));
+            || (section && find(column, c => c.isSection && c.title === section))
+            || (section && find(column, c => c.isHeading && c.text === section));
+        if (!target) {
+            if (revealRetry.left-- > 0) revealRetry.restart();
+            return false;
+        }
+        revealTarget = target;
+        placeReveal();
         flashAnim.restart();
+        return true;
     }
+    // Un título de grupo marca el grupo entero: él y lo que sigue hasta el próximo título
+    function placeReveal() {
+        const t = revealTarget;
+        if (!t) return;
+        const p = t.mapToItem(root.contentItem, 0, 0);
+        let left = p.x, right = p.x + t.width, bottom = p.y + t.height;
+        if (t.isHeading) {
+            const sib = [...t.parent.children];
+            for (let i = sib.indexOf(t) + 1; i < sib.length && !sib[i].isHeading; i++) {
+                const s = sib[i];
+                if (!s.visible || s.height <= 0) continue;
+                const q = s.mapToItem(root.contentItem, 0, 0);
+                left = Math.min(left, q.x); right = Math.max(right, q.x + s.width); bottom = Math.max(bottom, q.y + s.height);
+            }
+        }
+        const row = !t.isSection && !t.isHeading;
+        const pad = row ? 0 : Theme.s(6);
+        flash.x = left - (row ? Theme.s(8) : Theme.s(6));
+        flash.y = p.y - pad;
+        flash.width = right - left + (row ? Theme.s(16) : Theme.s(12));
+        flash.height = bottom - p.y + 2 * pad;
+        // Una fila queda a un tercio de la ventana; un grupo o sección, arriba (así se ve entero si cabe)
+        scrollAnim.to = Math.max(0, Math.min(row ? p.y - height * 0.3 : p.y - Theme.s(24), contentHeight - height));
+        scrollAnim.restart();
+    }
+    Timer { id: revealRetry; property int left: 0; interval: 150; onTriggered: root.revealNow() }
+    onContentHeightChanged: if (flashAnim.running) placeReveal()
+    onHeightChanged: if (flashAnim.running) placeReveal()
     Rectangle {
         id: flash
         parent: root.contentItem
@@ -87,7 +125,7 @@ Flickable {
     // girando) y tope de velocidad alto. Sin Behavior en contentY: lo vuelve lento.
     boundsBehavior: Flickable.StopAtBounds
     maximumFlickVelocity: Theme.s(3500)
-    onMovementStarted: { scrollAnim.stop(); pickedSection = null; }
+    onMovementStarted: { scrollAnim.stop(); pickedSection = null; revealTarget = null; revealRetry.stop(); }
     clip: true
     Anim { id: scrollAnim; target: root; property: "contentY"; duration: 350 }
 

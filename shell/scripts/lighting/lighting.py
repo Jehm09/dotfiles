@@ -102,7 +102,8 @@ def service_state():
     try:
         prev = json.load(open(CPU_SAMPLE))
         if prev["pid"] == num("MainPID") and now > prev["t"]:
-            cpu = (used - prev["ns"]) / 1e9 / (now - prev["t"]) * 100
+            # Porcentaje de todo el procesador (como el System monitor), no de un núcleo
+            cpu = (used - prev["ns"]) / 1e9 / (now - prev["t"]) / (os.cpu_count() or 1) * 100
     except (OSError, ValueError, KeyError):
         pass
     try:

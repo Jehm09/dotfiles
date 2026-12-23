@@ -49,7 +49,7 @@ run_restart_bar() {
     qs kill -p "$dir" 9>&- >/dev/null 2>&1 || true
     sleep 1
     env -u __QUICKSHELL_CRASH_INFO_FD -u __QUICKSHELL_CRASH_DUMP_PID -u __QUICKSHELL_CRASH_SIGNAL \
-        setsid -f env DISABLE_MANGOHUD=1 qs -p "$dir" --log-rules '*.debug=false;qml.debug=true;quickshell.dbus.properties.warning=false' >/dev/null 2>&1 </dev/null 9>&-
+        setsid -f qs -p "$dir" --log-rules '*.debug=false;qml.debug=true;quickshell.dbus.properties.warning=false' >/dev/null 2>&1 </dev/null 9>&-
     success "Bar restarted on the new quickshell"
 }
 

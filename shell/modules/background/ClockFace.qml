@@ -52,42 +52,51 @@ Item {
             sourceComponent: root.others[root.cfg.style] ?? null
         }
 
-        CookieClock {
-            visible: root.cookie
+        // Solo el estilo elegido existe: oculto, el segundero seguía animando y redibujaba el escritorio cada segundo
+        Loader {
+            active: root.cookie
+            visible: active
             anchors.horizontalCenter: parent.horizontalCenter
-            size: Theme.s(230 * root.k)
-            sides: root.cfg.sides
-            showSeconds: root.cfg.showSeconds
-            appear: root.appear
+            sourceComponent: CookieClock {
+                size: Theme.s(230 * root.k)
+                sides: root.cfg.sides
+                showSeconds: root.cfg.showSeconds
+                appear: root.appear
+            }
         }
 
-        Column {
-            visible: root.classic
+        Loader {
+            active: root.classic
+            visible: active
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Theme.s(2 * root.k)
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: Qt.formatTime(clock.date, "HH:mm")
-                color: Theme.textHi
-                font.pixelSize: Theme.s((root.cookie ? 52 : 96) * root.k)
-                font.weight: Font.Light
-                font.letterSpacing: -Theme.s(1)
-            }
-            Label {
-                visible: root.cfg.showDate
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: Qt.locale().toString(clock.date, "dddd, d MMMM")
-                color: Theme.text
-                font.pixelSize: Theme.s((root.cookie ? 16 : 22) * root.k)
-            }
-            Row {
-                visible: root.cfg.showWeather && Weather.ready
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.s(6 * root.k)
-                topPadding: Theme.s(4 * root.k)
-                Icon { text: Weather.icon; fill: true; size: Theme.s(18 * root.k); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: Weather.temperature + "°C · " + Weather.description; color: Theme.textDim; font.pixelSize: Theme.s(13 * root.k)
-                    anchors.verticalCenter: parent.verticalCenter }
+            sourceComponent: Column {
+                spacing: Theme.s(2 * root.k)
+                // Los cambios se animan como en el mockup 36
+                RollingTime {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: Qt.formatTime(clock.date, "HH:mm")
+                    color: Theme.textHi
+                    pixelSize: Theme.s((root.cookie ? 52 : 96) * root.k)
+                    weight: Font.Light
+                    letterSpacing: -Theme.s(1)
+                }
+                SwapText {
+                    visible: root.cfg.showDate
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: Qt.locale().toString(clock.date, "dddd, d MMMM")
+                    color: Theme.text
+                    pixelSize: Theme.s((root.cookie ? 16 : 22) * root.k)
+                }
+                Row {
+                    visible: root.cfg.showWeather && Weather.ready
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Theme.s(6 * root.k)
+                    topPadding: Theme.s(4 * root.k)
+                    WeatherSwap { name: Weather.icon; size: Theme.s(18 * root.k); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
+                    CountText { value: Weather.temperature; format: "%1°C ·"; color: Theme.textDim; font.pixelSize: Theme.s(13 * root.k)
+                        anchors.verticalCenter: parent.verticalCenter }
+                    SwapText { text: Weather.description; color: Theme.textDim; pixelSize: Theme.s(13 * root.k); anchors.verticalCenter: parent.verticalCenter }
+                }
             }
         }
     }

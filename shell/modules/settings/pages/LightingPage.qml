@@ -751,7 +751,7 @@ Page {
                 description: "Corsair iCUE LINK hub, fans, pump and screen · stops when Lights is off"
                 readonly property var olh: parent.olh
                 state_: !olh ? "" : !olh.installed ? "warn" : olh.active ? "ok" : "off"
-                status: !olh ? "" : !olh.installed ? "Missing" : olh.active ? `Running · ${page.mb(olh.memory)} MB · ${olh.cpu.toFixed(1)} % CPU` : "Stopped"
+                status: !olh ? "" : !olh.installed ? "Missing" : olh.active ? `Running · ${page.mb(olh.memory)} MB RAM · ${olh.cpu < 0.1 ? "<0.1" : olh.cpu.toFixed(1)}% of the CPU` : "Stopped"
                 action: olh && !olh.installed ? "Install" : ""
                 onActed: page.inTerminal("if command -v paru >/dev/null; then paru -S --needed openlinkhub-bin; else yay -S --needed openlinkhub-bin; fi")
             }

@@ -66,13 +66,7 @@ Column {
         }
     }
 
-    component Title: Label {
-        topPadding: Theme.s(6)
-        font.pixelSize: Theme.s(11); font.weight: Font.DemiBold; font.letterSpacing: Theme.s(0.8); font.capitalization: Font.AllUppercase
-        color: Theme.textDim
-    }
-
-    Title { text: "Startup" }
+    GroupTitle { text: "Startup" }
     // ---- total y tramos ----
     Rectangle {
         width: parent.width
@@ -137,7 +131,7 @@ Column {
     }
 
     // ---- qué se puede acelerar ----
-    Title { text: "What you can speed up"; visible: root.anyTip }
+    GroupTitle { text: "What you can speed up"; visible: root.anyTip }
     Section {
         id: tips
         visible: root.anyTip
@@ -220,7 +214,7 @@ Column {
     }
 
     // ---- servicios más lentos ----
-    Title { text: "Slowest services"; visible: (root.info?.slowest ?? []).length > 0 }
+    GroupTitle { text: "Slowest services"; visible: (root.info?.slowest ?? []).length > 0 }
     Rectangle {
         visible: (root.info?.slowest ?? []).length > 0
         width: parent.width

@@ -35,12 +35,7 @@ Column {
     Connections { target: DiskHealth; function onInstalledChanged() { root.asking = false; } }
     Component.onCompleted: DiskHealth.refreshRoles()
 
-    Label {
-        text: "Health"
-        topPadding: Theme.s(6)
-        font.pixelSize: Theme.s(11); font.weight: Font.DemiBold; font.letterSpacing: Theme.s(0.8); font.capitalization: Font.AllUppercase
-        color: Theme.textDim
-    }
+    GroupTitle { text: "Health" }
 
     Label {
         visible: DiskHealth.installed && DiskHealth.drives.length === 0

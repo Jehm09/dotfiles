@@ -323,7 +323,7 @@ Scope {
                                 id: nowRow
                                 x: Theme.s(16); anchors.verticalCenter: parent.verticalCenter
                                 spacing: Theme.s(14)
-                                Icon { id: nowIcon; text: Weather.icon; fill: true; size: Theme.s(56); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
+                                WeatherIcon { id: nowIcon; name: Weather.icon; size: Theme.s(56); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
                                 Column {
                                     width: weatherCol.width - nowIcon.width - Theme.s(46)
                                     anchors.verticalCenter: parent.verticalCenter
@@ -390,7 +390,7 @@ Scope {
                                         width: weatherCol.width / Math.max(1, weatherCol.hours.length)
                                         spacing: Theme.s(4)
                                         Label { anchors.horizontalCenter: parent.horizontalCenter; text: hour.index === 0 ? "Now" : Qt.formatTime(hour.modelData.time, "HH:mm"); color: Theme.textDim; font.pixelSize: Theme.s(11.5) }
-                                        Icon { anchors.horizontalCenter: parent.horizontalCenter; text: hour.modelData.icon; fill: true; size: Theme.s(22); color: Theme.tertiary }
+                                        WeatherIcon { anchors.horizontalCenter: parent.horizontalCenter; name: hour.modelData.icon; size: Theme.s(22); color: Theme.tertiary }
                                         Label { anchors.horizontalCenter: parent.horizontalCenter; text: hour.modelData.temp + "°"; color: Theme.textHi }
                                         Label { anchors.horizontalCenter: parent.horizontalCenter; text: hour.modelData.rain + "%"; color: hour.modelData.rain >= 30 ? Theme.primary : Theme.textDim; font.pixelSize: Theme.s(11) }
                                     }
@@ -409,8 +409,8 @@ Scope {
                                 height: Theme.s(34)
                                 Label { id: dayName; width: Theme.s(84); anchors.verticalCenter: parent.verticalCenter
                                     text: day.index === 0 ? "Today" : Qt.formatDate(day.modelData.date, "ddd d"); color: day.index === 0 ? Theme.textHi : Theme.text }
-                                Icon { id: dayIcon; anchors { left: dayName.right; verticalCenter: parent.verticalCenter }
-                                    text: day.modelData.icon; fill: true; size: Theme.s(20); color: Theme.tertiary }
+                                WeatherIcon { id: dayIcon; anchors { left: dayName.right; verticalCenter: parent.verticalCenter }
+                                    name: day.modelData.icon; size: Theme.s(20); color: Theme.tertiary }
                                 Label { id: dayRain; width: Theme.s(44); anchors { left: dayIcon.right; leftMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
                                     text: day.modelData.rain >= 30 ? day.modelData.rain + "%" : ""; color: Theme.primary; font.pixelSize: Theme.s(11.5) }
                                 Label { id: dayMin; width: Theme.s(34); horizontalAlignment: Text.AlignRight; anchors { left: dayRain.right; verticalCenter: parent.verticalCenter }
@@ -424,11 +424,33 @@ Scope {
                                     height: Theme.s(4); radius: height / 2
                                     color: Theme.layer3
                                     readonly property real span: Math.max(1, weatherCol.weekMax - weatherCol.weekMin)
+                                    function xOf(t) { return Math.max(0, Math.min(width, width * (t - weatherCol.weekMin) / span)); }
+                                    // Coloreada por temperatura real (Weather.tempColor): cada tramo con el color de sus grados
                                     Rectangle {
-                                        x: track.width * (day.modelData.min - weatherCol.weekMin) / track.span
-                                        width: Math.max(track.height, track.width * (day.modelData.max - day.modelData.min) / track.span)
+                                        id: dayFill
+                                        readonly property real lo: day.modelData.min
+                                        readonly property real hi: day.modelData.max
+                                        function at(p) { return Weather.tempColor(lo + (hi - lo) * p); }
+                                        x: track.xOf(lo)
+                                        width: Math.max(track.height, track.xOf(hi) - x)
                                         height: parent.height; radius: parent.radius
-                                        color: Theme.tertiary
+                                        gradient: Gradient {
+                                            orientation: Gradient.Horizontal
+                                            GradientStop { position: 0; color: dayFill.at(0) }
+                                            GradientStop { position: 0.25; color: dayFill.at(0.25) }
+                                            GradientStop { position: 0.5; color: dayFill.at(0.5) }
+                                            GradientStop { position: 0.75; color: dayFill.at(0.75) }
+                                            GradientStop { position: 1; color: dayFill.at(1) }
+                                        }
+                                    }
+                                    // Ahora: la temperatura actual sobre la barra de hoy
+                                    Rectangle {
+                                        visible: day.index === 0
+                                        width: Theme.s(15); height: width; radius: width / 2   // 10 px blanco + aro del fondo
+                                        x: Math.round(track.xOf(Weather.temperature) - width / 2)
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: "white"
+                                        border.width: Theme.s(2.5); border.color: Theme.layer1
                                     }
                                 }
                             }

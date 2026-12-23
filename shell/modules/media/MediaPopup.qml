@@ -92,6 +92,7 @@ Scope {
                             source: card.p.trackArtUrl ?? ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
+                            sourceSize.width: 256   // una carátula de YouTube viene a 1280 px; de fondo tenue no hace falta más
                             opacity: 0.12
                         }
 
@@ -102,7 +103,7 @@ Scope {
                             radius: Theme.radiusControl
                             color: Theme.layer3
                             Icon { anchors.centerIn: parent; text: "music_note"; color: Theme.textDim; size: Theme.s(32) }
-                            Image { anchors.fill: parent; source: card.p.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Image { anchors.fill: parent; source: card.p.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: Theme.s(216) }
                         }
 
                         Column {

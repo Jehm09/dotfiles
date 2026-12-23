@@ -120,12 +120,6 @@ Page {
         color: Qt.rgba(tone.r, tone.g, tone.b, 0.14)
         Label { id: tagLabel; anchors.centerIn: parent; text: parent.text; color: parent.tone; font.pixelSize: Theme.s(10.5); font.weight: Font.Medium }
     }
-    component GroupTitle: Label {
-        topPadding: Theme.s(6)
-        font.pixelSize: Theme.s(11); font.weight: Font.DemiBold; font.letterSpacing: Theme.s(0.8); font.capitalization: Font.AllUppercase
-        color: Theme.textDim
-    }
-
     DiskHealthSection {}
     GroupTitle { text: "Cleanup" }
 

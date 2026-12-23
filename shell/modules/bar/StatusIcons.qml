@@ -172,7 +172,10 @@ BarButton {
     readonly property int batPercent: Math.round(batPct * 100)
     readonly property int batState: battery?.state ?? UPowerDeviceState.Unknown
     readonly property bool charging: batState === UPowerDeviceState.Charging
-    readonly property bool batCritical: !charging && batPct <= 0.10
+    // Sin batería (PC de escritorio) UPower informa 0%: no es "crítica" (el ícono oculto parpadeaba sin parar y
+    // redibujaba las barras)
+    readonly property bool hasBattery: battery?.isLaptopBattery ?? false
+    readonly property bool batCritical: hasBattery && !charging && batPct <= 0.10
     readonly property color batTone: charging ? Theme.ok : batCritical ? Theme.error : batPct <= 0.20 ? Theme.warn : Theme.text
     readonly property string batIcon: charging ? "battery_android_bolt" : batCritical ? "battery_android_alert"
         : batPct >= 0.95 ? "battery_android_full" : batPct <= 0.20 ? "battery_android_1" : "battery_android_" + Math.min(6, Math.max(2, Math.ceil(batPct * 6)))
@@ -184,7 +187,7 @@ BarButton {
         return `${batPercent}%` + ((battery?.timeToEmpty ?? 0) > 0 ? ` · ${duration(battery.timeToEmpty)} left` : "") + (batCritical ? " · plug in the charger" : "");
     }
     Conditional {
-        shown: root.battery?.isLaptopBattery ?? false
+        shown: root.hasBattery
         Row {
             id: batPill
             anchors.verticalCenter: parent.verticalCenter
