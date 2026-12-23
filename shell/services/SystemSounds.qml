@@ -153,9 +153,17 @@ Singleton {
     onSinkChanged: sinkChangedAt = Date.now()
     Connections {
         target: Audio
-        function onVolumeChanged() { if (root.ready && Date.now() - root.sinkChangedAt > 1500) volumeTick.restart(); }
+        function onVolumeChanged() {
+            if (!root.ready || Date.now() - root.sinkChangedAt <= 1500) return;
+            // Suena al primer paso, sin esperar; los pasos seguidos (rueda, tecla mantenida) dan uno más al parar, con el nivel final
+            if (volumeTick.running) volumeTick.again = true;
+            else root.volumeSound();
+            volumeTick.restart();
+        }
     }
-    // Un solo tick a la vez (la rueda manda varios pasos seguidos): se espera a que pare y no se encima
-    Timer { id: volumeTick; interval: 400; onTriggered: if (root.cfg.enabled && root.cfg.events.volume && !tickProc.running) { const f = root.source("volume"); if (f) { tickProc.command = root.command(f.path, "volume"); tickProc.running = true; } } }
-    Process { id: tickProc }
+    function volumeSound() {
+        const f = cfg.enabled && cfg.events.volume ? source("volume") : null;
+        if (f) Quickshell.execDetached(command(f.path, "volume"));
+    }
+    Timer { id: volumeTick; property bool again: false; interval: 250; onTriggered: { if (again) root.volumeSound(); again = false; } }
 }
