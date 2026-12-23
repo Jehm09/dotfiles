@@ -583,6 +583,11 @@ if [[ $_do_hwfix == true ]]; then
         success "Logitech mouse fix installed — reboot for the scroll wheel to work"
     fi
     if [[ $_rebuild_initramfs == true ]]; then
+        # Con una actualización en curso que trae kernel, pacman saca el preset un momento y -P falla ("No presets found")
+        if [[ -e /var/lib/pacman/db.lck ]]; then
+            info "A package update is running — waiting for it to finish before rebuilding the initramfs..."
+            while [[ -e /var/lib/pacman/db.lck ]]; do sleep 2; done
+        fi
         info "Rebuilding initramfs (mkinitcpio -P)..."
         sudo mkinitcpio -P
     fi
