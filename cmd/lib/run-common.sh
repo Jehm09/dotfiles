@@ -37,7 +37,7 @@ run_notify() {
     notify-send -a "Dotfiles" "$1" "$2" 2>/dev/null || true
 }
 
-# Only the shell (qs -p ~/.config/quickshell/shell, as autostart.lua starts it).
+# Only the shell (scripts/system/launch-shell.sh, as autostart.lua starts it).
 # The crash-handler variables are dropped for the same reason as QsLaunch.qml,
 # and fd 9 (the run lock) is closed so the new bar does not keep holding it.
 run_restart_bar() {
@@ -49,7 +49,7 @@ run_restart_bar() {
     qs kill -p "$dir" 9>&- >/dev/null 2>&1 || true
     sleep 1
     env -u __QUICKSHELL_CRASH_INFO_FD -u __QUICKSHELL_CRASH_DUMP_PID -u __QUICKSHELL_CRASH_SIGNAL \
-        setsid -f qs -p "$dir" --log-rules '*.debug=false;qml.debug=true;quickshell.dbus.properties.warning=false' >/dev/null 2>&1 </dev/null 9>&-
+        setsid -f "$dir/scripts/system/launch-shell.sh" >/dev/null 2>&1 </dev/null 9>&-
     success "Bar restarted on the new quickshell"
 }
 

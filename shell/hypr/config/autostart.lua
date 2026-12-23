@@ -2,12 +2,10 @@
 -- ./session --nested: Hyprland en una ventana dentro de la sesión real. Solo arranca el shell; lo demás
 -- (D-Bus/systemd, hypridle, portapapeles, audio) ya corre en la sesión de fuera y pisarlo la rompería.
 local nested = os.getenv("SHELL_DEV_ALONGSIDE") == "1"
--- Sin los mensajes de depuración de Quickshell (D-Bus de NetworkManager, Bluetooth, MPRIS): llenaban el log y
--- `qs log -f` se caía al leerlo. Los console.log del shell (qml) se quedan. Tampoco los avisos de propiedades D-Bus:
--- son de apps que publican mal su ícono de bandeja (Glassy no responde IconName), no del shell.
+-- launch-shell.sh: qs -p con los log-rules del shell y, si todas las pantallas están en la NVIDIA, solo su EGL.
 -- Sin DISABLE_MANGOHUD=1: todo lo que abre el shell lo heredaba (también Steam, y sus juegos quedaban sin MangoHud).
 -- Ya no hace falta: MANGOHUD=1 dejó de ser global (env.lua)
-local qsShell = "qs -p " .. SHELL_DIR .. " --log-rules '*.debug=false;qml.debug=true;quickshell.dbus.properties.warning=false'"
+local qsShell = SHELL_DIR .. "/scripts/system/launch-shell.sh"
 
 hl.on("hyprland.start", function ()
     if nested then
