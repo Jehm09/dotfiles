@@ -104,8 +104,10 @@ _render_conf() {
 timeout: $TIMEOUT
 EOF
     [[ -n "$size" ]] && echo "interface_resolution: $size"
+    # Arriba solo el recordatorio de la BIOS (la ayuda de Limine mostraría Edit/Blank Entry, apagados con Secure Boot)
     cat <<EOF
-interface_branding:
+interface_branding: Press S for firmware setup (BIOS)
+interface_branding_colour: 808080
 interface_help_hidden: yes
 EOF
     for k in $(_kernels); do
