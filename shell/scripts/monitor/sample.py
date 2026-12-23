@@ -47,6 +47,27 @@ def cpu_model():
     return re.sub(r"\s+\d+-Core Processor$|\s+Processor$|\(R\)|\(TM\)", "", name).strip()
 
 
+def ram_modules():
+    """Módulos de RAM desde la tabla DMI que udev ya leyó (sin root): tipo, velocidad configurada y la base del módulo.
+    Configurada > base = perfil EXPO/XMP activo (la base es la JEDEC, p. ej. DDR5-4800)."""
+    try:
+        props = subprocess.run(["udevadm", "info", "-q", "property", "-p", "/devices/virtual/dmi/id"],
+                               capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    dev = {}
+    for m in re.finditer(r"^MEMORY_DEVICE_(\d+)_(\w+)=(.*)$", props, re.M):
+        dev.setdefault(m.group(1), {})[m.group(2)] = m.group(3)
+    mods = [d for d in dev.values() if d.get("SIZE", "0").isdigit() and int(d.get("SIZE", "0")) > 0]
+    if not mods:
+        return None
+    speed = lambda d, k: int(d[k]) if d.get(k, "").isdigit() else 0
+    first = mods[0]
+    return {"count": len(mods), "size": int(first["SIZE"]), "type": first.get("TYPE", ""),
+            "speed": max(speed(d, "CONFIGURED_SPEED_MTS") for d in mods), "base": max(speed(d, "SPEED_MTS") for d in mods),
+            "profile": "EXPO" if "AuthenticAMD" in read("/proc/cpuinfo") else "XMP"}
+
+
 CPU_TEMP = next((h for h in (hwmon("k10temp"), hwmon("zenpower"), hwmon("coretemp")) if h), "")
 # Sensor de cada módulo DDR5 (driver spd5118)
 RAM_TEMPS = [f"/sys/class/hwmon/{h}" for h in sorted(os.listdir("/sys/class/hwmon")) if read(f"/sys/class/hwmon/{h}/name").strip() == "spd5118"]
@@ -433,6 +454,7 @@ def main():
         if n == 0:
             out["cpu"]["model"] = cpu_model()
             out["cpu"]["nthreads"] = NCPU
+            out["mem"]["modules"] = ram_modules()
         print(json.dumps(out, separators=(",", ":")), flush=True)
         n += 1
         time.sleep(max(0.05, 1 - (time.time() - now)))

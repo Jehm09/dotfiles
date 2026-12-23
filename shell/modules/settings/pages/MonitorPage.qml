@@ -276,7 +276,12 @@ Page {
     Section {
         id: memSec
         bare: true
-        icon: "memory_alt"; title: "Memory"; subtitle: "RAM, zram and swap"
+        icon: "memory_alt"; title: "Memory"
+        // Velocidad de la RAM: por encima de la base del módulo = perfil EXPO/XMP activo
+        subtitle: { const r = SysMonitor.ramModules;
+            if (!r?.speed) return "RAM, zram and swap";
+            const profile = r.base && r.speed > r.base ? ` · ${r.profile} on (base ${r.base})` : r.base && r.speed === r.base ? ` · ${r.profile} off` : "";
+            return `${r.count} × ${Math.round(r.size / 1073741824)} GB ${r.type} · ${r.speed} MT/s${profile}`; }
         TwoCols {
             Card {
                 width: parent.parent.leftW

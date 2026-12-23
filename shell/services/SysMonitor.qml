@@ -17,6 +17,7 @@ Singleton {
     property var procs: null              // { apps, all } (cada 3 s)
     property string cpuModel: ""
     property int cpuThreads: 0
+    property var ramModules: null         // { count, size, type, speed, base, profile } (una vez)
     // Historiales (0–100 salvo los de bytes/s)
     property var hCpu: []
     property var hSys: []
@@ -39,6 +40,7 @@ Singleton {
 
     function ingest(s) {
         if (s.cpu.model) { root.cpuModel = s.cpu.model; root.cpuThreads = s.cpu.nthreads; }
+        if (s.mem.modules) root.ramModules = s.mem.modules;
         if (s.procs) root.procs = s.procs;
         root.last = s;
         if (root.paused) return;
