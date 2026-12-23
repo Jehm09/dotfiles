@@ -43,7 +43,7 @@ Singleton {
             scene: Object.assign({}, scene, { brightness: alertLook ? Math.max(60, cfg.scene.brightness) : cfg.scene.brightness, speed: alertLook ? 70 : cfg.scene.speed }),
             devices: alertLook ? {} : Object.keys(cfg.devices).reduce((all, k) => { all[k] = Object.assign({}, cfg.devices[k], { color: resolve(cfg.devices[k].color ?? "#ffffff") }); return all; }, {}),
             layout: cfg.layout,
-            fans: cfg.fans, lcd: { mode: cfg.lcd.mode, rotation: cfg.lcd.rotation, brightness: cfg.lcd.brightness } });
+            fans: cfg.fans, customCurve: cfg.customCurve, lcd: { mode: cfg.lcd.mode, rotation: cfg.lcd.rotation, brightness: cfg.lcd.brightness } });
     }
 
     // Una orden a la vez; si llega otra mientras corre, queda la última
@@ -86,13 +86,28 @@ Singleton {
     function endFind() { apply(); }
     function setFans(name) {
         cfg.fans = name;
-        if (cfg.enabled && !alertFansOn) run(["fans", name]);
+        if (cfg.enabled && !alertFansOn) run(["fans", name, JSON.stringify(cfg.customCurve)]);
+    }
+    // Curva propia (Settings → Devices → Custom): se guarda y, si está en uso, se manda a OpenLinkHub
+    function setCustomCurve(curve) {
+        cfg.customCurve = curve;
+        if (cfg.fans === "Custom") setFans("Custom");
+    }
+    // Balanced, los mínimos de seguridad y las curvas de Quiet/Performance, de lighting.py (una sola fuente).
+    // Si OpenLinkHub no estaba al arrancar, faltan Quiet/Performance: loadCurves() lo vuelve a pedir
+    property var curves: null
+    function loadCurves() { curvesProc.running = true; }
+    Process {
+        id: curvesProc
+        running: true
+        command: ["python3", "-B", root.script, "curves"]
+        stdout: StdioCollector { onStreamFinished: { try { root.curves = JSON.parse(text); } catch (e) {} } }
     }
     // Alerta de temperatura: ventiladores y bomba al 100% (perfil Max) hasta que se enfríe
     property bool alertFansOn: false
     function alertFans(on) {
         alertFansOn = on;
-        if (cfg.enabled) run(["fans", on ? "Max" : cfg.fans]);
+        if (cfg.enabled) run(["fans", on ? "Max" : cfg.fans, JSON.stringify(cfg.customCurve)]);
     }
 
     // Lecturas imposibles del hub (los sensores de los ventiladores y el líquido rondan 25–45 °C)

@@ -25,7 +25,7 @@ Item {
         apps: "DefaultAppsPage", lighting: "LightingPage", appearance: "AppearancePage", themes: "ThemesPage", bar: "BarPage",
         animations: "AnimationsPage", background: "BackgroundPage", keybinds: "KeybindsPage", interface: "InterfacePage",
         calendar: "CalendarPage", lock: "LockPage", services: "ServicesPage", monitor: "MonitorPage", performance: "PerformancePage",
-        cleanup: "CleanupPage", update: "UpdatePage", about: "AboutPage"
+        disks: "CleanupPage", update: "UpdatePage", about: "AboutPage"
     })
     // { key: [{ label, description, section }] } a medida que se leen los archivos
     property var parsed: ({})
@@ -61,8 +61,8 @@ Item {
         ["animations", "Windows", "window animations open close popin slide"],
         ["animations", "Switch", "workspace animation slide"],
         ["animations", "Preset", "animation speed calm snappy"],
-        ["background", "Wallpaper", "background image"],
-        ["background", "Desktop clock", "widget cookie"],
+        ["background", "Wallpaper", "background image built-in default space galaxy"],
+        ["background", "Desktop clock", "widget cookie digital stacked glass words weather event size"],
         ["background", "Desktop images", "gif picture photo widget sticker"],
         ["background", "Default folder", "wallpapers directory pictures folder"],
         ["sound", "Output", "speakers headphones output device"],
@@ -87,6 +87,7 @@ Item {
         ["bluetooth", "Start at a fixed volume", "headphones volume on connect"],
         ["performance", "Ring labels", "icons text cpu ram gpu"],
         ["performance", "Only on warning", "hide rings alert threshold"],
+        ["performance", "Startup", "boot time slow bios grub menu wait swap docker services systemd-analyze"],
         ["performance", "Hover details", "temperature disks network totals popup"],
         ["display", "Main monitor", "primary screen order"],
         ["display", "Workspaces per monitor", "workspace count each monitor"],
@@ -124,8 +125,9 @@ Item {
         ["lock", "Preview", "preview lock screen test"],
         ["services", "City", "weather location"],
         ["calendar", "API key", "holidays festivos keyring token"],
-        ["cleanup", "Clean", "disk space free junk cache pacman paccache paru yay mise docker trash coredump journal logs orphans"],
-        ["cleanup", "Keep it clean", "remind automatic monthly weekly schedule trim package cache hook"],
+        ["disks", "Health", "disk drive smart nvme ssd failing errors wear life warn"],
+        ["disks", "Clean", "disk space free junk cache pacman paccache paru yay mise docker trash coredump journal logs orphans"],
+        ["disks", "Keep it clean", "remind automatic monthly weekly schedule trim package cache hook"],
         ["update", "System packages", "pacman paru aur upgrade sudo news pacnew"],
         ["update", "Notify me", "new dotfiles commits github repo pull other computer"],
         ["monitor", "CPU", "usage per core processor threads temperature frequency load governor"],

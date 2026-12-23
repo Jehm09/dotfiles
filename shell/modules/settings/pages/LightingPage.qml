@@ -417,7 +417,7 @@ Page {
                         Label { text: "Fan speed"; color: Theme.textDim; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
                         Segmented {
                             anchors.verticalCenter: parent.verticalCenter
-                            options: ["Quiet", "Balanced", "Performance"]
+                            options: ["Quiet", "Balanced", "Performance", "Custom"]
                             value: page.cfg.fans
                             onPicked: v => Lighting.setFans(v)
                         }
@@ -430,6 +430,14 @@ Page {
                             + (fanRow.pump ? ` · pump ${fanRow.pump.rpm} RPM · liquid ${(fanRow.pump.temperature ?? 0).toFixed(1)} °C` : "")
                         color: Lighting.sensorError ? Theme.error : Theme.textDim; font.pixelSize: Theme.s(11.5)
                     }
+                }
+                Item { visible: devRow.modelData.key === "link"; width: 1; height: Theme.s(8) }
+                // La curva del perfil elegido; con Custom se edita (mockup 30)
+                Loader {
+                    active: devRow.modelData.key === "link"
+                    visible: active
+                    x: Theme.s(44); width: parent.width - x
+                    sourceComponent: FanCurveEditor { preset: page.cfg.fans === "Custom" ? "" : page.cfg.fans }
                 }
                 Item { visible: devRow.modelData.key === "link"; width: 1; height: Theme.s(10) }
             }
@@ -601,6 +609,9 @@ Page {
                     }
                 }
             }
+
+            // Cómo se movieron en las últimas horas o días (mockup 31)
+            TemperatureHistory { width: parent.width; levelColors: page.levelColors }
 
             Label { topPadding: Theme.s(6); text: "LEVELS · EACH ONE STARTS WHEN ANY SENSOR STAYS ABOVE ITS NUMBER FOR THE TIME SHOWN"; color: Theme.outline; font.pixelSize: Theme.s(10.5); font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
             Label { width: parent.width; wrapMode: Text.Wrap; text: "A Ryzen 9000 runs up to ~95 °C under heavy load by design, so nothing starts there."; color: Theme.textDim; font.pixelSize: Theme.s(11.5) }

@@ -6,12 +6,13 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Cleanup: mide lo que se acumula (cachés de paquetes, compilaciones, Docker, volcados…), marca qué tan seguro es
+// Disks: arriba la salud de cada disco (DiskHealthSection.qml). Abajo Cleanup: mide lo que se acumula
+// (cachés de paquetes, compilaciones, Docker, volcados…), marca qué tan seguro es
 // borrar cada cosa y lo borra mostrando antes exactamente qué. Mide y borra scripts/system/cleanup.py (services/Cleanup.qml).
 Page {
     id: page
-    title: "Cleanup"
-    description: "Caches and leftovers that fill the disk over time. Nothing is deleted without showing you what first."
+    title: "Disks"
+    description: "How healthy each drive is and what fills them. Nothing is deleted without showing you what first."
 
     readonly property var items: Cleanup.items
     readonly property var groups: [
@@ -124,6 +125,9 @@ Page {
         font.pixelSize: Theme.s(11); font.weight: Font.DemiBold; font.letterSpacing: Theme.s(0.8); font.capitalization: Font.AllUppercase
         color: Theme.textDim
     }
+
+    DiskHealthSection {}
+    GroupTitle { text: "Cleanup" }
 
     // ---- disco y botón ----
     Rectangle {

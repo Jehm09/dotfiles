@@ -5,14 +5,20 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// El widget del reloj tal como está en Settings → Background (agujas onduladas o digital, hora, fecha
-// y clima). Lo dibujan el escritorio y la pantalla de bloqueo, que parte de la misma posición.
+// El widget del reloj tal como está en Settings → Background: agujas onduladas o digital (acá), o los estilos
+// Stacked / Glass / Words (su propio archivo). Lo dibujan el escritorio y la pantalla de bloqueo, que parte de
+// la misma posición.
 Item {
     id: root
     readonly property var cfg: Config.options.background.clock
-    readonly property bool cookie: cfg.style !== "digital"
+    readonly property bool cookie: cfg.style !== "digital" && !(cfg.style in others)
+    readonly property bool classic: cookie || cfg.style === "digital"
+    readonly property var others: ({ stacked: stackedC, glass: glassC, words: wordsC })
+    readonly property real k: Math.max(0.5, Math.min(2, cfg.size ?? 1))
     property string screenName: ""
     property real appear: 1
+    // Lo que hay detrás (el fondo del escritorio), para el vidrio del estilo Glass
+    property Item backdrop: null
 
     // ¿Se ve en el escritorio de este monitor? Y dónde, dentro de un área de areaW × areaH
     readonly property bool onDesktop: cfg.enable && (cfg.screen === "all" || screenName === (cfg.screen || Screens.mainName))
@@ -22,6 +28,10 @@ Item {
 
     width: column.width
     height: column.height
+
+    Component { id: stackedC; ClockStacked { cfg: root.cfg; now: clock.date; k: root.k } }
+    Component { id: wordsC; ClockWords { cfg: root.cfg; now: clock.date; k: root.k } }
+    Component { id: glassC; ClockGlass { cfg: root.cfg; now: clock.date; k: root.k; backdrop: root.backdrop; moveKey: root.x + "," + root.y } }
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -36,39 +46,48 @@ Item {
             shadowVerticalOffset: Theme.s(2)
         }
 
+        Loader {
+            active: !root.classic
+            visible: active
+            sourceComponent: root.others[root.cfg.style] ?? null
+        }
+
         CookieClock {
             visible: root.cookie
             anchors.horizontalCenter: parent.horizontalCenter
-            size: Theme.s(230)
+            size: Theme.s(230 * root.k)
             sides: root.cfg.sides
             showSeconds: root.cfg.showSeconds
             appear: root.appear
         }
 
         Column {
+            visible: root.classic
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: Theme.s(2)
+            spacing: Theme.s(2 * root.k)
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.formatTime(clock.date, "HH:mm")
                 color: Theme.textHi
-                font.pixelSize: Theme.s(root.cookie ? 52 : 96)
+                font.pixelSize: Theme.s((root.cookie ? 52 : 96) * root.k)
                 font.weight: Font.Light
                 font.letterSpacing: -Theme.s(1)
             }
             Label {
+                visible: root.cfg.showDate
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: Qt.locale().toString(clock.date, "dddd, d MMMM")
                 color: Theme.text
-                font.pixelSize: Theme.s(root.cookie ? 16 : 22)
+                font.pixelSize: Theme.s((root.cookie ? 16 : 22) * root.k)
             }
             Row {
-                visible: Weather.ready
+                visible: root.cfg.showWeather && Weather.ready
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.s(6)
-                topPadding: Theme.s(4)
-                Icon { text: Weather.icon; fill: true; size: Theme.s(18); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: Weather.temperature + "°C · " + Weather.description; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                spacing: Theme.s(6 * root.k)
+                topPadding: Theme.s(4 * root.k)
+                Icon { text: Weather.icon; fill: true; size: Theme.s(18 * root.k); color: Theme.tertiary; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: Weather.temperature + "°C · " + Weather.description; color: Theme.textDim; font.pixelSize: Theme.s(13 * root.k)
+                    anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }

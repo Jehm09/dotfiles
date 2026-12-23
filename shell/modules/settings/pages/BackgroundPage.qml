@@ -81,6 +81,35 @@ Page {
                 onPicked: v => GlobalState.wallpaperTarget = v
             }
         }
+        SettingRow {
+            label: "Built-in"; description: "Space scenes in the theme colors"
+            Row {
+                spacing: Theme.s(8)
+                Repeater {
+                    model: Wallpapers.builtins
+                    Item {
+                        id: builtin
+                        required property var modelData
+                        readonly property bool current: page.screens.some(s => (!page.target || s.name === page.target)
+                            && IiConfig.wallpaperFor(s.name) === Wallpapers.builtinPng(modelData.name))
+                        width: Theme.s(112); height: Theme.s(63)
+                        ClippingRectangle {
+                            anchors.fill: parent
+                            radius: Theme.radiusControl
+                            color: Theme.layer2
+                            border.width: builtin.current ? Theme.s(3) : 0
+                            border.color: Theme.primary
+                            Image { anchors.fill: parent; source: "file://" + Wallpapers.builtinThumb(builtin.modelData.name)
+                                fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                            Rectangle { anchors.fill: parent; color: "white"; opacity: bma.pressed ? 0.15 : bma.containsMouse ? 0.08 : 0 }
+                        }
+                        MouseArea { id: bma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: Wallpapers.useBuiltin(builtin.modelData.name, page.target) }
+                        ToolTipLabel { text: builtin.modelData.label; shown: bma.containsMouse }
+                    }
+                }
+            }
+        }
         WallpaperThumbs { id: thumbCache; dir: Wallpapers.directory }
         GridView {
             id: grid
@@ -154,8 +183,18 @@ Page {
         SettingRow { divider: false; label: "Show"
             Switch { checked: page.clock.enable; onToggled: page.clock.enable = !page.clock.enable } }
         SettingRow { label: "Style"
-            Segmented { options: [{ value: "cookie", label: "Clock", icon: "schedule" }, { value: "digital", label: "Digital", icon: "timer_10" }]
+            Segmented { options: [{ value: "cookie", label: "Clock", icon: "schedule" }, { value: "digital", label: "Digital", icon: "timer_10" },
+                    { value: "stacked", label: "Stacked", icon: "view_agenda" }, { value: "glass", label: "Glass", icon: "web_asset" },
+                    { value: "words", label: "Words", icon: "text_fields" }]
                 value: page.clock.style; onPicked: v => page.clock.style = v } }
+        SettingRow { label: "Size"
+            ValueSlider { value: page.clock.size; from: 0.5; to: 2; stepSize: 0.05; suffix: "%"; displayFactor: 100; onMoved: v => page.clock.size = v } }
+        SettingRow { label: "Date"
+            Switch { checked: page.clock.showDate; onToggled: page.clock.showDate = !page.clock.showDate } }
+        SettingRow { label: "Weather"
+            Switch { checked: page.clock.showWeather; onToggled: page.clock.showWeather = !page.clock.showWeather } }
+        SettingRow { label: "Next event"; description: "From your calendar, today or tomorrow"; visible: page.clock.style === "glass"
+            Switch { checked: page.clock.showEvent; onToggled: page.clock.showEvent = !page.clock.showEvent } }
         SettingRow { label: "Seconds hand"; visible: page.clock.style === "cookie"
             Switch { checked: page.clock.showSeconds; onToggled: page.clock.showSeconds = !page.clock.showSeconds } }
         SettingRow { label: "Waves"; description: "Number of bumps around the clock"; visible: page.clock.style === "cookie"

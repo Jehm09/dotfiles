@@ -143,7 +143,7 @@ def link_hubs():
 
 # Velocidad de ventiladores y bomba (Settings → Lighting → Fans). Quiet y Performance son de OpenLinkHub y miden la
 # CPU; Balanced es propio y mide el líquido como "Equilibrado" de iCUE: ~60% (~1450 RPM en los QX) a 35 °C.
-FAN_PROFILES = ("Quiet", "Balanced", "Performance", "Max")
+FAN_PROFILES = ("Quiet", "Balanced", "Performance", "Custom", "Max")
 BALANCED = {"fans": [(20, 50), (30, 55), (35, 60), (40, 70), (45, 85), (50, 100), (60, 100)],
             "pump": [(20, 70), (35, 75), (45, 90), (50, 100), (60, 100)]}
 
@@ -152,13 +152,46 @@ BALANCED = {"fans": [(20, 50), (30, 55), (35, 60), (40, 70), (45, 85), (50, 100)
 # que olh_heal_speed trata como "quedó trabado"
 CURVES = {"Balanced": BALANCED, "Max": {"fans": [(0, 100), (65, 100)], "pump": [(0, 100), (65, 100)]}}
 
+# Custom: la curva propia de Settings (mockup 30), con mínimos de seguridad: la bomba nunca baja de 50 % y desde
+# 55 °C de líquido todo va al 100 % aunque la curva diga menos
+PUMP_MIN, FULL_AT = 50, 55
+
+
+def safe_curve(curve):
+    out = {}
+    for kind in ("fans", "pump"):
+        pts = sorted((min(100, max(0, float(x))), min(100, max(0, float(y)))) for x, y in ((curve or {}).get(kind) or BALANCED[kind]))
+        pts = [(round(x), round(max(y, PUMP_MIN) if kind == "pump" else y)) for x, y in pts if x < FULL_AT]
+        out[kind] = pts + [(FULL_AT, 100), (60, 100)]
+    return out
+
+
+def cmd_curves():
+    """Curvas para Settings: Balanced (propia) y Quiet/Performance tal como las tiene OpenLinkHub (miden la CPU)."""
+    presets = {"Balanced": {"sensor": "Liquid", **BALANCED}}
+    existing = (api("/api/temperatures/") or {}).get("data") or {}
+    for name in ("Quiet", "Performance"):
+        pts = (existing.get(name) or {}).get("points") or {}
+        if pts.get("0") and pts.get("1"):
+            presets[name] = {"sensor": existing[name].get("sensorString") or "CPU",
+                             "pump": [(p["x"], p["y"]) for p in pts["0"]], "fans": [(p["x"], p["y"]) for p in pts["1"]]}
+    return {"Balanced": BALANCED, "pumpMin": PUMP_MIN, "fullAt": FULL_AT, "presets": presets}
+
+
+def set_custom(curve):
+    CURVES["Custom"] = safe_curve(curve)
+
 
 def olh_fan_profile(name):
     name = name if name in FAN_PROFILES else "Balanced"
+    if name == "Custom" and name not in CURVES:
+        set_custom(None)
     if name in CURVES:
         existing = (api("/api/temperatures/") or {}).get("data") or {}
         if name not in existing:
             api("/api/temperatures/new", {"profile": name, "sensor": 2, "static": False, "linear": False, "zeroRpm": False})
+        # Custom cambia cuando se edita: su gráfico se vuelve a mandar siempre
+        if name not in existing or name == "Custom":
             for kind, points in ((0, CURVES[name]["pump"]), (1, CURVES[name]["fans"])):
                 api("/api/temperatures/updateGraph", {"profile": name, "updateType": kind,
                                                       "points": [{"x": x, "y": y} for x, y in points]}, "PUT")
@@ -418,6 +451,7 @@ def looks_from(cfg):
 
 
 def cmd_apply(cfg):
+    set_custom(cfg.get("customCurve"))
     looks = looks_from(cfg)
     bri, spd = cfg.get("scene", {}).get("brightness", 80), cfg.get("scene", {}).get("speed", 45)
     if service_state()["active"]:
@@ -444,12 +478,14 @@ def polkit_ok():
         return False
 
 
-def cmd_fans(name):
+def cmd_fans(name, curve=None):
+    set_custom(curve)
     if service_state()["active"]:
         olh_set_fans(name)
 
 
 def cmd_power(on, cfg):
+    set_custom(cfg.get("customCurve"))
     if on:
         if service_state()["installed"]:
             systemctl("start")
@@ -572,7 +608,9 @@ def main(argv):
     elif cmd == "power":
         cmd_power(argv[2] == "on", json.loads(argv[3]) if len(argv) > 3 else {})
     elif cmd == "fans":
-        cmd_fans(argv[2])
+        cmd_fans(argv[2], json.loads(argv[3]) if len(argv) > 3 else None)
+    elif cmd == "curves":
+        print(json.dumps(cmd_curves()))
     elif cmd == "heal":
         cmd_heal(json.loads(argv[2]))
     elif cmd == "find":

@@ -224,7 +224,7 @@ Singleton {
     }
     Process {
         id: reminder
-        stdout: StdioCollector { onStreamFinished: if (text.trim() === "open") GlobalState.openSettings("cleanup") }
+        stdout: StdioCollector { onStreamFinished: if (text.trim() === "open") GlobalState.openSettings("disks") }
     }
     Timer { interval: 3 * 60000; running: true; onTriggered: { root.tick(); periodic.start(); } }
     Timer { id: periodic; interval: 6 * 3600000; repeat: true; onTriggered: root.tick() }

@@ -27,7 +27,7 @@ Singleton {
     property int simLevel: -1
     readonly property bool simulating: simLevel >= 0
 
-    Component.onCompleted: if (enabled) Resources.tempWatchers++
+    Component.onCompleted: { if (enabled) Resources.tempWatchers++; trimHistory(); }
     onEnabledChanged: { Resources.tempWatchers += enabled ? 1 : -1; if (!enabled) setLevel(-1); }
 
     Timer { interval: 2000; repeat: true; running: root.enabled; onTriggered: root.evaluate() }
@@ -46,6 +46,33 @@ Singleton {
         });
         since = s;
         if (!simulating) setLevel(next);
+        sample();
+    }
+
+    // ---------- historial (Settings → Temperature alerts, mockup 31) ----------
+    // El máximo de cada minuto de las mismas lecturas, una línea por minuto: "minuto,cpu,gpu,líquido,nivel".
+    // Se guardan 7 días (~250 KB); al iniciar se recorta.
+    readonly property string historyPath: Paths.shellState + "/thermal-history.csv"
+    property var minuteMax: [NaN, NaN, NaN]
+    property int minuteLevel: -1
+    signal historyWritten()
+    function sample() {
+        minuteMax = sensors.map((x, i) => isNaN(x[2]) ? minuteMax[i] : isNaN(minuteMax[i]) ? x[2] : Math.max(minuteMax[i], x[2]));
+        if (!simulating) minuteLevel = Math.max(minuteLevel, level);
+    }
+    function flushMinute() {
+        if (minuteMax.every(v => isNaN(v))) return;
+        const line = [Math.floor(Date.now() / 60000) - 1, ...minuteMax.map(v => isNaN(v) ? "" : v.toFixed(1)), minuteLevel].join(",");
+        minuteMax = [NaN, NaN, NaN];
+        minuteLevel = -1;
+        historyProc.command = ["sh", "-c", 'mkdir -p "$(dirname "$2")" && printf "%s\\n" "$1" >> "$2"', "sh", line, historyPath];
+        historyProc.running = true;
+    }
+    Process { id: historyProc; onExited: root.historyWritten() }
+    Timer { interval: 60000; repeat: true; running: root.enabled; onTriggered: root.flushMinute() }
+    function trimHistory() {
+        Quickshell.execDetached(["sh", "-c", 'f="$1"; [ -f "$f" ] && [ "$(wc -l < "$f")" -gt 10080 ] && tail -n 10080 "$f" > "$f.tmp" && mv "$f.tmp" "$f"',
+            "sh", historyPath]);
     }
 
     // Lo que está haciendo ahora, para deshacerlo al bajar

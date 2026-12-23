@@ -117,9 +117,15 @@ Singleton {
                 property bool pauseImagesBehindWindows: true
                 property JsonObject clock: JsonObject {
                     property bool enable: true
-                    // "cookie" (reloj de agujas ondulado) | "digital"
+                    // "cookie" (reloj de agujas ondulado) | "digital" | "stacked" | "glass" | "words"
                     property string style: "cookie"
                     property bool showSeconds: true
+                    property bool showDate: true
+                    property bool showWeather: true
+                    // Solo Glass: el próximo evento del calendario (hoy o mañana)
+                    property bool showEvent: true
+                    // Tamaño relativo (0.5–2)
+                    property real size: 1
                     property int sides: 10
                     // Monitor donde va: "" = el principal (primero de Display → Orden), "all" = en todos, o un nombre
                     property string screen: ""
@@ -149,8 +155,11 @@ Singleton {
                 property var devices: ({})
                 // Ventiladores por lado y dónde va cada uno de la cadena LINK: slots { "SERIAL:canal": "top-1" }
                 property var layout: ({ top: 3, front: 3, rear: 1, bottom: 0, side: 0, slots: {} })
-                // Velocidad de ventiladores y bomba LINK: Quiet | Balanced | Performance
+                // Velocidad de ventiladores y bomba LINK: Quiet | Balanced | Performance | Custom
                 property string fans: "Balanced"
+                // Curva de Custom sobre la temperatura del líquido: { fans: [[°C, %]…], pump: [[°C, %]…] }.
+                // Vacía = la de Balanced. lighting.py le aplica los mínimos de seguridad
+                property var customCurve: ({})
                 // Alertas de temperatura (mockup 27 B). Cada nivel empieza cuando un sensor pasa su número durante
                 // `hold` segundos (0 = ese sensor no lo dispara). actions: fans | lights | notify | notifySound | log | shutdown
                 property JsonObject alerts: JsonObject {
@@ -357,6 +366,10 @@ Singleton {
             property JsonObject updates: JsonObject {
                 // Avisar cuando el repo dotfiles tenga commits nuevos en GitHub (revisa cada 6 h)
                 property bool repoNotify: false
+            }
+            // Settings → Disks: aviso cuando un disco empeora (services/DiskHealth.qml)
+            property JsonObject disks: JsonObject {
+                property bool warn: true
             }
             property JsonObject cleanup: JsonObject {
                 // Aviso cuando lo seguro pasa de 20 GB o el disco queda con menos del 15% libre (a lo sumo semanal)

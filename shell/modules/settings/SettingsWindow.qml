@@ -89,7 +89,7 @@ Scope {
                 { title: "Maintenance", pages: [
                     { key: "monitor", icon: "monitoring", title: "System monitor", sub: "Live CPU, memory, GPU, disks and network" },
                     { key: "performance", icon: "speed", title: "Performance", sub: "Kernel, CPU and services" },
-                    { key: "cleanup", icon: "cleaning_services", title: "Cleanup", sub: "Caches and leftovers" },
+                    { key: "disks", icon: "hard_drive", title: "Disks", sub: "Health and cleanup" },
                     { key: "update", icon: "update", title: "Update", sub: "System and dotfiles" },
                     { key: "about", icon: "info", title: "About", sub: "Version and credits" } ] }
             ]
@@ -352,7 +352,7 @@ Scope {
                             notifications: notificationsC, "notifications/app": notificationAppC, camera: cameraC, apps: appsC, lighting: lightingC,
                             appearance: appearanceC, themes: themesC, bar: barC, animations: animationsC, background: backgroundC,
                             keybinds: keybindsC, interface: interfaceC, calendar: calendarC, lock: lockC, services: servicesC,
-                            monitor: monitorC, performance: performanceC, cleanup: cleanupC, update: updateC, about: aboutC
+                            monitor: monitorC, performance: performanceC, disks: cleanupC, update: updateC, about: aboutC
                         })[key] ?? null
                     }
                     Component { id: quickC; QuickPage {} }

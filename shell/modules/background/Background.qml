@@ -117,6 +117,7 @@ Variants {
             z: 2
             screenName: win.modelData.name
             visible: onDesktop
+            backdrop: win.front
         }
     }
 }

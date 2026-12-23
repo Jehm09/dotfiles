@@ -9,7 +9,7 @@ import qs.modules.settings.widgets
 Page {
     id: page
     title: "Performance"
-    description: "Resource rings in the bar, warning levels and how often they're measured."
+    description: "Resource rings in the bar, warning levels, how often they're measured and how fast the PC starts."
     readonly property var perf: Config.options.performance
 
     Section {
@@ -45,4 +45,5 @@ Page {
         SettingRow { divider: false; label: "Measure every"
             ValueSlider { value: page.perf.pollMs / 1000; from: 1; to: 10; stepSize: 0.5; decimals: 1; suffix: " s"; onMoved: v => page.perf.pollMs = Math.round(v * 1000) } }
     }
+    StartupSection {}
 }

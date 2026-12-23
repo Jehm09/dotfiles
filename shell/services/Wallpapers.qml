@@ -29,15 +29,28 @@ Singleton {
         if (mode) cmd.push("--mode", mode);
         Quickshell.execDetached(cmd);
     }
-    // Equipo recién configurado, sin fondo: el del mockup (assets/wallpapers/midnight-hills.svg), pasado a PNG
-    // en la carpeta de fondos para que switchwall saque los colores y aparezca en Settings → Background
-    // En modo oscuro: el tema por defecto es Tokyo Night dark (gsettings de un equipo nuevo diría claro)
-    readonly property string defaultSvg: Quickshell.shellPath("assets/wallpapers/midnight-hills.svg")
-    readonly property string defaultPng: Paths.home + "/Pictures/Wallpapers/midnight-hills.png"
-    function useDefault() {
-        Quickshell.execDetached(["bash", "-c", 'mkdir -p "$(dirname "$2")" && { [ -f "$2" ] || rsvg-convert "$1" -o "$2"; } && exec "$3" --image "$2" --mode dark',
-            "_", defaultSvg, defaultPng, Paths.scripts + "/colors/switchwall.sh"]);
+    // Fondos incluidos (assets/wallpapers/*.svg, estilo plano). Se pasan a PNG en ~/Pictures/Wallpapers la primera
+    // vez que se eligen, para que switchwall saque los colores y aparezcan también en la carpeta
+    readonly property var builtins: [
+        { name: "midnight-hills", label: "Midnight hills" }, { name: "milky-way", label: "Milky way" },
+        { name: "eclipse", label: "Eclipse" }, { name: "nebula-waves", label: "Nebula waves" }]
+    // Miniatura ya renderizada: QtSvg no entiende los degradados en % ni los desenfoques de estos SVG
+    function builtinThumb(name) { return Quickshell.shellPath(`assets/wallpapers/thumbs/${name}.png`); }
+    function builtinPng(name) { return `${Paths.home}/Pictures/Wallpapers/${name}.png`; }
+    // Pasa a PNG los que falten y aplica `name` (output: solo ese monitor; mode: dark/light)
+    // Se convierte a un archivo oculto y después se mueve: la grilla veía el PNG a medio escribir
+    function useBuiltin(name, output, mode) {
+        const args = ["--image", builtinPng(name)];
+        if (output) args.push("--output", output);
+        if (mode) args.push("--mode", mode);
+        Quickshell.execDetached(["bash", "-c", 'dir="$1"; src="$2"; shift 2; mkdir -p "$dir" || exit 1; for f in "$src"/*.svg; do '
+            + 'out="$dir/$(basename "${f%.svg}").png"; [ -f "$out" ] || { rsvg-convert "$f" -o "$dir/.tmp.png" && mv "$dir/.tmp.png" "$out"; }; done; exec "$@"',
+            "_", Paths.home + "/Pictures/Wallpapers", Quickshell.shellPath("assets/wallpapers"),
+            Paths.scripts + "/colors/switchwall.sh", ...args]);
     }
+    // Equipo recién configurado, sin fondo: midnight-hills (el del mockup), en modo oscuro: el tema por defecto
+    // es Tokyo Night dark (gsettings de un equipo nuevo diría claro)
+    function useDefault() { useBuiltin("midnight-hills", "", "dark"); }
     // Al arrancar (lo llama shell.qml: este singleton solo existe cuando alguien lo usa). Solo en un equipo recién
     // instalado, sin ningún fondo en la config compartida: nunca pisa uno elegido, aunque su archivo ya no exista
     function ensureDefault() { defaultCheck.tries = 0; defaultCheck.restart(); }
