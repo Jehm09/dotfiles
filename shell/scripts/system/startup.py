@@ -2,21 +2,25 @@
 """Tiempo de arranque para Settings → Performance → Startup.
 
   info                    (usuario) JSON: tramos del último arranque, servicios más lentos, últimos arranques,
-                          espera de GRUB, Docker al arrancar y la espera del swap (y si la causa es la webcam)
+                          espera de GRUB, Docker al arrancar y la espera del swap (y si la causa es un audio USB lento)
   grub-timeout N          (root) GRUB_TIMEOUT=N en /etc/default/grub y regenera /boot/grub/grub.cfg
   docker on-demand|boot   (root) Docker al primer uso (docker.socket) o al arrancar
-  webcam-fix on|off       (root) el audio USB de la Razer Kiyo Pro no lee la frecuencia al iniciar (se colgaba ~6 s y
+  audio-fix on|off        (root) el audio USB de la placa se salta la prueba de formatos al conectarse (tardaba ~5.4 s y
                           con él la detección de discos, incluido el swap)
 """
 import glob, json, os, re, subprocess, sys
 
 GRUB = "/etc/default/grub"
-WEBCAM = ("1532", "0e05")    # Razer Kiyo Pro
-WEBCAM_CONF = "/etc/modprobe.d/shell-webcam-audio.conf"
-# Solo esa webcam (vid/pid reservan el primer lugar del driver para ella); 0x1 = no leer la frecuencia
-WEBCAM_TEXT = ("# Settings → Performance → Startup: el micrófono de la Razer Kiyo Pro se colgaba al iniciar preguntando\n"
-               "# la frecuencia y frenaba la detección de discos. 0x1 = QUIRK_FLAG_GET_SAMPLE_RATE\n"
-               "options snd_usb_audio vid=0x1532 pid=0x0e05 quirk_flags=0x1\n")
+# Audio USB que frena el arranque: al conectarse, snd-usb-audio fija la frecuencia de cada formato (~80 ms cada uno) y
+# hasta que termina no sigue la detección de discos. El ALC4080 de la placa ASUS tiene ~60: 5.4 s → 1.0 s con
+# QUIRK_FLAG_SKIP_IFACE_SETUP (0x4000000), que deja esa prueba para cuando se empieza a reproducir.
+SLOW_AUDIO = {("0b05", "1b9b"): "the board's audio (ASUS ALC4080)"}
+AUDIO_CONF = "/etc/modprobe.d/shell-usb-audio.conf"
+AUDIO_TEXT = ("# Settings → Performance → Startup: el audio USB de la placa (ASUS ALC4080) tardaba ~5.4 s en conectarse y\n"
+              "# frenaba la detección de discos. 0x4000000 = QUIRK_FLAG_SKIP_IFACE_SETUP\n"
+              "options snd_usb_audio vid=0x0b05 pid=0x1b9b quirk_flags=0x4000000\n")
+# Pruebas anteriores (la webcam no era la causa): se borran al cambiar el arreglo
+OLD_AUDIO_CONFS = ("/etc/modprobe.d/shell-webcam-audio.conf", "/etc/modprobe.d/shell-board-audio-test.conf")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "shell", "boot-times.json")
 PHASES = ("firmware", "loader", "kernel", "initrd", "userspace")
 
@@ -76,19 +80,20 @@ def journal_time(pattern):
 
 
 def swap_wait():
-    """Cuándo se activó el swap en disco (segundos desde que arrancó el sistema) y si fue justo tras el audio de la webcam"""
+    """Cuándo se activó el swap en disco (segundos desde que arrancó el sistema) y si fue justo tras un audio USB lento"""
     chain = out(["systemd-analyze", "critical-chain", "swap.target", "--no-pager"])
     m = re.search(r"\.swap @([\dminsh.]+)", chain)
     if not m:
         return None
     wait = secs(m.group(1))
     swap_at, audio_at = journal_time("Activating swap /dev/"), journal_time("registered new interface driver snd-usb-audio")
-    webcam = any(open(f"{d}/idVendor").read().strip() == WEBCAM[0] and open(f"{d}/idProduct").read().strip() == WEBCAM[1]
-                 for d in glob.glob("/sys/bus/usb/devices/*") if os.path.exists(f"{d}/idVendor"))
+    slow = next((SLOW_AUDIO[k] for k in ((open(f"{d}/idVendor").read().strip(), open(f"{d}/idProduct").read().strip())
+                                         for d in glob.glob("/sys/bus/usb/devices/*") if os.path.exists(f"{d}/idVendor"))
+                 if k in SLOW_AUDIO), "")
     dev = re.search(r"└─(dev-\S+)\.device", chain)
     return {"wait": round(wait, 1), "device": dev.group(1).replace("dev-", "/dev/") if dev else "",
-            "webcam": webcam and swap_at is not None and audio_at is not None and 0 <= swap_at - audio_at < 0.5,
-            "fixed": os.path.exists(WEBCAM_CONF)}
+            "audio": slow if swap_at is not None and audio_at is not None and 0 <= swap_at - audio_at < 0.5 else "",
+            "fixed": os.path.exists(AUDIO_CONF)}
 
 
 def history(total):
@@ -148,13 +153,16 @@ def cmd_docker(mode):
         subprocess.run(["systemctl", "enable", "docker.service"], check=True)
 
 
-def cmd_webcam(state):
+def cmd_audio(state):
     root()
+    for f in OLD_AUDIO_CONFS:
+        if os.path.exists(f):
+            os.unlink(f)
     if state == "on":
-        with open(WEBCAM_CONF, "w") as f:
-            f.write(WEBCAM_TEXT)
-    elif os.path.exists(WEBCAM_CONF):
-        os.unlink(WEBCAM_CONF)
+        with open(AUDIO_CONF, "w") as f:
+            f.write(AUDIO_TEXT)
+    elif os.path.exists(AUDIO_CONF):
+        os.unlink(AUDIO_CONF)
 
 
 def main(argv):
@@ -165,8 +173,8 @@ def main(argv):
         cmd_grub(argv[2])
     elif cmd == "docker" and len(argv) > 2 and argv[2] in ("on-demand", "boot"):
         cmd_docker(argv[2])
-    elif cmd == "webcam-fix" and len(argv) > 2 and argv[2] in ("on", "off"):
-        cmd_webcam(argv[2])
+    elif cmd == "audio-fix" and len(argv) > 2 and argv[2] in ("on", "off"):
+        cmd_audio(argv[2])
     else:
         sys.exit(__doc__)
 

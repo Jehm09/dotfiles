@@ -164,19 +164,19 @@ Column {
             readonly property var sw: root.info?.swap ?? null
             visible: root.showSwap
             icon: "hard_drive"
-            label: sw?.fixed ? `Webcam fix on · the swap disk waited ${sw?.wait} s this boot` : `Waiting ${sw?.wait ?? 0} s for the swap disk`
+            label: sw?.fixed ? `Audio fix on · the swap disk waited ${sw?.wait} s this boot` : `Waiting ${sw?.wait ?? 0} s for the swap disk`
             description: !sw ? "" : sw.fixed
-                ? "If it's still high after the next restart, the webcam wasn't the cause: turn the fix off."
-                : sw.webcam
-                ? "Linux finds the disks only after the Razer Kiyo Pro's microphone answers, and it hangs ~6 s asking its sample rate. A driver option skips that question (the mic keeps working). Takes effect on the next restart"
+                ? "If it's still high after the next restart, the audio wasn't the cause: turn the fix off."
+                : sw.audio
+                ? `Linux finds the disks only after ${sw.audio} is set up, and it tries every sample rate first (~5 s). A driver option leaves that for when sound starts playing. Takes effect on the next restart`
                 : `Linux waits for ${sw.device} before going on.`
             Switch {
-                visible: !!(swapTip.sw?.webcam || swapTip.sw?.fixed)
-                checked: root.pending?.args[0] === "webcam-fix" ? root.pending.args[1] === "on" : !!swapTip.sw?.fixed
+                visible: !!(swapTip.sw?.audio || swapTip.sw?.fixed)
+                checked: root.pending?.args[0] === "audio-fix" ? root.pending.args[1] === "on" : !!swapTip.sw?.fixed
                 onToggled: {
                     const want = !(swapTip.sw?.fixed);
-                    if (root.pending?.args[0] === "webcam-fix") root.pending = null;
-                    else root.ask(["webcam-fix", want ? "on" : "off"], want ? "Turn on the webcam fix" : "Turn off the webcam fix");
+                    if (root.pending?.args[0] === "audio-fix") root.pending = null;
+                    else root.ask(["audio-fix", want ? "on" : "off"], want ? "Turn on the audio fix" : "Turn off the audio fix");
                 }
             }
         }
