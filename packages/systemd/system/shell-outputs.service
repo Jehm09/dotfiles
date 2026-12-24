@@ -1,0 +1,10 @@
+# Settings → Display: conecta por esta sesión las pantallas que arrancan apagadas (p. ej. la TV, ver
+# cmd/lib/bootloader.sh). Al detenerlo (el shell lo hace antes de apagar/reiniciar) vuelven a quedar apagadas.
+[Unit]
+Description=Screens kept off at boot, connected for this session
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/shell-outputs on
+ExecStop=/usr/local/sbin/shell-outputs off

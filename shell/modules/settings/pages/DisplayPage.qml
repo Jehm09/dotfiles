@@ -338,6 +338,48 @@ Page {
     // (`shellctl display watch`, o watch.sh en la sesión de end-4) los pasa a workspaces.lua / monitors.lua
     readonly property var ws: IiConfig.data?.display?.workspaces ?? ({})
     readonly property int perMonitor: Math.max(1, ws.perMonitor ?? 5)
+    // ---------- pantallas apagadas desde el arranque (video=<conector>:d, la pone `setup limine console`) ----------
+    // Una TV en standby conectada colgaba el driver de NVIDIA al cerrar el login; queda fuera hasta que se conecta acá
+    property var bootOff: []
+    property bool bootOffConnected: false
+    property bool bootOffBusy: false
+    Process {
+        id: bootOffProc
+        running: true
+        command: ["bash", "-c", 'tr " " "\\n" </proc/cmdline | sed -n "s/^video=\\(.*\\):d$/\\1/p"; echo "--"; systemctl is-active shell-outputs.service']
+        stdout: StdioCollector { onStreamFinished: {
+            const [names, state] = text.split("--\n");
+            page.bootOff = names.split("\n").filter(n => n);
+            page.bootOffConnected = (state ?? "").trim() === "active";
+        } }
+    }
+    Process {
+        id: bootOffToggle
+        property bool connect: false
+        command: ["systemctl", connect ? "start" : "stop", "shell-outputs.service"]
+        onExited: { page.bootOffBusy = false; bootOffProc.running = true; monsRefresh.restart();
+            if (connect && page.bootOff.length) page.selected = page.bootOff[0]; }
+    }
+    Section {
+        visible: page.bootOff.length > 0
+        icon: "tv_off"; title: "Off since boot"
+        Repeater {
+            model: page.bootOff
+            SettingRow {
+                required property string modelData
+                required property int index
+                divider: index > 0
+                icon: page.bootOffConnected ? "tv" : "tv_off"
+                label: { const e = page.entries.find(e => e.name === modelData); return e?.desc ? `${modelData} · ${e.desc}` : modelData; }
+                description: page.bootOffConnected
+                    ? "Connected for this session: turn it on in Monitor above. Restarting or shutting down disconnects it again first"
+                    : "Kept off from power on, so the login screen and restarts stay fast. Connect it when you want to use it"
+                Switch { checked: page.bootOffConnected; enabled: !page.bootOffBusy
+                    onToggled: { page.bootOffBusy = true; bootOffToggle.connect = !page.bootOffConnected; bootOffToggle.running = true; } }
+            }
+        }
+    }
+
     Section {
         icon: "workspaces"; title: "Workspaces"
         SettingRow {

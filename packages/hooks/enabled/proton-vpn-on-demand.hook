@@ -1,0 +1,13 @@
+# proton-vpn-daemon activa proton.VPN.service en cada instalación o actualización (~195 MB de Python
+# desde el arranque). Solo hace falta para el split tunneling, y la app lo arranca por D-Bus cuando lo
+# pide (SystemdService= en me.proton.vpn.split_tunneling.service), así que queda desactivado.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = proton-vpn-daemon
+
+[Action]
+Description = Proton VPN daemon: only when the app needs it (not at boot)
+When = PostTransaction
+Exec = /usr/bin/systemctl disable --quiet proton.VPN.service

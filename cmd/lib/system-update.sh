@@ -287,6 +287,8 @@ _power() {   # _power <final state> <final message>
         [[ -t 0 ]] || sleep 0.5
     done
     info "$label…"
+    # La TV conectada en Settings → Display se apaga antes (si no, NVIDIA cuelga el apagado ~3 s por pantalla)
+    systemctl is-active -q shell-outputs.service && { systemctl stop shell-outputs.service || true; }
     case "$_then" in
         poweroff) systemctl poweroff || loginctl poweroff ;;
         reboot)   systemctl reboot   || loginctl reboot   ;;

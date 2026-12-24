@@ -90,11 +90,26 @@ boot_main_size() {
     echo "$size"
 }
 
+# Conectores que la sesión deja apagados (Settings → Display, display.monitors enabled=false). Arrancan con
+# video=<conector>:d: ni la consola ni el login los tocan. Una TV en standby conectada así colgaba el driver de NVIDIA
+# 3 s por pantalla al cerrar el login (reiniciar desde ahí tardaba ~17 s). Settings → Display la conecta cuando hace falta.
+SHELL_CONFIG_JSON="${XDG_CONFIG_HOME:-$HOME/.config}/settings/quickshell/config.json"
+boot_off_outputs() {
+    jq -r '.display.monitors // [] | .[] | select(.enabled == false and (.name // "") != "") | .name' \
+        "$SHELL_CONFIG_JSON" 2>/dev/null || true
+}
+
 # The video= parameters this machine needs, one per line
 _console_params() {
-    local size name dir largest o
+    local size name dir largest o off
     local -a outs=()
-    mapfile -t outs < <(_console_outputs)
+    off="$(boot_off_outputs)"
+    while IFS= read -r name; do
+        [[ -n "$name" ]] && echo "video=$name:d"
+    done <<<"$off"
+    for o in $(_console_outputs | tr ' ' '|'); do
+        grep -qxF "${o%%|*}" <<<"$off" || outs+=("${o/|/ }")
+    done
     (( ${#outs[@]} > 1 )) || return 0
     size="$(boot_main_size)"
     [[ -n "$size" ]] || return 0
@@ -116,8 +131,8 @@ boot_console_cmdline() {
     local new="$1" name p
     # Fuera los video= de las salidas conectadas (los maneja este comando); los de otras se respetan
     while read -r name _; do
-        new="$(sed -E "s/(^| )video=${name}:[^ ]*//g" <<<"$new")"
-    done < <(_console_outputs)
+        [[ -n "$name" ]] && new="$(sed -E "s/(^| )video=${name}:[^ ]*//g" <<<"$new")"
+    done < <(_console_outputs; boot_off_outputs)
     while IFS= read -r p; do
         [[ -n "$p" ]] && new="$new $p"
     done < <(_console_params)

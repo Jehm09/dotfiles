@@ -525,17 +525,25 @@ if [[ $_do_hwfix == true ]]; then
 
     # Settings → Lighting: OpenLinkHub sin contraseña (polkit) e i2c-dev para la RAM (OpenRGB)
     # Y el apagado: servicios de usuario colgados se matan a los 10 s (systemd/user.conf.d)
+    # Settings → Display: shell-outputs conecta por la sesión las pantallas que arrancan apagadas (la TV)
+    _units_changed=false
     for _src in "$REPO_ROOT"/packages/polkit/*.rules "$REPO_ROOT"/packages/modules-load/*.conf \
-                "$REPO_ROOT"/packages/systemd/user.conf.d/*.conf; do
+                "$REPO_ROOT"/packages/systemd/user.conf.d/*.conf "$REPO_ROOT"/packages/systemd/system/*.service \
+                "$REPO_ROOT"/packages/systemd/sbin/*; do
+        _mode=644
         case "$_src" in
             */user.conf.d/*) _dst="/etc/systemd/user.conf.d/$(basename "$_src")" ;;
+            */systemd/system/*) _dst="/etc/systemd/system/$(basename "$_src")" ;;
+            */systemd/sbin/*) _dst="/usr/local/sbin/$(basename "$_src")"; _mode=755 ;;
             *.rules) _dst="/etc/polkit-1/rules.d/$(basename "$_src")" ;;
             *) _dst="/etc/modules-load.d/$(basename "$_src")" ;;
         esac
         sudo cmp -s "$_src" "$_dst" 2>/dev/null && continue
         info "Installing $_dst..."
-        sudo install -Dm644 "$_src" "$_dst"
+        sudo install -Dm"$_mode" "$_src" "$_dst"
+        [[ "$_dst" == /etc/systemd/system/* ]] && _units_changed=true
     done
+    [[ $_units_changed == true ]] && sudo systemctl daemon-reload
     lsmod | grep -q '^i2c_dev' || sudo modprobe i2c-dev
 
     # OpenLinkHub decodifica al arrancar todos los GIF de su carpeta: solo queda el que sube Settings (shell.gif).

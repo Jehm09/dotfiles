@@ -1,0 +1,14 @@
+#!/bin/bash
+# shell-outputs on|off — las salidas que arrancan apagadas (video=<conector>:d en la línea del kernel, ver
+# cmd/lib/bootloader.sh): `on` las vuelve a detectar para esta sesión, `off` las apaga otra vez.
+# Lo corre shell-outputs.service (Settings → Display); el shell lo detiene antes de apagar o reiniciar.
+set -u
+state=detect
+[[ ${1:-on} == off ]] && state=off
+for t in $(</proc/cmdline); do
+    [[ $t =~ ^video=([^:]+):d$ ]] || continue
+    for s in /sys/class/drm/card*-"${BASH_REMATCH[1]}"/status; do
+        [[ -e $s ]] && echo "$state" > "$s"
+    done
+done
+exit 0
