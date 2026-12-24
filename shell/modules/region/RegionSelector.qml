@@ -7,9 +7,9 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Selector de región (Super+Shift+S / X / A / R): la pantalla congelada y oscurecida, las ventanas
-// resaltadas al pasar el mouse (gana la más chica bajo el cursor), arrastrar para una región libre y
-// una barra abajo para cambiar de acción. Esc o clic derecho cancelan.
+// Region selector (Super+Shift+S / X / A / R): the screen frozen and dimmed, windows
+// highlighted on hover (the smallest under the cursor wins; outside any window, the whole monitor),
+// drag for a free region and a bar at the bottom to change the action. Esc or right click cancel.
 Scope {
     LazyLoader {
         active: RegionTools.active
@@ -30,7 +30,7 @@ Scope {
 
                 readonly property var mon: Hyprland.monitorFor(modelData)?.lastIpcObject ?? ({})
                 readonly property int wsId: Hyprland.monitorFor(modelData)?.activeWorkspace?.id ?? -1
-                // Ventanas visibles de este monitor, en coordenadas del monitor
+                // Visible windows on this monitor, in monitor coordinates
                 readonly property var boxes: Hyprland.toplevels.values
                     .filter(t => t.lastIpcObject?.at && (t.workspace?.id === wsId || t.lastIpcObject.pinned) && !t.lastIpcObject.hidden)
                     .map(t => ({
@@ -43,19 +43,21 @@ Scope {
                 property real mx: -1
                 property real my: -1
                 property bool dragging: false
-                // Ya elegida: la selección queda quieta hasta que se cierra (sin volver a la ventana sugerida)
+                // Already chosen: the selection stays still until it closes (doesn't go back to the suggested window)
                 property bool done: false
                 property real sx: 0
                 property real sy: 0
-                // La más chica bajo el cursor (una ventana flotante encima gana a la de atrás)
+                // The smallest under the cursor (a floating window on top wins over the one behind);
+                // on the desktop or an empty workspace, the whole monitor (what a click there takes)
                 readonly property var hovered: dragging || mx < 0 ? null
                     : boxes.filter(b => mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h)
-                        .sort((a, b) => a.w * a.h - b.w * b.h)[0] ?? null
+                        .sort((a, b) => a.w * a.h - b.w * b.h)[0] ?? { x: 0, y: 0, w: width, h: height, whole: true }
+                readonly property bool wholeScreen: !!hovered?.whole
                 readonly property var sel: dragging
                     ? { x: Math.min(sx, mx), y: Math.min(sy, my), w: Math.abs(mx - sx), h: Math.abs(my - sy) }
                     : hovered
 
-                // Entrada suave del velo
+                // Smooth scrim entrance
                 property real appear: 0
                 Component.onCompleted: appear = 1
                 Behavior on appear { NumberAnimation { duration: 160 } }
@@ -68,18 +70,18 @@ Scope {
                     smooth: true
                 }
 
-                // Velo alrededor de la selección (4 bandas) o en toda la pantalla
+                // Scrim around the selection (4 bands) or over the whole screen
                 readonly property color veil: Qt.rgba(0, 0, 0, 0.45 * appear)
                 Rectangle { color: win.veil; x: 0; y: 0; width: parent.width; height: win.sel ? win.sel.y : parent.height }
                 Rectangle { visible: !!win.sel; color: win.veil; x: 0; y: win.sel ? win.sel.y + win.sel.h : 0; width: parent.width; height: win.sel ? parent.height - y : 0 }
                 Rectangle { visible: !!win.sel; color: win.veil; x: 0; y: win.sel?.y ?? 0; width: win.sel?.x ?? 0; height: win.sel?.h ?? 0 }
                 Rectangle { visible: !!win.sel; color: win.veil; x: win.sel ? win.sel.x + win.sel.w : 0; y: win.sel?.y ?? 0; width: win.sel ? parent.width - x : 0; height: win.sel?.h ?? 0 }
 
-                // Guías del cursor
-                Rectangle { visible: win.mx >= 0 && !win.hovered; x: win.mx; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.35) }
-                Rectangle { visible: win.mx >= 0 && !win.hovered; y: win.my; height: 1; width: parent.width; color: Qt.rgba(1, 1, 1, 0.35) }
+                // Cursor guides
+                Rectangle { visible: win.mx >= 0 && (!win.hovered || win.wholeScreen); x: win.mx; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.35) }
+                Rectangle { visible: win.mx >= 0 && (!win.hovered || win.wholeScreen); y: win.my; height: 1; width: parent.width; color: Qt.rgba(1, 1, 1, 0.35) }
 
-                // Marco de la selección
+                // Selection frame
                 Rectangle {
                     id: frame
                     visible: !!win.sel
@@ -88,13 +90,13 @@ Scope {
                     color: win.dragging ? "transparent" : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.08)
                     border.width: Theme.s(2)
                     border.color: Theme.primary
-                    radius: win.dragging ? 0 : Theme.radiusSmall
+                    radius: win.dragging || win.wholeScreen ? 0 : Theme.radiusSmall
                     Behavior on x { enabled: !win.dragging; Anim { duration: 160 } }
                     Behavior on y { enabled: !win.dragging; Anim { duration: 160 } }
                     Behavior on width { enabled: !win.dragging; Anim { duration: 160 } }
                     Behavior on height { enabled: !win.dragging; Anim { duration: 160 } }
 
-                    // Esquinas
+                    // Corners
                     Repeater {
                         model: 4
                         Rectangle {
@@ -107,11 +109,11 @@ Scope {
                         }
                     }
 
-                    // Etiqueta: app de la ventana, o el tamaño al arrastrar
+                    // Label: the window's app, "Whole screen", or the size while dragging
                     Rectangle {
                         readonly property bool below: frame.y < Theme.s(40)
-                        x: Math.min(Math.max(0, -frame.x), frame.width - width)
-                        y: below ? Theme.s(8) : -height - Theme.s(8)
+                        x: win.wholeScreen ? (frame.width - width) / 2 : Math.min(Math.max(0, -frame.x), frame.width - width)
+                        y: win.wholeScreen ? Theme.s(16) : below ? Theme.s(8) : -height - Theme.s(8)
                         width: tagRow.implicitWidth + Theme.s(16); height: Theme.s(28)
                         radius: Theme.radiusControl
                         color: Qt.rgba(Theme.layer1.r, Theme.layer1.g, Theme.layer1.b, 0.95)
@@ -123,13 +125,14 @@ Scope {
                             AppIcon {
                                 visible: !win.dragging && !!win.hovered
                                 size: Theme.s(16)
-                                source: win.hovered ? AppIcons.forApp(win.hovered.appId) : ""
-                                fallback: "select_window"
+                                source: win.hovered && !win.wholeScreen ? AppIcons.forApp(win.hovered.appId) : ""
+                                fallback: win.wholeScreen ? "desktop_windows" : "select_window"
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {
                                 text: win.dragging || !win.hovered
                                     ? `${Math.round(win.sel?.w ?? 0)} × ${Math.round(win.sel?.h ?? 0)}`
+                                    : win.wholeScreen ? `Whole screen · ${win.width} × ${win.height}`
                                     : (AppIcons.nameFor(win.hovered.appId) || win.hovered.title || "Window")
                                 color: Theme.textHi
                                 font.pixelSize: Theme.s(12)
@@ -160,16 +163,16 @@ Scope {
                     onReleased: m => {
                         if (m.button !== Qt.LeftButton) return;
                         const r = win.dragging ? win.sel
-                            : win.hovered ?? { x: 0, y: 0, w: win.width, h: win.height };   // clic en el escritorio: monitor entero
+                            : win.hovered ?? { x: 0, y: 0, w: win.width, h: win.height };
                         win.done = true;
-                        // Recortar a los bordes del monitor
+                        // Clip to the monitor edges
                         const x = Math.max(0, r.x), y = Math.max(0, r.y);
                         RegionTools.finish(win.modelData, x, y, Math.min(r.x + r.w, win.width) - x, Math.min(r.y + r.h, win.height) - y);
                     }
                     onExited: if (!pressed && !win.done) { win.mx = -1; win.my = -1; }
                 }
 
-                // Barra de acciones (solo en el monitor enfocado; eligiendo qué compartir no hay acciones)
+                // Action bar (only on the focused monitor; when picking what to share there are no actions)
                 Rectangle {
                     visible: win.modelData.name === Screens.focused?.name && RegionTools.action !== "share"
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.s(36) - (1 - win.appear) * Theme.s(20) }
