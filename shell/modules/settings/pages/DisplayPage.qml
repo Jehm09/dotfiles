@@ -61,9 +61,13 @@ Page {
     readonly property var ordered: {
         const order = IiConfig.displayOrder;
         const rank = m => { const i = order.findIndex(k => k === m.description || k === m.name); return i < 0 ? 999 : i; };
-        return allMons.slice().sort((a, b) => rank(a) - rank(b));
+        // Las apagadas desde el arranque no las ve Hyprland: van igual, como apagadas, para prenderlas con su On
+        const ghosts = bootOff.filter(n => !allMons.some(m => m.name === n))
+            .map(n => ({ name: n, description: entries.find(e => e.name === n)?.desc ?? "", disabled: true, availableModes: [], offSinceBoot: true }));
+        return allMons.concat(ghosts).sort((a, b) => rank(a) - rank(b));
     }
-    function enabledOf(m) { if (!m) return false; const e = entryOf(m); return e?.enabled ?? !m.disabled; }
+    // La apagada desde el arranque y todavía sin conectar cuenta como apagada aunque se haya guardado prendida
+    function enabledOf(m) { if (!m || m.offSinceBoot) return false; const e = entryOf(m); return e?.enabled ?? !m.disabled; }
     readonly property var active: ordered.filter(m => enabledOf(m))
     // Solo uno encendido: se aplica en (0, 0) y no se puede apagar
     readonly property bool single: active.length === 1
@@ -266,9 +270,12 @@ Page {
             divider: false
             icon: "power_settings_new"
             label: "On"
-            description: page.single && page.enabledOf(monSection.m) ? "It's the only one on: it can't be turned off" : (monSection.m?.description ?? "")
-            Switch { checked: page.enabledOf(monSection.m); enabled: !(page.single && page.enabledOf(monSection.m))
-                onToggled: page.upsert([{ m: monSection.m, patch: { enabled: !page.enabledOf(monSection.m) } }]) }
+            description: page.single && page.enabledOf(monSection.m) ? "It's the only one on: it can't be turned off"
+                : page.bootOff.includes(monSection.m?.name) && !page.enabledOf(monSection.m)
+                ? "Stays off from power on, so restarts are quick. Turn it on whenever you want to use it"
+                : (monSection.m?.description ?? "")
+            Switch { checked: page.enabledOf(monSection.m); enabled: !(page.single && page.enabledOf(monSection.m)) && !page.bootOffBusy
+                onToggled: page.setOn(monSection.m, !page.enabledOf(monSection.m)) }
         }
         // Como en Windows: "Make this my main display" en la pantalla elegida
         SettingRow {
@@ -281,6 +288,7 @@ Page {
                 onToggled: page.setMain(monSection.m.description) }
         }
         SettingRow {
+            visible: !monSection.m?.offSinceBoot
             icon: "aspect_ratio"; label: "Resolution and refresh rate"
             Dropdown {
                 minWidth: Theme.s(240)
@@ -305,6 +313,7 @@ Page {
             }
         }
         SettingRow {
+            visible: !monSection.m?.offSinceBoot
             icon: "zoom_in"; label: "Scale"; description: "Only the sizes Hyprland accepts for this resolution"
             Dropdown {
                 minWidth: Theme.s(140)
@@ -353,33 +362,26 @@ Page {
             page.bootOffConnected = (state ?? "").trim() === "active";
         } }
     }
+    // On/Off de una pantalla: la apagada desde el arranque se conecta antes de prenderla, y se desconecta después de
+    // apagarla (cuando Hyprland ya la soltó). Al apagar o reiniciar, Session.qml también la desconecta
+    function setOn(m, on) {
+        const fromBoot = bootOff.includes(m.name);
+        if (on && fromBoot && !bootOffConnected) { bootOffToggle.turnOn = m; bootOffToggle.connect = true; bootOffBusy = true; bootOffToggle.running = true; return; }
+        upsert([{ m, patch: { enabled: on } }]);
+        if (!on && fromBoot && bootOffConnected && !bootOff.some(n => n !== m.name && enabledOf(ordered.find(o => o.name === n)))) { bootOffBusy = true; bootOffRelease.restart(); }
+    }
+    Timer { id: bootOffRelease; interval: 1500; onTriggered: { bootOffToggle.turnOn = null; bootOffToggle.connect = false; bootOffToggle.running = true; } }
     Process {
         id: bootOffToggle
         property bool connect: false
+        property var turnOn: null
         command: ["systemctl", connect ? "start" : "stop", "shell-outputs.service"]
-        onExited: { page.bootOffBusy = false; bootOffProc.running = true; monsRefresh.restart();
-            if (connect && page.bootOff.length) page.selected = page.bootOff[0]; }
-    }
-    Section {
-        visible: page.bootOff.length > 0
-        icon: "tv_off"; title: "Off since boot"
-        Repeater {
-            model: page.bootOff
-            SettingRow {
-                required property string modelData
-                required property int index
-                divider: index > 0
-                icon: page.bootOffConnected ? "tv" : "tv_off"
-                label: { const e = page.entries.find(e => e.name === modelData); return e?.desc ? `${modelData} · ${e.desc}` : modelData; }
-                description: page.bootOffConnected
-                    ? "Connected for this session: turn it on in Monitor above. Restarting or shutting down disconnects it again first"
-                    : "Kept off from power on, so the login screen and restarts stay fast. Connect it when you want to use it"
-                Switch { checked: page.bootOffConnected; enabled: !page.bootOffBusy
-                    onToggled: { page.bootOffBusy = true; bootOffToggle.connect = !page.bootOffConnected; bootOffToggle.running = true; } }
-            }
+        onExited: (code) => {
+            page.bootOffBusy = false; bootOffProc.running = true; monsRefresh.restart();
+            if (connect && code === 0 && turnOn) { page.upsert([{ m: turnOn, patch: { enabled: true } }]); page.selected = turnOn.name; }
+            turnOn = null;
         }
     }
-
     Section {
         icon: "workspaces"; title: "Workspaces"
         SettingRow {
