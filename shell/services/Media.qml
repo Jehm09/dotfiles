@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import qs.common
 
 // Reproductor "activo": el que está sonando; si no, el último que sonó (o uno en pausa con pista).
 // Los atajos de medios van por acá (ipc mpris) para no depender del orden alfabético de playerctl.
@@ -71,6 +72,27 @@ Singleton {
             }
         }
     }
+
+    // Botones de los audífonos Bluetooth: bt-player.py anuncia a BlueZ un solo reproductor con el estado de este (sin eso,
+    // los audífonos dejan de mandar play/pausa tras el primer toque) y devuelve lo que pidieron
+    readonly property string btState: !player ? "Stopped\t\t"
+        : `${player.isPlaying ? "Playing" : "Paused"}\t${(player.trackTitle ?? "").replace(/[\t\n]/g, " ")}\t${(player.trackArtist ?? "").replace(/[\t\n]/g, " ")}`
+    onBtStateChanged: if (btPlayer.running) btPlayer.write(btState + "\n")
+    Process {
+        id: btPlayer
+        running: true
+        command: ["python3", "-B", Paths.scripts + "/bluetooth/bt-player.py"]
+        stdinEnabled: true
+        onStarted: write(root.btState + "\n")
+        stdout: SplitParser { onRead: line => {
+            if (line === "playPause") root.player?.togglePlaying();
+            else if (line === "next") root.player?.next();
+            else if (line === "previous") root.player?.previous();
+        } }
+        // Si se cae (p. ej. sin Python GObject), un reintento por minuto
+        onExited: btRetry.start()
+    }
+    Timer { id: btRetry; interval: 60000; onTriggered: btPlayer.running = true }
 
     IpcHandler {
         target: "mpris"

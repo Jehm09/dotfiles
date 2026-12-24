@@ -529,10 +529,11 @@ if [[ $_do_hwfix == true ]]; then
     _units_changed=false
     for _src in "$REPO_ROOT"/packages/polkit/*.rules "$REPO_ROOT"/packages/modules-load/*.conf \
                 "$REPO_ROOT"/packages/systemd/user.conf.d/*.conf "$REPO_ROOT"/packages/systemd/system/*.service \
-                "$REPO_ROOT"/packages/systemd/sbin/*; do
+                "$REPO_ROOT"/packages/systemd/system/*.d/*.conf "$REPO_ROOT"/packages/systemd/sbin/*; do
         _mode=644
         case "$_src" in
             */user.conf.d/*) _dst="/etc/systemd/user.conf.d/$(basename "$_src")" ;;
+            */systemd/system/*.d/*) _dst="/etc/systemd/system/$(basename "$(dirname "$_src")")/$(basename "$_src")" ;;
             */systemd/system/*) _dst="/etc/systemd/system/$(basename "$_src")" ;;
             */systemd/sbin/*) _dst="/usr/local/sbin/$(basename "$_src")"; _mode=755 ;;
             *.rules) _dst="/etc/polkit-1/rules.d/$(basename "$_src")" ;;
@@ -542,8 +543,19 @@ if [[ $_do_hwfix == true ]]; then
         info "Installing $_dst..."
         sudo install -Dm"$_mode" "$_src" "$_dst"
         [[ "$_dst" == /etc/systemd/system/* ]] && _units_changed=true
+        [[ "$_dst" == /etc/systemd/system/bluetooth.service.d/* ]] && _bt_changed=true
     done
     [[ $_units_changed == true ]] && sudo systemctl daemon-reload
+    if [[ ${_bt_changed:-false} == true ]]; then
+        info "Restarting Bluetooth (headphone buttons as media keys) — Bluetooth devices reconnect in a moment..."
+        sudo systemctl try-restart bluetooth.service
+    fi
+    # mpris-proxy (bluez-utils) mandaba los botones de los audífonos a su propio reproductor (el navegador), no al
+    # último que sonó; además colgaba el apagado. Con uinput los botones son teclas multimedia del shell
+    if systemctl --user is-enabled -q mpris-proxy.service 2>/dev/null; then
+        info "Turning off mpris-proxy (headphone buttons now go to the last player that played)..."
+        systemctl --user disable --now mpris-proxy.service
+    fi
     lsmod | grep -q '^i2c_dev' || sudo modprobe i2c-dev
 
     # OpenLinkHub decodifica al arrancar todos los GIF de su carpeta: solo queda el que sube Settings (shell.gif).
