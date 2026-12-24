@@ -6,8 +6,8 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.common
 
-// Esquinas redondeadas en los bordes de cada monitor (Settings → Appearance). Cuatro ventanas chicas
-// por monitor que no reciben clics; se ocultan con una ventana en pantalla completa (juegos, video).
+// Rounded corners at each monitor's edges (Settings → Appearance). Four small windows per
+// monitor that take no clicks; hidden while a window is fullscreen (games, video).
 Variants {
     model: Config.options.appearance.screenCorners ? Quickshell.screens : []
 
@@ -35,7 +35,7 @@ Variants {
                 color: "transparent"
                 mask: Region {}
 
-                // Lo que queda fuera de un cuarto de círculo, girado según la esquina
+                // What lies outside a quarter circle, rotated per corner
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer

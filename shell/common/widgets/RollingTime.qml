@@ -1,8 +1,8 @@
 import QtQuick
 import qs.common
 
-// Hora (relojes y barra) con dígitos que ruedan (mockup 36): solo rueda el que cambia y, si cambian varios, el de la
-// derecha va primero. Los dígitos son tabulares, así la hora no baila de ancho.
+// Time (clocks and bar) with rolling digits: only the changed one rolls and, if several change, the
+// rightmost goes first. Digits are tabular, so the time doesn't jitter in width.
 Row {
     id: root
     property string text: ""

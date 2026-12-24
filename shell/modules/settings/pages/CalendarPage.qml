@@ -7,8 +7,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Calendario: cuentas de Evolution y qué calendarios se muestran (y de qué color), sincronización,
-// recordatorios y festivos.
+// Calendar: Evolution accounts and which calendars show (and in what color), sync,
+// reminders and holidays.
 Page {
     id: page
     title: "Calendar"
@@ -28,7 +28,7 @@ Page {
         return hours < 24 ? `${hours} h ago` : `${Math.floor(hours / 24)} d ago`;
     }
 
-    // ¿Hay API key de festivos en el keyring?
+    // Is there a holidays API key in the keyring?
     property bool hasApiKey: false
     property bool editingKey: false
     property string keyError: ""
@@ -39,7 +39,7 @@ Page {
         command: ["bash", "-c", `${Paths.scripts}/keyring/try_lookup.sh 2>/dev/null`]
         stdout: StdioCollector { onStreamFinished: { try { page.hasApiKey = !!JSON.parse(text)?.holidays?.apiKey; } catch (e) { page.hasApiKey = false; } } }
     }
-    // Guarda (o borra, con texto vacío) la key en el keyring; va por variable de entorno, no por argv
+    // Saves (or deletes, with empty text) the key in the keyring; it goes through an env var, not argv
     function saveApiKey(value) {
         keyError = "";
         keySave.environment = { HOLIDAYS_API_KEY: value.trim() };
@@ -138,7 +138,7 @@ Page {
                                 onToggled: CalendarEvents.run(["set-calendar", acc.modelData.id, row.modelData.id, "--enabled", row.modelData.enabled ? "0" : "1"])
                             }
                         }
-                        // Paleta: un clic aplica el color; "auto" vuelve al del proveedor
+                        // Palette: a click applies the color; "auto" goes back to the provider's
                         Flow {
                             visible: page.editingColor === row.key
                             x: Theme.s(80); width: parent.width - x

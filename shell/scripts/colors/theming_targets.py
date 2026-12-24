@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Archivos a los que el cambio de colores (fondo o tema) les escribe la paleta, para Settings → Themes.
+"""Files the color change (wallpaper or theme) writes the palette to, for Settings → Themes.
 
-Lee las plantillas de shell/matugen/config.toml (así una plantilla nueva aparece sola) y suma los
-destinos que escriben los scripts aparte de matugen: kitty (applycolor.sh), Qt/KDE (kdeglobals) y
-VS Code y sus forks (material-code-set-color.sh). Salida: JSON con nombre, ícono, ruta y última escritura.
+Reads the templates from shell/matugen/config.toml (so a new template shows up by itself) and adds the
+targets written by scripts other than matugen: kitty (applycolor.sh), Qt/KDE (kdeglobals) and
+VS Code and its forks (material-code-set-color.sh). Output: JSON with name, icon, path and last write.
 """
 import json
 import os
@@ -14,7 +14,7 @@ CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
 STATE = os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local", "state")
 MATUGEN_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "matugen", "config.toml")
 
-# Plantilla de matugen -> (nombre, ícono). None = archivo interno del pipeline, no se muestra.
+# matugen template -> (name, icon). None = internal pipeline file, not shown.
 MATUGEN_NAMES = {
     "m3colors": ("Shell (bar, panels)", "widgets"),
     "hyprland": ("Hyprland borders", "select_window"),
@@ -23,7 +23,7 @@ MATUGEN_NAMES = {
     "gtk3": ("GTK 3 apps", "web_asset"),
     "gtk4": ("GTK 4 apps", "web_asset"),
     "zed": ("Zed editor", "code"),
-    "kde": None,        # se muestra aparte, como kdeglobals
+    "kde": None,        # shown separately, as kdeglobals
     "vscode": None,
     "kde_colors": None,
     "wallpaper": None,
@@ -63,7 +63,7 @@ def main():
     for folder, label in EDITORS:
         path = os.path.join(CONFIG, folder, "User", "settings.json")
         if os.path.isfile(path):
-            # material-code-set-color.sh solo corre con los colores del fondo (no con un tema fijo).
+            # material-code-set-color.sh only runs with wallpaper colors (not with a fixed theme).
             targets.append(target(label, "code", path, "wallpaper-only"))
     print(json.dumps({"targets": targets}))
 

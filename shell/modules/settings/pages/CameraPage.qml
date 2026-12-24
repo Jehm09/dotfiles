@@ -6,8 +6,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Settings → Camera: prenderla/apagarla (sin contraseña), probarla en vivo, avisos de uso e historial.
-// El estado y quién la usa vienen de Webcam (shellctl camera watch).
+// Settings → Camera: turn it on/off (no password), test it live, usage notices and history.
+// The state and who uses it come from Webcam (shellctl camera watch).
 Page {
     id: page
     title: "Camera"
@@ -17,12 +17,12 @@ Page {
     readonly property var cam: Webcam.cameras.find(c => c.id === selectedId) ?? Webcam.cameras[0] ?? null
     function usersOf(c) { return c ? Webcam.users.filter(u => u.cam === c.id) : []; }
     readonly property var others: usersOf(cam).filter(u => !u.shell)
-    // La prueba la hace CameraTest en un proceso aparte (abrir/cerrar la cámara no congela Settings)
+    // CameraTest runs the test in a separate process (opening/closing the camera doesn't freeze Settings)
     readonly property bool testing: CameraTest.wanted
     readonly property bool canTest: !!cam && cam.enabled && others.length === 0
     onCanTestChanged: if (!canTest) CameraTest.stop()
     onTestingChanged: if (!testing) realSize = Qt.size(0, 0)
-    // Desde el clic hasta el primer cuadro (mockup 21): ruedita y "Cancel"; si no arranca, el motivo en el mismo recuadro
+    // From the click to the first frame: spinner and "Cancel"; if it doesn't start, the reason in the same box
     readonly property bool starting: testing && (CameraTest.fps === 0 || realSize.width === 0)
     property string testError: ""
     function startTest() {
@@ -40,19 +40,19 @@ Page {
     Connections { target: page.opts; function onHdrChanged() { page.restartTest(); } }
     Connections { target: CameraTest; function onFailed(text) { page.testError = text; } }
     Component.onDestruction: CameraTest.stop()
-    // Tamaño de los cuadros que de verdad llegan
+    // Size of the frames that actually arrive
     property size realSize: Qt.size(0, 0)
 
-    // Formatos de la cámara (Qt Multimedia solo los lista; su id es el /dev/videoN); MJPG si lo tiene
+    // Camera formats (Qt Multimedia only lists them; its id is the /dev/videoN); MJPG if it has it
     MediaDevices { id: devices }
     readonly property var qtDevice: cam ? (Array.from(devices.videoInputs).find(d => cam.nodes.includes(String(d.id))) ?? null) : null
-    // La altura guardada, o si esta cámara no la tiene (p. ej. 1080 en una de 720p), la mayor que no la pase
+    // The saved height or, if this camera lacks it (e.g. 1080 on a 720p one), the largest below it
     readonly property int testHeight: heights.includes(opts.testHeight) ? opts.testHeight
         : (heights.filter(h => h <= opts.testHeight).pop() ?? heights[heights.length - 1] ?? opts.testHeight)
     readonly property var qtFormat: {
         if (!qtDevice) return null;
         const fits = Array.from(qtDevice.videoFormats).filter(f => f.resolution.height === testHeight);
-        // 29 = QVideoFrameFormat::Format_Jpeg (el enum no está expuesto en QML)
+        // 29 = QVideoFrameFormat::Format_Jpeg (the enum isn't exposed in QML)
         return fits.find(f => f.pixelFormat === 29) ?? fits[0] ?? null;
     }
     readonly property var heights: qtDevice ? [...new Set(Array.from(qtDevice.videoFormats).map(f => f.resolution.height))].sort((a, b) => a - b) : [480, 720, 1080]
@@ -78,18 +78,18 @@ Page {
         return m < 60 ? m + " min" : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
     }
 
-    // ---------- cámaras ----------
+    // ---------- cameras ----------
     Section {
         Notice { visible: Webcam.cameras.length === 0; width: parent.width; icon: "videocam_off"; text: "No camera connected" }
         Repeater {
-            // Por cantidad (no la lista): cada actualización trae objetos nuevos y recrearía las filas, y el
-            // interruptor saltaría sin animación
+            // By count (not the list): each update brings new objects and would recreate the rows, and the
+            // switch would jump without animating
             model: Webcam.cameras.length
             delegate: Column {
                 id: camItem
                 required property int index
                 readonly property var modelData: Webcam.cameras[index] ?? { id: "", name: "", enabled: false, nodes: [], users: [] }
-                // Lo pedido mientras el sistema lo aplica (tarda ~1 s): el interruptor se mueve al instante
+                // What was asked while the system applies it (~1 s): the switch moves instantly
                 property var wanted: undefined
                 readonly property bool enabledNow: modelData.enabled
                 onEnabledNowChanged: if (enabledNow === wanted) wanted = undefined
@@ -162,7 +162,7 @@ Page {
         Item { width: 1; height: Theme.s(6) }
     }
 
-    // ---------- prueba ----------
+    // ---------- test ----------
     Section {
         icon: "play_circle"; title: "Test"
         visible: !!page.cam
@@ -173,14 +173,14 @@ Page {
             radius: Theme.radiusCard
             color: Theme.layer2
             clip: true
-            // El último cuadro que dejó ffmpeg, cargado en segundo plano en dos Image que se turnan (se muestra el
-            // anterior hasta que el nuevo está listo). Cambiar resolución o HDR reinicia la prueba
+            // The last frame ffmpeg left, loaded in the background in two Images that take turns (the previous
+            // one shows until the new one is ready). Changing resolution or HDR restarts the test
             Item {
                 id: preview
                 anchors.fill: parent
                 visible: page.testing
                 transform: Scale { origin.x: preview.width / 2; xScale: page.opts.testMirror ? -1 : 1 }
-                property int shown: 0              // qué Image está al frente
+                property int shown: 0              // which Image is in front
                 property int n: 0
                 Repeater {
                     id: frames
@@ -227,7 +227,7 @@ Page {
                     text: page.testError; color: Theme.error; font.family: Theme.fontMono; font.pixelSize: Theme.s(11.5)
                 }
             }
-            // Iniciando: hasta que llega el primer cuadro
+            // Starting: until the first frame arrives
             Rectangle {
                 anchors.fill: parent
                 visible: page.starting
@@ -285,7 +285,7 @@ Page {
         }
     }
 
-    // ---------- privacidad ----------
+    // ---------- privacy ----------
     Section {
         icon: "shield"; title: "Privacy"
         SettingRow {
@@ -301,7 +301,7 @@ Page {
         }
     }
 
-    // ---------- historial ----------
+    // ---------- history ----------
     Section {
         id: recent
         icon: "history"; title: "Recent use"; subtitle: `last ${Webcam.keepDays} days`

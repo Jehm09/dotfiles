@@ -18,7 +18,7 @@ Page {
         stdout: StdioCollector { onStreamFinished: page.enrolled = text.includes("Fingerprints for user") }
     }
 
-    // Tu foto (mockup 19): Settings, sidebar, bloqueo, inicio de sesión y polkit; sin foto, la inicial
+    // Your picture: Settings, sidebar, lock screen, login screen and polkit; without a picture, the initial
     readonly property var user: Config.options.user
     Process {
         id: picker
@@ -30,7 +30,7 @@ Page {
     Section {
         icon: "account_circle"; title: "You"
         Item {
-            // label/description/divider: para que la búsqueda la encuentre y la resalte como una SettingRow
+            // label/description/divider: so search finds and highlights it like a SettingRow
             readonly property string label: "Your picture"
             readonly property string description: "Settings, sidebar, lock and login screens · a GIF plays"
             readonly property bool divider: false
@@ -82,7 +82,7 @@ Page {
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
                 Label { text: "Preview" } onClicked: GlobalState.lockPreview = true } }
     }
-    // Pantalla de inicio (greetd): sysc-greet o esta misma pantalla (greeter.qml). Lo lee el Lua del greeter al arrancar
+    // Login screen (greetd): sysc-greet or this same screen (greeter.qml). The greeter's Lua reads it at startup
     Section {
         icon: "login"; title: "Login screen"
         Component.onCompleted: GreeterSync.checkInstall()

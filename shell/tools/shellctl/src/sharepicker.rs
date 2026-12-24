@@ -1,10 +1,10 @@
-//! Selector para compartir pantalla propio (modules/sharePicker). xdg-desktop-portal-hyprland lo lanza como
-//! `screencopy:custom_picker_binary` (hypr/xdph.conf) sin argumentos de shellctl: se reconoce por sus variables.
+//! Screen share picker (modules/sharePicker). xdg-desktop-portal-hyprland runs it as
+//! `screencopy:custom_picker_binary` (hypr/xdph.conf) with no shellctl arguments: it is detected by its env vars.
 //!
-//! xdph pasa lo que se puede compartir en XDPH_*_SHARING_LIST y espera en stdout `[SELECTION]<flags>/<qué>`
-//! (screen:DP-1 | window:<handle> | workspace-id:<id> | region:DP-1@x,y,w,h; flag `r` = recordar). Esto lo pasa
-//! a JSON, le pide al shell abrir la ventana (qs ipc) y espera su respuesta en un archivo. Sin shell, cae al
-//! hyprland-share-picker de siempre.
+//! xdph passes what can be shared in XDPH_*_SHARING_LIST and expects `[SELECTION]<flags>/<what>` on stdout
+//! (screen:DP-1 | window:<handle> | workspace-id:<id> | region:DP-1@x,y,w,h; flag `r` = remember). This turns
+//! it into JSON, asks the shell to open the window (qs ipc) and waits for its answer in a file. Without the
+//! shell it falls back to the stock hyprland-share-picker.
 
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use crate::sys;
 
-/// Lo lanzó xdph (y no alguien a mano con un subcomando de shellctl)
+/// Run by xdph (not by someone by hand with a shellctl subcommand)
 pub fn launched_by_portal() -> bool { std::env::var_os("XDPH_OUTPUT_SHARING_LIST").is_some() }
 
 pub fn run(args: &[String]) -> Result<(), String> {
@@ -39,7 +39,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let choice = wait_response(&response);
     let _ = std::fs::remove_file(&request);
     let _ = std::fs::remove_file(&response);
-    // Vacío = cancelado: sin [SELECTION] xdph cancela el pedido
+    // Empty = cancelled: without [SELECTION] xdph cancels the request
     if let Some(c) = choice.filter(|c| !c.is_empty()) { println!("[SELECTION]{c}"); }
     Ok(())
 }
@@ -57,7 +57,7 @@ fn ask_shell(request: &Path) -> bool {
         .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "ok")
 }
 
-/// El shell escribe la respuesta de una (rename); si se recarga a medio elegir responde vacío al arrancar
+/// The shell writes the answer in one go (rename); if it reloads mid-choice it answers empty at startup
 fn wait_response(path: &Path) -> Option<String> {
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(600) {
@@ -73,9 +73,9 @@ fn fallback(args: &[String]) -> Result<(), String> {
     Err(format!("hyprland-share-picker: {err}"))
 }
 
-// ---------- listas de xdph (formato de src/shared/ScreencopyShared.cpp, v1.5) ----------
+// ---------- xdph lists (format from src/shared/ScreencopyShared.cpp, v1.5) ----------
 
-/// Lee `<largo>:<texto>` (largo en bytes) y avanza
+/// Reads `<length>:<text>` (length in bytes) and advances
 fn take_sized<'a>(s: &mut &'a [u8]) -> Option<&'a [u8]> {
     let colon = s.iter().position(|&b| b == b':')?;
     let len: usize = std::str::from_utf8(&s[..colon]).ok()?.parse().ok()?;
@@ -95,7 +95,7 @@ fn take_until<'a>(s: &mut &'a [u8], sep: &[u8]) -> Option<&'a [u8]> {
 
 fn text(b: &[u8]) -> String { String::from_utf8_lossy(b).into_owned() }
 
-/// `<largo>:<nombre>:<x>:<y>:<w>:<h>;` por monitor, en coordenadas lógicas
+/// `<length>:<name>:<x>:<y>:<w>:<h>;` per monitor, in logical coordinates
 fn parse_outputs(list: &str) -> Vec<Value> {
     let mut s = list.as_bytes();
     let mut out = Vec::new();
@@ -108,19 +108,19 @@ fn parse_outputs(list: &str) -> Vec<Value> {
     out
 }
 
-/// `<handle>[HC>]<clase>[HT>]<título>[HE>]<dirección de Hyprland en decimal>[HA>]` por ventana
+/// `<handle>[HC>]<class>[HT>]<title>[HE>]<Hyprland address in decimal>[HA>]` per window
 fn parse_windows(list: &str) -> Vec<Value> {
     list.split("[HA>]").filter(|e| !e.is_empty()).filter_map(|e| {
         let (handle, rest) = e.split_once("[HC>]")?;
         let (class, rest) = rest.split_once("[HT>]")?;
         let (title, addr) = rest.split_once("[HE>]")?;
-        // En hex, como la da Quickshell (HyprlandToplevel.address), para encontrar su vista previa
+        // In hex, as Quickshell gives it (HyprlandToplevel.address), to find its preview
         let address = addr.parse::<u64>().ok().filter(|&a| a != 0).map(|a| format!("{a:x}")).unwrap_or_default();
         Some(json!({ "handle": handle, "class": class, "title": title, "address": address }))
     }).collect()
 }
 
-/// `<id>[HN>]<largo>:<nombre>[HM>]<n>:` y n veces `<largo>:<monitor>`, cerrado con `[HE>]`
+/// `<id>[HN>]<length>:<name>[HM>]<n>:` and n times `<length>:<monitor>`, ending with `[HE>]`
 fn parse_workspaces(list: &str) -> Vec<Value> {
     let mut s = list.as_bytes();
     let mut out = Vec::new();

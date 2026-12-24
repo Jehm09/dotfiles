@@ -3,7 +3,7 @@
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-# Carpeta del shell propio (SHELL_DIR la exporta hyprland.lua; si no, relativa al script)
+# Own shell folder (SHELL_DIR is exported by hyprland.lua; otherwise relative to the script)
 CONFIG_DIR="${SHELL_DIR:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)}"
 CACHE_DIR="$XDG_CACHE_HOME/quickshell"
 STATE_DIR="$XDG_STATE_HOME/quickshell"
@@ -35,8 +35,8 @@ IFS=$'\n'
 colorlist=($colornames)     # Array of color names
 colorvalues=($colorstrings) # Array of color values
 
-# Fondo/texto de la terminal: los temas fijos los mandan aparte ($termBg/$termFg), porque su color0
-# es el "negro" ANSI y no el fondo. Con colores del fondo de pantalla siguen siendo term0/term7.
+# Terminal background/text: fixed themes send them separately ($termBg/$termFg) because their color0
+# is ANSI "black", not the background. With wallpaper colors they stay term0/term7.
 if [[ " ${colorlist[*]} " != *' $termBg '* ]]; then
   for i in "${!colorlist[@]}"; do
     [[ "${colorlist[$i]}" == '$term0' ]] && { colorlist+=('$termBg'); colorvalues+=("${colorvalues[$i]}"); }
@@ -63,8 +63,8 @@ apply_kitty() {
   echo "background_opacity $_kitty_opacity" >> "$TERMINAL_THEME_DIR/kitty-theme.conf"
 
   # Reload
-  # SIGUSR1 a cada kitty (recarga su config). pgrep -f + pidof fallaba ("kill: usage") cuando el patrón
-  # encontraba otro proceso con "kitty" en la línea de comandos pero ningún binario kitty.
+  # SIGUSR1 to every kitty (reloads its config). pgrep -f + pidof failed ("kill: usage") when the pattern
+  # matched another process with "kitty" in its command line but no kitty binary.
   pkill -USR1 -x kitty 2>/dev/null || true
 }
 
@@ -93,9 +93,9 @@ apply_anyterm() {
   done
 }
 
-# Solo kitty, que recarga su tema con SIGUSR1. apply_anyterm escribía secuencias de color en TODAS
-# las /dev/pts: los programas que no son una terminal (TUIs, terminales embebidas de editores)
-# mostraban esa basura en pantalla. Queda definida por si algún día se usa otra terminal.
+# Only kitty, which reloads its theme on SIGUSR1. apply_anyterm wrote color sequences to EVERY
+# /dev/pts: programs that aren't a terminal (TUIs, editor-embedded terminals)
+# showed that garbage on screen. Kept in case another terminal is used someday.
 apply_term() {
   apply_kitty &
 }

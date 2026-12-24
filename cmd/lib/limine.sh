@@ -42,9 +42,9 @@ REFRESH=/usr/local/sbin/limine-refresh
 HOOK=/etc/pacman.d/hooks/99-limine.hook
 NVRAM_LABEL="Limine"
 LOADER='\EFI\limine\BOOTX64.EFI'
-# Fondo del primer tema (ya no se usa): se borra del ESP al reescribir el config
+# Wallpaper of the first theme (no longer used): removed from the ESP when the config is rewritten
 OLD_WALLPAPER="$LIMINE_DIR/wallpaper.jpg"
-# Espera del menú: la que ya tenga el config (Settings → Startup la cambia), 5 s la primera vez
+# Menu timeout: whatever the config already has (Settings → Startup changes it), 5 s the first time
 TIMEOUT="$(sed -n 's/^timeout: *\([0-9]\+\)$/\1/p' "$LIMINE_CONF" 2>/dev/null | head -1)"
 TIMEOUT="${TIMEOUT:-5}"
 
@@ -104,7 +104,7 @@ _render_conf() {
 timeout: $TIMEOUT
 EOF
     [[ -n "$size" ]] && echo "interface_resolution: $size"
-    # Arriba solo el recordatorio de la BIOS (la ayuda de Limine mostraría Edit/Blank Entry, apagados con Secure Boot)
+    # Only the BIOS reminder on top (Limine's help would show Edit/Blank Entry, disabled with Secure Boot)
     cat <<EOF
 interface_branding: Press S for firmware setup (BIOS)
 interface_branding_colour: 808080
@@ -180,7 +180,7 @@ for line in lines:
         continue
     if m and m.group(1) == "default_image":
         value = line.lstrip("#").strip()
-        # GRUB arranca este initramfs: se sigue generando hasta 'finalize'
+        # GRUB boots this initramfs: keep generating it until 'finalize'
         out.append(value if keep_image == "true" else "#" + value)
         continue
     out.append(line)
@@ -232,7 +232,7 @@ _nvram_create() {
     src="$(findmnt -no SOURCE "$BOOT_ESP")"
     disk="/dev/$(lsblk -no PKNAME "$src")"
     part="$(cat "/sys/class/block/${src##*/}/partition")"
-    # --create la pone primera en el orden de arranque; las demás (GRUB, Windows) siguen detrás
+    # --create puts it first in the boot order; the others (GRUB, Windows) stay behind
     sudo efibootmgr --create --disk "$disk" --part "$part" --label "$NVRAM_LABEL" --loader "$LOADER" >/dev/null
     _nvram_first
 }
@@ -283,7 +283,7 @@ cmd_install() {
     echo
     [[ -n "$(_windows_path)" ]] || warn "No 'Windows Boot Manager' firmware entry — no Windows entry in the menu."
 
-    # Cada UKI ocupa ~kernel + initramfs en el ESP
+    # Each UKI takes ~kernel + initramfs on the ESP
     for k in $(_kernels); do
         need=$((need + $(stat -c %s "$BOOT_ESP/vmlinuz-$k" 2>/dev/null || echo 0) \
             + $(stat -c %s "$BOOT_ESP/initramfs-$k.img" 2>/dev/null || echo 0) \
@@ -412,8 +412,8 @@ cmd_status() {
 }
 
 # Remove GRUB once Limine has booted fine
-# Saca de la base de sbctl los ficheros bajo esos prefijos: si no, cada 'sbctl sign-all'
-# (hook de cada kernel) falla por ficheros que ya no existen.
+# Remove from the sbctl database the files under those prefixes: otherwise every 'sbctl sign-all'
+# (hook of each kernel) fails on files that no longer exist.
 _sbctl_forget() {
     command -v sbctl &>/dev/null || return 0
     local f

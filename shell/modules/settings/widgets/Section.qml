@@ -2,14 +2,14 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Sección de una página: título con ícono arriba (y acciones a la derecha) y una tarjeta con sus filas.
-// Las secciones con título aparecen en "On this page".
+// A page section: title with icon on top (and actions on the right) and a card with its rows.
+// Titled sections show up in "On this page".
 Column {
     id: root
     property string icon
     property string title
     property string subtitle
-    // bare: sin la tarjeta de fondo (el contenido trae sus propias tarjetas, p. ej. el System monitor)
+    // bare: without the background card (the content brings its own cards, e.g. the System monitor)
     property bool bare: false
     readonly property bool isSection: title !== ""
     default property alias content: body.data

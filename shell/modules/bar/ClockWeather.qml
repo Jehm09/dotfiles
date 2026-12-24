@@ -4,9 +4,9 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Fecha · hora · clima, al centro de la barra. Fecha/hora abre el calendario; el clima, su sección del clima.
-// Al cambiar se animan como los relojes del escritorio: la fecha se desenfoca, los dígitos de la hora ruedan, los
-// grados cuentan y el ícono del clima se funde (solo mientras cambian: quietos no gastan nada)
+// Date · time · weather, in the middle of the bar. Date/time opens the calendar; the weather, its weather section.
+// Changes animate like the desktop clocks: the date blurs, the time digits roll, the
+// degrees count and the weather icon fades (only while changing: idle they cost nothing)
 Row {
     id: root
     spacing: Theme.s(2)

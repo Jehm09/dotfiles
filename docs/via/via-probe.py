@@ -9,7 +9,7 @@ import os
 import select
 import sys
 
-# Usage Page (0xFF60), Usage (0x61) — la interfaz raw HID que define QMK para VIA
+# Usage Page (0xFF60), Usage (0x61) — the raw HID interface QMK defines for VIA
 VIA_USAGE = b"\x06\x60\xff\x09\x61"
 REPORT_SIZE = 32
 
@@ -40,7 +40,7 @@ def find_via_interfaces():
 
 
 def query(fd, command):
-    # hidraw espera un byte de report ID al frente; VIA no usa report IDs, va 0x00
+    # hidraw expects a report ID byte in front; VIA doesn't use report IDs, so it's 0x00
     os.write(fd, bytes([0x00, command]) + b"\x00" * (REPORT_SIZE - 1))
     if not select.select([fd], [], [], 1.0)[0]:
         return None

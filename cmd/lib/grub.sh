@@ -236,7 +236,7 @@ cmd_console() {
     sudo cp "$GRUB_DEFAULT_FILE" "$GRUB_DEFAULT_FILE.bak"
     sudo sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"$new\"|" "$GRUB_DEFAULT_FILE"
     sudo grub-mkconfig -o "$GRUB_CFG"
-    # La entrada de consola (custom.cfg) es una copia de la normal: se rehace con los parámetros nuevos
+    # The console entry (custom.cfg) is a copy of the normal one: rebuilt with the new parameters
     [[ -f "$CUSTOM_CFG" ]] && cmd_rescue >/dev/null
     success "Boot console set (backup: $GRUB_DEFAULT_FILE.bak) — takes effect on the next boot"
 }

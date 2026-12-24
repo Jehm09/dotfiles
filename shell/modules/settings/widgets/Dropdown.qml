@@ -3,8 +3,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Desplegable: muestra la opción elegida y al hacer clic abre la lista encima de la página.
-// options: [{ value, label, icon?, image? (ícono de app), hint? (nota gris a la derecha) }] o lista de strings.
+// Dropdown: shows the chosen option and on click opens the list over the page.
+// options: [{ value, label, icon?, image? (app icon), hint? (gray note on the right) }] or a list of strings.
 Rectangle {
     id: root
     property var options: []
@@ -37,12 +37,12 @@ Rectangle {
         rotation: list.shown ? 180 : 0; Behavior on rotation { Anim { duration: 250 } } }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: list.shown ? list.close() : list.open() }
 
-    // La lista vive en la raíz de la ventana para quedar encima de todo; un clic afuera la cierra
+    // The list lives at the window root to stay above everything; a click outside closes it
     Item {
         id: list
         parent: root.Window.contentItem
         anchors.fill: parent
-        // shown = abierto; visible sigue hasta que termina el fundido de cierre
+        // shown = open; visible stays until the closing fade ends
         property bool shown: false
         property bool above: false
         visible: shown || menu.opacity > 0
@@ -60,7 +60,7 @@ Rectangle {
         Rectangle {
             id: menu
             property real baseY: 0
-            // Aparece deslizándose desde el campo (hacia abajo, o hacia arriba si se abre encima)
+            // Slides in from the field (downward, or upward if it opens above)
             y: baseY + (list.shown ? 0 : (list.above ? Theme.s(8) : -Theme.s(8)))
             opacity: list.shown ? 1 : 0
             scale: list.shown ? 1 : 0.97
@@ -76,7 +76,7 @@ Rectangle {
             color: Theme.layer2
             border.width: 1; border.color: Theme.line
             clip: true
-            // Las opciones se crean solo con la lista abierta y solo las visibles (p. ej. cientos de fuentes)
+            // Options are created only with the list open and only the visible ones (e.g. hundreds of fonts)
             Loader {
                 anchors { fill: parent; margins: Theme.s(4) }
                 active: list.visible

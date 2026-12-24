@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Una fila del evento del reloj Glass: barra de color, título y cuándo.
+// A row of the Glass clock event: color bar, title and when.
 Row {
     id: root
     property var data_: null

@@ -6,8 +6,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Actualizaciones: los paquetes del sistema (mismo backend y pasos que el Settings de end-4: contraseña,
-// noticias de Arch, pacdiff, Secure Boot) y el shell (git pull del repo dotfiles).
+// Updates: system packages (password, Arch news, pacdiff, Secure Boot) and the shell
+// (git pull of the dotfiles repo).
 Page {
     id: page
     title: "Update"
@@ -42,7 +42,7 @@ Page {
         SettingRow { icon: "update"; label: "Checked"
             description: Updates.status?.checkedAt ? new Date(Updates.status.checkedAt).toLocaleString(Qt.locale(), Locale.ShortFormat) : "…" }
 
-        // Lista de paquetes
+        // Package list
         Column {
             visible: page.showPackages && Updates.count > 0
             width: parent.width
@@ -57,7 +57,7 @@ Page {
             }
         }
 
-        // Botones
+        // Buttons
         Flow {
             width: parent.width
             topPadding: Theme.s(10)
@@ -93,7 +93,7 @@ Page {
             }
         }
 
-        // Contraseña de sudo: se valida antes de lanzar y el campo se vacía apenas se envía
+        // sudo password: checked before launching and the field clears as soon as it's sent
         Column {
             visible: page.askingPassword && !Updates.upToDate && !Updates.busy
             width: parent.width
@@ -163,7 +163,7 @@ Page {
 
     Section {
         icon: "terminal"; title: "Shell"
-        // Resultado de la última actualización (queda hasta revisar o actualizar a mano)
+        // Result of the last update (stays until checking or updating by hand)
         Notice { visible: ShellRepo.result !== ""; text: ShellRepo.result
             icon: ShellRepo.resultFailed ? "error" : "check_circle"; tone: ShellRepo.resultFailed ? Theme.error : Theme.ok
             action: ShellRepo.resultFailed && !!ShellRepo.run?.log ? "Open log" : ""; onActed: ShellRepo.openLog() }
@@ -174,7 +174,7 @@ Page {
                     color: ShellRepo.behind > 0 && !page.busy ? Theme.textOnPrimary : Theme.text }
                 onClicked: ShellRepo.behind > 0 ? ShellRepo.pull() : ShellRepo.checkAgain() } }
         ShellUpdateProgress {}
-        // Lo que subiste desde otro equipo, el más nuevo primero
+        // What you pushed from another machine, newest first
         Column {
             visible: ShellRepo.behind > 0 && !ShellRepo.pulling
             width: parent.width
@@ -187,7 +187,7 @@ Page {
                 Row {
                     id: commitRow
                     required property var modelData
-                    // Ancho de la tarjeta (no de la página): si no, el asunto largo se salía del cuadro
+                    // Card width (not the page's): otherwise a long subject spilled out of the box
                     width: commitList.parent.width - commitList.parent.leftPadding
                     spacing: Theme.s(10)
                     Label { id: commitHash; width: Theme.s(56); text: commitRow.modelData.hash; font.family: Theme.fontMono; font.pixelSize: Theme.s(11.5); color: Theme.primary }
@@ -211,7 +211,7 @@ Page {
     }
     Connections { target: Updates; function onLaunched() { page.askingPassword = false; } }
 
-    // ---- el shell vive en el repo dotfiles: estado frente a GitHub y `git pull` (services/ShellRepo.qml) ----
+    // ---- the shell lives in the dotfiles repo: state vs GitHub and `git pull` (services/ShellRepo.qml) ----
     readonly property bool busy: ShellRepo.checking || ShellRepo.pulling
     readonly property string shellStatus: ShellRepo.pulling ? "Updating…" : ShellRepo.checking ? "Checking GitHub…"
         : !ShellRepo.tracked ? "shell/ isn't committed to the dotfiles repo yet: commit and push it first"

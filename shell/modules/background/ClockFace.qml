@@ -5,9 +5,9 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// El widget del reloj tal como está en Settings → Background: agujas onduladas o digital (acá), o los estilos
-// Stacked / Glass / Words (su propio archivo). Lo dibujan el escritorio y la pantalla de bloqueo, que parte de
-// la misma posición.
+// The clock widget as set in Settings → Background: wavy hands or digital (here), or the Stacked / Glass /
+// Words styles (their own files). Drawn by the desktop and the lock screen, which starts from the
+// same position.
 Item {
     id: root
     readonly property var cfg: Config.options.background.clock
@@ -17,10 +17,10 @@ Item {
     readonly property real k: Math.max(0.5, Math.min(2, cfg.size ?? 1))
     property string screenName: ""
     property real appear: 1
-    // Lo que hay detrás (el fondo del escritorio), para el vidrio del estilo Glass
+    // What's behind it (the desktop wallpaper), for the Glass style's glass
     property Item backdrop: null
 
-    // ¿Se ve en el escritorio de este monitor? Y dónde, dentro de un área de areaW × areaH
+    // Is it shown on this monitor's desktop? And where, inside an areaW × areaH area
     readonly property bool onDesktop: cfg.enable && (cfg.screen === "all" || screenName === (cfg.screen || Screens.mainName))
     readonly property var savedPos: cfg.positions?.[screenName] ?? [cfg.x, cfg.y]
     function desktopX(areaW) { return savedPos[0] >= 0 ? Math.min(savedPos[0], areaW - width) : areaW - width - Theme.s(60); }
@@ -52,7 +52,7 @@ Item {
             sourceComponent: root.others[root.cfg.style] ?? null
         }
 
-        // Solo el estilo elegido existe: oculto, el segundero seguía animando y redibujaba el escritorio cada segundo
+        // Only the chosen style exists: hidden, the second hand kept animating and redrew the desktop every second
         Loader {
             active: root.cookie
             visible: active
@@ -71,7 +71,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             sourceComponent: Column {
                 spacing: Theme.s(2 * root.k)
-                // Los cambios se animan como en el mockup 36
+                // Changes are animated
                 RollingTime {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatTime(clock.date, "HH:mm")

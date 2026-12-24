@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Datos y acciones de red para Settings → Network (NetworkManager vía nmcli; Tailscale vía su CLI).
+"""Network data and actions for Settings → Network (NetworkManager through nmcli; Tailscale through its CLI).
 
-  list                      conexiones guardadas, dispositivos activos con sus detalles y Tailscale (JSON)
-  scan [--rescan]           redes Wi-Fi al alcance (una por nombre, la de mejor señal)
-  connect-wifi SSID [--hidden]   conecta a una red nueva; contraseña en $NM_PASSWORD (no en la línea de comandos)
-  show UUID                 ajustes editables de una conexión (JSON; la contraseña no se puede leer)
-  modify UUID CLAVE VALOR…  nmcli connection modify; si está activa se reactiva para aplicarlo
+  list                      saved connections, active devices with their details and Tailscale (JSON)
+  scan [--rescan]           Wi-Fi networks in range (one per name, the strongest signal)
+  connect-wifi SSID [--hidden]   connects to a new network; password in $NM_PASSWORD (not on the command line)
+  show UUID                 editable settings of a connection (JSON; the password can't be read)
+  modify UUID KEY VALUE…    nmcli connection modify; if active it's reactivated to apply it
   up|down|delete UUID
   tailscale up|down
 
-Todo sale en una línea JSON: {"ok": true, ...} o {"ok": false, "error": "..."}.
-Solo stdlib: corre sin el venv de quickshell.
+Everything comes out as one JSON line: {"ok": true, ...} or {"ok": false, "error": "..."}.
+Stdlib only: runs without the quickshell venv.
 """
 import json
 import os
@@ -19,7 +19,7 @@ import subprocess
 import sys
 import time
 
-# Interfaces que no son "redes" para el usuario: se listan aparte (Docker, puentes, loopback).
+# Interfaces that aren't "networks" to the user: listed separately (Docker, bridges, loopback).
 VIRTUAL_TYPES = {"loopback", "bridge", "tun", "veth", "dummy", "macvlan", "vlan"}
 EDITABLE = [
     "connection.id", "connection.type", "connection.autoconnect", "connection.interface-name",
@@ -28,7 +28,7 @@ EDITABLE = [
     "connection.metered", "802-3-ethernet.mtu", "802-11-wireless.mtu",
     "802-3-ethernet.cloned-mac-address", "802-11-wireless.cloned-mac-address",
 ]
-# Sin límite, un nmcli trabado (p. ej. mientras una VPN levanta su interfaz) dejaba Settings sin refrescar.
+# Without a limit, a stuck nmcli (e.g. while a VPN brings up its interface) left Settings without refreshing.
 TIMEOUT = 12
 
 
@@ -47,7 +47,7 @@ def run(*cmd, timeout=TIMEOUT):
 
 
 def terse(line):
-    """Campos de `nmcli -t`: separados por ':' sin escapar (los ':' y '\\' de los valores van con '\\')."""
+    """`nmcli -t` fields: split on unescaped ':' (':' and '\\' inside values are escaped with '\\')."""
     fields, cur, i = [], [], 0
     while i < len(line):
         c = line[i]
@@ -66,7 +66,7 @@ def terse(line):
 
 
 def key_values(text):
-    """`nmcli -t` en modo detalle (clave:valor); claves repetidas como IP4.ADDRESS[1] se juntan en lista."""
+    """`nmcli -t` in detail mode (key:value); repeated keys like IP4.ADDRESS[1] are merged into a list."""
     data = {}
     for line in text.splitlines():
         if ":" not in line:
@@ -90,14 +90,14 @@ def band_of(freq_mhz):
 
 
 def signal_word(dbm=None, percent=None):
-    """Calidad en palabras: por dBm si se conoce (lo que usan los routers), si no por el % de NetworkManager."""
+    """Quality in words: by dBm if known (what routers use), otherwise by NetworkManager's %."""
     if dbm is None:
-        dbm = (percent or 0) / 2 - 100  # el % de NetworkManager es 2 × (dBm + 100)
+        dbm = (percent or 0) / 2 - 100  # NetworkManager's % is 2 × (dBm + 100)
     return "excellent" if dbm >= -55 else "good" if dbm >= -67 else "fair" if dbm >= -75 else "weak"
 
 
 def iw_link(device):
-    """dBm, frecuencia, ancho y velocidad real del enlace (nmcli solo da un % y la tasa anunciada)."""
+    """dBm, frequency, width and real link speed (nmcli only gives a % and the advertised rate)."""
     try:
         text = run("iw", "dev", device, "link", timeout=5)
     except (RuntimeError, FileNotFoundError):
@@ -107,11 +107,11 @@ def iw_link(device):
         info["dbm"] = int(m.group(1))
     if m := re.search(r"freq:\s*([\d.]+)", text):
         info["freqMhz"] = float(m.group(1))
-    # La tasa de cada sentido cambia a cada rato: se muestra la mayor de las dos.
+    # Each direction's rate changes constantly: show the higher of the two.
     rates = re.findall(r"[rt]x bitrate:\s*([\d.]+)\s*MBit/s(.*)", text)
     if rates:
         speed, extra = max(rates, key=lambda r: float(r[0]))
-        # Sin tráfico el enlace baja a la tasa mínima (6 Mb/s): no es la velocidad real de la conexión.
+        # With no traffic the link drops to the minimum rate (6 Mb/s): not the connection's real speed.
         info["linkSpeed"] = f"{float(speed):.0f} Mb/s" if float(speed) > 6 else ""
         info["idle"] = float(speed) <= 6
         flags = " ".join(r[1] for r in rates)
@@ -200,7 +200,7 @@ def signal_icon(signal):
 
 
 def last_scans():
-    """LastScan (ms desde el arranque) de cada placa Wi-Fi, por ruta D-Bus."""
+    """LastScan (ms since boot) of each Wi-Fi card, by D-Bus path."""
     scans = {}
     for line in run("nmcli", "-t", "-f", "DEVICE,TYPE", "device").splitlines():
         device, dtype = terse(line)[:2]
@@ -217,8 +217,8 @@ def last_scans():
 
 
 def rescan():
-    """`nmcli device wifi rescan` vuelve al instante y NetworkManager escanea por detrás (o lo ignora si
-    escaneó hace poco): se espera a que termine un escaneo nuevo, como mucho 5 s, para no mostrar la lista vieja."""
+    """`nmcli device wifi rescan` returns instantly and NetworkManager scans in the background (or ignores it if
+    it scanned recently): wait for a new scan to finish, 5 s at most, so the old list isn't shown."""
     try:
         before = last_scans()
     except RuntimeError:
@@ -226,7 +226,7 @@ def rescan():
     try:
         run("nmcli", "device", "wifi", "rescan", timeout=15)
     except RuntimeError:
-        return  # "scanning not allowed" si se pidió hace poco: se usa la lista que haya
+        return  # "scanning not allowed" if requested recently: use whatever list there is
     deadline = time.monotonic() + 5
     while before and time.monotonic() < deadline:
         time.sleep(0.25)

@@ -316,7 +316,7 @@ hl.config({ misc = { bell_sound = "none" } })
 -- reports HDR (VS Code/Electron does it with SDR content) flipped the colors.
 hl.config({ render = { cm_auto_hdr = 0 } })
 
--- FreeSync apagado por defecto: con vrr = 2 (o 3) también se activa con videos a pantalla
--- completa (YouTube, streaming) y el Odyssey G5 (VA) parpadea al bajar a 24-60 Hz.
--- Se elige en Settings → Display: va a monitors.lua, que se carga después y pisa este valor.
+-- FreeSync off by default: with vrr = 2 (or 3) it also kicks in with fullscreen videos
+-- (YouTube, streaming) and the Odyssey G5 (VA) flickers when dropping to 24-60 Hz.
+-- Picked in Settings → Display: goes to monitors.lua, which loads later and overrides this value.
 hl.config({ misc = { vrr = 0 } })

@@ -1,18 +1,18 @@
-# Acceso a /dev/hidraw* para configuradores de teclados (VIA, Vial, qmk).
+# /dev/hidraw* access for keyboard configurators (VIA, Vial, qmk).
 #
-# El prefijo tiene que ser MENOR A 73: quien procesa el tag uaccess es
-# /usr/lib/udev/rules.d/73-seat-late.rules, y udev lee en orden lexicografico.
-# Un 92-via.rules matchea el dispositivo y no hace nada.
+# The prefix must be LOWER THAN 73: the uaccess tag is processed by
+# /usr/lib/udev/rules.d/73-seat-late.rules, and udev reads in lexicographic order.
+# A 92-via.rules matches the device and does nothing.
 #
-# Una linea por vendor. El ID sale de `lsusb` (la primera mitad del campo ID).
-# La instala `setup post` (paso hwfix) y `setup update`.
+# One line per vendor. The ID comes from `lsusb` (the first half of the ID field).
+# Installed by `setup post` (hwfix step) and `setup update`.
 
-# NuPhy (Halo65 V2 — por cable es 19f5:3315, el dongle 19f5:3247 no sirve para VIA)
+# NuPhy (Halo65 V2 — wired it's 19f5:3315, the 19f5:3247 dongle doesn't work with VIA)
 KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f5", TAG+="uaccess"
 
 # MonsGeek
 KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3151", TAG+="uaccess"
 
-# YUNZII B75 Pro Max — lsusb lo muestra como "EIZO Corp." porque comparte el
-# vendor ID 056d, no es un monitor
+# YUNZII B75 Pro Max — lsusb shows it as "EIZO Corp." because it shares
+# vendor ID 056d, it's not a monitor
 KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="056d", TAG+="uaccess"

@@ -4,19 +4,19 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 
-// Grabación de pantalla en curso (wf-recorder, lanzado por los scripts de siempre) y la región que graba.
+// Screen recording in progress (wf-recorder, started by the scripts) and the region it records.
 Singleton {
     id: root
     property bool recording: false
     property int seconds: 0
-    // Región que se graba, en coordenadas lógicas del escritorio (de --geometry "X,Y WxH"); null = pantalla entera
+    // Recorded region, in the desktop's logical coordinates (from --geometry "X,Y WxH"); null = whole screen
     property var region: null
 
     function stop() { Quickshell.execDetached(["pkill", "-INT", "-x", "wf-recorder"]); }
 
     Process {
         id: probe
-        // "segundos|comando" del wf-recorder más nuevo
+        // "seconds|command" of the newest wf-recorder
         command: ["bash", "-c", "ps -o etimes=,args= -C wf-recorder | sort -n | head -1 | sed -E 's/^ *([0-9]+) /\\1|/'"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -31,8 +31,8 @@ Singleton {
         }
     }
 
-    // record.sh avisa al empezar y al terminar; por si wf-recorder se lanzó de otra forma, una consulta cada 30 s
-    // (antes era cada 3 s: 5 procesos por consulta, todo el día). Entre consultas el contador avanza solo.
+    // record.sh notifies at start and end; in case wf-recorder was started some other way, one check every 30 s.
+    // Between checks the counter advances by itself.
     function refresh() { if (!probe.running) probe.running = true; }
     GlobalShortcut { name: "recorderRefresh"; description: "Screen recording started or stopped (record.sh)"; onPressed: root.refresh() }
     IpcHandler { target: "recorder"; function refresh(): void { root.refresh(); } }

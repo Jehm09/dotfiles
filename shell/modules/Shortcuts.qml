@@ -5,9 +5,9 @@ import Quickshell.Hyprland
 import qs.common
 import qs.services
 
-// Atajos globales e IPC que no son de un panel concreto. Mismos nombres que el shell de end-4, así
-// keybinds.lua no cambia. Además fuerza a crear los servicios que registran sus propios atajos
-// (los singletons de QML solo existen cuando algo los usa).
+// Global shortcuts and IPC that don't belong to a specific panel. Same names as end-4's shell, so
+// keybinds.lua doesn't change. It also forces the services that register their own shortcuts to exist
+// (QML singletons only exist when something uses them).
 Scope {
     id: root
     Component.onCompleted: {
@@ -15,10 +15,10 @@ Scope {
         applyWindowRules();
     }
 
-    // Settings flota grande y centrada aunque el Hyprland en uso no traiga la regla (p. ej. con ./dev).
-    // Una recarga de config (cambio de colores, guardar un .lua) borra lo aplicado con eval: se reaplica.
-    // Ventanas propias del shell: flotantes, centradas y con tamaño relativo al monitor (sin tamaño: el suyo,
-    // p. ej. el visor de imágenes, que se ajusta a la imagen)
+    // Settings floats large and centered even if the running Hyprland lacks the rule (e.g. with ./dev).
+    // A config reload (color change, saving a .lua) clears what eval applied: reapply it.
+    // The shell's own windows: floating, centered and sized relative to the monitor (no size: their own,
+    // e.g. the image viewer, which fits the image)
     readonly property var shellWindows: [["Shell Settings", 0.62, 0.8], ["Shell Calendar", 0.6, 0.72], ["Shell Image", 0, 0]]
     function applyWindowRules() {
         Quickshell.execDetached(["hyprctl", "eval", shellWindows.map(([title, w, h]) =>
@@ -34,11 +34,11 @@ Scope {
 
     IpcHandler {
         target: "shell"
-        // keybinds.lua: "qs ... ipc call shell alive || <alternativa sin shell>"
+        // keybinds.lua: "qs ... ipc call shell alive || <fallback without the shell>"
         function alive(): void {}
         function reload(): void { Quickshell.reload(true); }
     }
-    // Super+I: abierta en otro workspace o monitor → la trae a donde estás; ya ahí → la enfoca; enfocada → la cierra
+    // Super+I: open on another workspace or monitor → brings it to you; already here → focuses it; focused → closes it
     function toggleSettings() {
         const t = GlobalState.settingsOpen ? Hyprland.toplevels.values.find(w => w.title === "Shell Settings") : null;
         if (!t) { GlobalState.settingsOpen = !GlobalState.settingsOpen; return; }
@@ -80,28 +80,28 @@ Scope {
     GlobalShortcut { name: "cheatsheetToggle"; description: "Keybinds"; onPressed: GlobalState.openSettings("keybinds") }
     GlobalShortcut { name: "wallpaperSelectorToggle"; description: "Change wallpaper"; onPressed: GlobalState.wallpaperSelectorOpen = !GlobalState.wallpaperSelectorOpen }
     GlobalShortcut { name: "wallpaperSelectorRandom"; description: "Random wallpaper"; onPressed: Wallpapers.random() }
-    // Super mantenido: la barra muestra los números de los workspaces
+    // Super held: the bar shows the workspace numbers
     GlobalShortcut {
         name: "workspaceNumber"
         description: "Show workspace numbers while Super is held"
         onPressed: numberDelay.restart()
         onReleased: { numberDelay.stop(); GlobalState.superHeld = false; }
     }
-    // 300 ms = peekTimer de hypr/config/keybinds.lua (ese soltar no abre el launcher): cambiar los dos juntos
+    // 300 ms = peekTimer in hypr/config/keybinds.lua (that release doesn't open the launcher): change both together
     Timer { id: numberDelay; interval: 300; onTriggered: GlobalState.superHeld = true }
 
-    // Al arrancar este shell pasa a ser el tray: Discord y otras apps de Electron no se vuelven a
-    // registrar solas, así que se buscan y se registran (tools/shellctl/src/tray.rs)
+    // At startup this shell becomes the tray: Discord and other Electron apps don't register
+    // again by themselves, so they're found and registered (tools/shellctl/src/tray.rs)
     Timer { interval: 3000; running: true; onTriggered: Quickshell.execDetached([Paths.shellctl, "tray", "rescan"]) }
-    // Una vez al día: miniaturas huérfanas o de más (tope 200 MB) y reportes de fallos viejos (tools/shellctl/src/cache.rs),
-    // y tasas de cambio de la calculadora del launcher (qalc trae las de cuando se armó el paquete).
-    // Al minuto de arrancar y después cada hora; cada uno no hace nada si ya corrió en las últimas 24 h
+    // Once a day: orphaned or excess thumbnails (200 MB cap) and old crash reports (tools/shellctl/src/cache.rs),
+    // and exchange rates for the launcher calculator (qalc ships the ones from when the package was built).
+    // A minute after startup and then every hour; each does nothing if it already ran in the last 24 h
     Timer {
         interval: 60000; running: true; repeat: true
         onTriggered: {
             interval = 3600000;
             Quickshell.execDetached([Paths.shellctl, "cache-clean", "--apply", "--daily"]);
-            // rates.json de qalc hace de marca; sin entrada porque qalc -e a veces pregunta algo
+            // qalc's rates.json is the marker; no stdin because qalc -e sometimes asks something
             Quickshell.execDetached(["sh", "-c", 'f="${XDG_DATA_HOME:-$HOME/.local/share}/qalculate/rates.json"; '
                 + '[ -n "$(find "$f" -mmin -1440 2>/dev/null)" ] || qalc -e </dev/null >/dev/null 2>&1']);
         }

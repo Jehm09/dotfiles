@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Effects
 import qs.common
 
-// Texto que se anima al cambiar (relojes y barra; mockup 36, "Mixed"): "roll" sube el viejo y trae el nuevo desde
-// abajo (números); "blur" desenfoca el viejo y enfoca el nuevo (palabras). El ancho también se anima, así lo que
-// está al lado se acomoda suave. Con Reduce motion solo se funde.
+// Text that animates on change (clocks and bar): "roll" moves the old one up and brings the new one from
+// below (numbers); "blur" blurs the old one and focuses the new one (words). Width animates too, so what's
+// beside it settles smoothly. With Reduce motion it only fades.
 Item {
     id: root
     property string text: ""
@@ -13,15 +13,15 @@ Item {
     property real pixelSize: Theme.textSize
     property int weight: Font.Normal
     property real letterSpacing: 0
-    property int delay: 0                // para escalonar dígitos
-    // La barra usa NativeRendering (como el resto de su texto); los relojes, QtRendering
+    property int delay: 0                // to stagger digits
+    // The bar uses NativeRendering (like the rest of its text); the clocks, QtRendering
     property int renderType: Text.QtRendering
     readonly property bool running: anim.running
 
     property string previous: ""
     property string current: ""
     property bool ready: false
-    property real p: 1                   // avance del cambio, 0 → 1
+    property real p: 1                   // change progress, 0 → 1
 
     readonly property int duration: Math.round((mode === "roll" ? 480 : 560) * Theme.motion)
     implicitWidth: running ? outText.implicitWidth + (inText.implicitWidth - outText.implicitWidth) * p : inText.implicitWidth

@@ -5,10 +5,10 @@ import Quickshell
 import qs.common
 import qs.common.widgets
 
-// Visor de imágenes (p. ej. del portapapeles): una ventana flotante por imagen ("Shell Image"; las reglas de
-// Shortcuts.qml la hacen flotar y centrar). Se mueve arrastrando la barra de arriba (o Super+arrastrar), se gira
-// de a 90° (botón o R) y se cierra con Esc, Super+Q o el botón.
-// Solo muestra: no guarda nada (la imagen ya está decodificada en $XDG_RUNTIME_DIR, que vive en RAM).
+// Image viewer (e.g. from the clipboard): one floating window per image ("Shell Image"; the rules in
+// Shortcuts.qml float and center it). Drag the top bar (or Super+drag) to move it, rotate it
+// by 90° (button or R), close it with Esc, Super+Q or the button.
+// Display only: it saves nothing (the image is already decoded in $XDG_RUNTIME_DIR, which lives in RAM).
 Singleton {
     id: root
     property var paths: []
@@ -21,23 +21,23 @@ Singleton {
             id: w
             required property string modelData
             readonly property var screenSize: Screens.focused ?? Screens.main
-            // Medidas como se ve: girada de lado, ancho y alto se cambian
+            // Size as shown: rotated sideways, width and height swap
             readonly property int imgW: stage.sideways ? pic.implicitHeight : pic.implicitWidth
             readonly property int imgH: stage.sideways ? pic.implicitWidth : pic.implicitHeight
-            // Tamaño real si cabe; si no, lo que entre en el 75 % de la pantalla
+            // Real size if it fits; otherwise whatever fits in 75 % of the screen
             readonly property real fit: imgW > 0
                 ? Math.min(1, (screenSize?.width ?? 2560) * 0.75 / imgW, (screenSize?.height ?? 1440) * 0.75 / imgH) : 1
             title: "Shell Image"
             implicitWidth: Math.max(Theme.s(360), Math.round(imgW * fit))
             implicitHeight: Math.max(Theme.s(260), Math.round(imgH * fit) + titleBar.height)
-            // Al girar, la ventana toma el tamaño nuevo sin moverse de su centro (la redimensiona Hyprland: es flotante)
+            // On rotate, the window takes the new size without moving its center (Hyprland resizes it: it floats)
             function refit() { Quickshell.execDetached([Paths.scripts + "/images/viewer-refit.sh", String(implicitWidth), String(implicitHeight)]); }
             minimumSize: Qt.size(Theme.s(240), Theme.s(180))
             visible: true
             color: Theme.bg
             onClosed: root.close(w.modelData)
 
-            // ---------- barra de título ----------
+            // ---------- title bar ----------
             Item {
                 id: titleBar
                 z: 5
@@ -65,7 +65,7 @@ Singleton {
                 Keys.onEscapePressed: root.close(w.modelData)
                 Keys.onPressed: e => { if (e.key === Qt.Key_R) stage.rotate(); }
                 property real zoom: 1
-                // Cuartos de vuelta a la derecha; de lado se ajusta con el ancho y el alto cambiados
+                // Quarter turns clockwise; sideways it fits with width and height swapped
                 property int turns: 0
                 readonly property bool sideways: turns % 2 === 1
                 function rotate() { turns++; reset(); w.refit(); }
@@ -74,12 +74,12 @@ Singleton {
                 Image {
                     id: pic
                     source: "file://" + w.modelData
-                    // Síncrona: la ventana nace con el tamaño de la imagen (ya está decodificada en RAM)
+                    // Synchronous: the window is born with the image size (already decoded in RAM)
                     asynchronous: false
                     smooth: true
                     mipmap: true
                     fillMode: Image.PreserveAspectFit
-                    // Ajustada a la ventana; la rueda acerca (hasta 8×) y arrastrar la mueve
+                    // Fit to the window; the wheel zooms in (up to 8×) and dragging moves it
                     readonly property real base: implicitWidth > 0 ? Math.min(stage.width / (stage.sideways ? implicitHeight : implicitWidth),
                         stage.height / (stage.sideways ? implicitWidth : implicitHeight)) : 1
                     width: implicitWidth * base * stage.zoom
@@ -96,7 +96,7 @@ Singleton {
                     onWheel: e => {
                         const z = Math.max(1, Math.min(8, stage.zoom * (e.angleDelta.y > 0 ? 1.15 : 1 / 1.15)));
                         if (z === 1) { stage.reset(); return; }
-                        // Acerca hacia el puntero
+                        // Zoom toward the pointer
                         const px = e.x - pic.x, py = e.y - pic.y, k = z / stage.zoom;
                         stage.zoom = z;
                         pic.x = e.x - px * k;
@@ -108,14 +108,14 @@ Singleton {
                 HoverHandler { id: hover }
             }
 
-            // Barra que aparece al pasar el mouse
+            // Bar that appears on hover
             Rectangle {
                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.s(12) }
                 width: bar.implicitWidth + Theme.s(12); height: Theme.s(40)
                 radius: Theme.radiusCard
                 color: Theme.layer1
                 border.width: 1; border.color: Theme.line
-                // Los botones tapan el HoverHandler de la imagen: la barra cuenta su propio hover
+                // The buttons cover the image's HoverHandler: the bar tracks its own hover
                 opacity: hover.hovered || barHover.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 160 } }
                 HoverHandler { id: barHover }
@@ -140,7 +140,7 @@ Singleton {
                         implicitHeight: Theme.s(30); padding: Theme.s(9); baseColor: Theme.layer2
                         tooltip: "Copy the image"
                         Icon { text: "content_copy"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }
-                        // Girada: se copia como se ve
+                        // Rotated: copied as shown
                         onClicked: Quickshell.execDetached(stage.turns % 4 === 0 ? ["bash", "-c", "wl-copy < \"$1\"", "_", w.modelData]
                             : ["bash", "-c", "magick \"$1\" -rotate \"$2\" png:- | wl-copy --type image/png", "_", w.modelData, String(stage.turns % 4 * 90)])
                     }

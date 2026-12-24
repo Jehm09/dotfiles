@@ -1,9 +1,9 @@
-//! `shellctl mic-button`: el botón de mute de los micrófonos USB que lo mandan como tecla (Razer Seiren X: BTN_0
-//! en su interfaz "Consumer Control") alterna el mute de ESE micrófono en PipeWire. El botón no mutea nada por sí
-//! solo; su LED sigue al interruptor de captura ALSA, que PipeWire mueve al mutear, así que quedan siempre a la par.
+//! `shellctl mic-button`: the mute button of USB mics that send it as a key (Razer Seiren X: BTN_0
+//! on its "Consumer Control" interface) toggles mute on THAT mic in PipeWire. The button mutes nothing by
+//! itself; its LED follows the ALSA capture switch, which PipeWire flips when muting, so they always match.
 //!
-//! El botón y el micrófono se emparejan porque cuelgan del mismo dispositivo USB (sysfs). Si no hay ninguno, o se
-//! desconecta, vuelve a buscar cada 5 s. `--list` muestra los botones encontrados y sale.
+//! Button and mic are paired because they hang from the same USB device (sysfs). If there are none, or one
+//! is unplugged, it looks again every 5 s. `--list` prints the buttons found and exits.
 
 use std::fs;
 use std::os::fd::AsRawFd;
@@ -17,7 +17,7 @@ use crate::sys;
 const BTN_0: u16 = 0x100;
 const EV_KEY: u16 = 1;
 
-/// Botones encontrados: (dispositivo de entrada, número de tarjeta ALSA del micrófono).
+/// Buttons found: (input device, the mic's ALSA card number).
 fn find_buttons() -> Vec<(PathBuf, String)> {
     let mut out = Vec::new();
     let Ok(entries) = fs::read_dir("/sys/class/input") else { return out };
@@ -33,7 +33,7 @@ fn find_buttons() -> Vec<(PathBuf, String)> {
     out
 }
 
-/// Bit `code` del mapa de teclas del dispositivo (palabras hexadecimales, la última = bits 0-63).
+/// Bit `code` of the device's key map (hex words, the last one = bits 0-63).
 fn has_key(dev: &Path, code: u16) -> bool {
     let Ok(text) = fs::read_to_string(dev.join("capabilities/key")) else { return false };
     let words: Vec<&str> = text.split_whitespace().rev().collect();
@@ -41,7 +41,7 @@ fn has_key(dev: &Path, code: u16) -> bool {
     words.get(word).and_then(|w| u64::from_str_radix(w, 16).ok()).is_some_and(|w| w & (1 << bit) != 0)
 }
 
-/// Sube por sysfs hasta el dispositivo USB (el que tiene idVendor).
+/// Walks up sysfs to the USB device (the one with idVendor).
 fn usb_parent(dev: &Path) -> Option<PathBuf> {
     let mut path = fs::canonicalize(dev).ok()?;
     while path.pop() {
@@ -50,7 +50,7 @@ fn usb_parent(dev: &Path) -> Option<PathBuf> {
     None
 }
 
-/// Tarjeta de sonido del mismo dispositivo USB: <usb>/<interfaz>/sound/cardN.
+/// Sound card of the same USB device: <usb>/<interface>/sound/cardN.
 fn sound_card(usb: &Path) -> Option<String> {
     for iface in fs::read_dir(usb).ok()?.flatten() {
         let Ok(cards) = fs::read_dir(iface.path().join("sound")) else { continue };
@@ -62,7 +62,7 @@ fn sound_card(usb: &Path) -> Option<String> {
     None
 }
 
-/// Alterna el mute de la entrada (no monitor) de la tarjeta ALSA `card`.
+/// Toggles mute on the input (not monitor) of ALSA card `card`.
 fn toggle(card: &str) {
     let Ok(out) = std::process::Command::new("pactl").args(["-f", "json", "list", "sources"]).output() else { return };
     let Ok(sources) = serde_json::from_slice::<Value>(&out.stdout) else { return };
@@ -72,7 +72,7 @@ fn toggle(card: &str) {
     });
     match source.and_then(|s| s["name"].as_str()) {
         Some(name) => { let _ = std::process::Command::new("pactl").args(["set-source-mute", name, "toggle"]).status(); }
-        None => eprintln!("shellctl mic-button: no hay entrada de PipeWire para la tarjeta {card}"),
+        None => eprintln!("shellctl mic-button: no PipeWire input for card {card}"),
     }
 }
 
@@ -81,7 +81,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         for (path, card) in find_buttons() { println!("{} → tarjeta {card}", path.display()); }
         return Ok(());
     }
-    if !args.is_empty() { return Err("uso: shellctl mic-button [--list]".into()); }
+    if !args.is_empty() { return Err("usage: shellctl mic-button [--list]".into()); }
     let Some(pidfile) = sys::single_instance("mic-button") else { return Ok(()) };
     sys::catch_stop_signals();
     while !sys::stop_requested() {
@@ -98,16 +98,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// Lee los botones hasta que uno se desconecte (error de lectura) o pidan salir.
+/// Reads the buttons until one disconnects (read error) or a stop is requested.
 fn listen(files: &[(fs::File, String)]) {
     let mut fds: Vec<libc::pollfd> = files.iter().map(|(f, _)| libc::pollfd { fd: f.as_raw_fd(), events: libc::POLLIN, revents: 0 }).collect();
     let size = std::mem::size_of::<libc::input_event>();
     let mut buf = vec![0u8; size * 64];
     while !sys::stop_requested() {
-        // Cada 5 s se vuelve a buscar: así entra un micrófono que se enchufe mientras tanto
+        // Look again every 5 s, so a mic plugged in meanwhile gets picked up
         let n = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, 5000) };
         if n == 0 { if find_buttons().len() != files.len() { return; } continue; }
-        if n < 0 { continue; }   // EINTR (señal)
+        if n < 0 { continue; }   // EINTR (signal)
         for (i, pfd) in fds.iter_mut().enumerate() {
             if pfd.revents == 0 { continue; }
             if pfd.revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0 { return; }

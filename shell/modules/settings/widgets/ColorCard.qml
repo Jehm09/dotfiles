@@ -3,7 +3,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Tarjeta de un origen de color (fondo o tema): muestra con tres puntos y nombre debajo.
+// Card for a color source (wallpaper or theme): a sample with three dots and the name below.
 Item {
     id: root
     property string label

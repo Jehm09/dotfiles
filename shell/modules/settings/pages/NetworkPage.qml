@@ -7,10 +7,10 @@ import qs.common
 import qs.common.widgets
 import qs.modules.settings.widgets
 
-// Red, como la del shell viejo: conexión actual con sus detalles; Wi-Fi (redes al alcance, conectar, red
-// oculta, guardadas fuera de alcance); Ethernet; VPN y Tailscale; interfaces virtuales. "Settings" de una
-// conexión abre su edición (conectar solo, contraseña, IP/DNS, IPv6, MAC, medida, MTU). Todo va por
-// scripts/network/nm.py (nmcli), el mismo del shell viejo.
+// Network: current connection with its details; Wi-Fi (networks in range, connect, hidden
+// network, saved ones out of range); Ethernet; VPN and Tailscale; virtual interfaces. A connection's
+// "Settings" opens its editor (autoconnect, password, IP/DNS, IPv6, MAC, metered, MTU). Everything goes
+// through scripts/network/nm.py (nmcli).
 Page {
     id: page
     title: "Network"
@@ -24,18 +24,18 @@ Page {
     property bool showVirtual: false
     property bool showAllNetworks: false
     readonly property int networksShown: 6
-    property string selected: ""      // conexión en la ventana de ajustes (uuid)
+    property string selected: ""      // connection in the settings window (uuid)
     property var settings: ({})
-    property string joining: ""       // red nueva a la que se le está pidiendo la contraseña (ssid)
+    property string joining: ""       // new network being asked for its password (ssid)
     property bool addingHidden: false
     property string confirmForget: ""
-    property string busy: ""          // acción en curso, p. ej. "up:<uuid>"
+    property string busy: ""          // action in progress, e.g. "up:<uuid>"
     property string error: ""
-    property bool manualRefresh: false     // Refresh de Wi-Fi
-    property bool vpnRefresh: false        // Refresh de VPN (cada uno con su propio estado)
+    property bool manualRefresh: false     // Wi-Fi Refresh
+    property bool vpnRefresh: false        // VPN Refresh (each with its own state)
 
     readonly property var wiredConnections: data.connections.filter(c => !c.virtual && c.type === "ethernet")
-    // Guardadas que no están al alcance (las que sí, salen en la lista de redes)
+    // Saved ones out of range (the ones in range show in the network list)
     readonly property var savedWifiOutOfRange: data.connections.filter(c => c.type === "wifi" && !page.networks.some(n => n.saved === c.uuid))
     readonly property var vpnConnections: data.connections.filter(c => ["vpn", "wireguard"].includes(c.type))
     readonly property var virtualConnections: data.connections.filter(c => c.virtual)
@@ -87,7 +87,7 @@ Page {
     }
 
     Component.onCompleted: refresh(true)
-    // Refleja lo que cambia desde fuera (sidebar, un cable, la app de una VPN) mientras está abierta
+    // Reflects changes from outside (sidebar, a cable, a VPN app) while it's open
     Timer { running: true; repeat: true; interval: 5000; onTriggered: page.refresh(false) }
     Timer { id: refreshSoon; interval: 2500; onTriggered: page.refresh(true) }
     Connections { target: Networking; function onWifiEnabledChanged() { refreshSoon.restart(); } }
@@ -137,7 +137,7 @@ Page {
         }
     }
 
-    // ---------- piezas ----------
+    // ---------- pieces ----------
     component Detail: Row {
         property string label
         property string value
@@ -152,7 +152,7 @@ Page {
         font.pixelSize: Theme.s(11); font.weight: Font.DemiBold; font.letterSpacing: Theme.s(0.8); color: Theme.textDim
     }
     component Empty: Label { topPadding: Theme.s(12); bottomPadding: Theme.s(12); color: Theme.textDim }
-    // Fila con ícono, dos líneas de texto y acciones a la derecha
+    // Row with an icon, two lines of text and actions on the right
     component ListRow: Rectangle {
         id: lr
         property string icon
@@ -184,7 +184,7 @@ Page {
 
     Notice { visible: page.error !== ""; icon: "error"; tone: Theme.error; text: page.error; action: "Dismiss"; onActed: page.error = "" }
 
-    // ---------- conectado ----------
+    // ---------- connected ----------
     Section {
         icon: "network_check"; title: "Connected"
         Empty { visible: !page.loaded; text: "Loading…" }
@@ -289,7 +289,7 @@ Page {
                         }
                     }
                 }
-                // Contraseña de una red nueva
+                // Password for a new network
                 Row {
                     visible: net.asking
                     x: Theme.s(52)
@@ -312,7 +312,7 @@ Page {
                 text: page.showAllNetworks ? "Show fewer" : `Show all (${page.networks.length})`; onClicked: page.showAllNetworks = !page.showAllNetworks }
             ActionButton { visible: !page.addingHidden; icon: "add"; text: "Connect to a hidden network"; onClicked: page.addingHidden = true }
         }
-        // Red oculta: no aparece al buscar, se escribe el nombre
+        // Hidden network: doesn't show when scanning, the name is typed
         Column {
             visible: page.addingHidden && Networking.wifiEnabled
             width: parent.width
@@ -350,11 +350,11 @@ Page {
         Item { width: 1; height: Theme.s(6) }
     }
 
-    // ---------- Ethernet y VPN: conexiones guardadas con su acción a la vista ----------
+    // ---------- Ethernet and VPN: saved connections with their action visible ----------
     component ConnectionRow: ListRow {
         id: cr
         required property var modelData
-        required property Item pg          // la página (los componentes en línea no ven sus ids)
+        required property Item pg          // the page (inline components don't see its ids)
         readonly property var c: modelData
         icon: cr.pg.typeIcon(c.type, c.active); iconFill: c.active; highlight: c.active
         title: c.name
@@ -374,7 +374,7 @@ Page {
         icon: "vpn_lock"; title: "VPN"
         actions: ActionButton { icon: "refresh"; text: listProc.running && page.vpnRefresh ? "Refreshing…" : "Refresh"; spinning: listProc.running && page.vpnRefresh
             onClicked: { page.vpnRefresh = true; if (!listProc.running) listProc.running = true; } }
-        // Tailscale no es una conexión de NetworkManager: va con su CLI
+        // Tailscale isn't a NetworkManager connection: it goes through its CLI
         ListRow {
             id: tailscale
             readonly property bool running: page.data.tailscale?.state === "Running"
@@ -417,7 +417,7 @@ Page {
         }
     }
 
-    // ---------- ajustes de una conexión ----------
+    // ---------- a connection's settings ----------
     Modal {
         id: editor
         readonly property var conn: page.connectionOf(page.selected) ?? null
@@ -434,7 +434,7 @@ Page {
         title: conn?.name ?? ""
         subtitle: page.typeName(conn?.type ?? "")
         onClosed: { page.selected = ""; page.confirmForget = ""; }
-        // Al llegar los ajustes se copian a los campos (que editan copias hasta Save)
+        // When the settings arrive they're copied to the fields (which edit copies until Save)
         onReadyChanged: {
             if (!ready) return;
             method = s["ipv4.method"] === "manual" ? "manual" : "auto";

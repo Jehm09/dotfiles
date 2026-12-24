@@ -5,8 +5,8 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
 
-// "Keep awake". Además del protocolo idle-inhibit escribe idle.inhibit en states.json, que es lo
-// que de verdad lee `shellctl idle` (tools/shellctl/src/idle.rs) desde Hyprland 0.56.
+// "Keep awake". Besides the idle-inhibit protocol it writes idle.inhibit to states.json, which is what
+// `shellctl idle` (tools/shellctl/src/idle.rs) actually reads since Hyprland 0.56.
 Singleton {
     id: root
     property bool inhibit: false
@@ -23,8 +23,8 @@ Singleton {
         onLoaded: { try { root.inhibit = JSON.parse(text()).idle?.inhibit === true; } catch (e) {} }
     }
 
-    // La ventana invisible que pide el inhibidor solo existe mientras está activo: cada ventana tiene su
-    // propio contexto GL (~25-30 MB con NVIDIA)
+    // The invisible window that holds the inhibitor only exists while active: every window has its
+    // own GL context (~25-30 MB with NVIDIA)
     LazyLoader {
         active: root.inhibit
         IdleInhibitor {

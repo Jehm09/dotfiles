@@ -33,7 +33,7 @@ Page {
             ValueSlider { value: page.w.refreshMinutes; from: 5; to: 120; stepSize: 5; suffix: " min"; onMoved: v => page.w.refreshMinutes = v } }
     }
 
-    // Explain: lo que se guarda vive en el script (explain-region.py --stats / --clear)
+    // Explain: what's stored lives in the script (explain-region.py --stats / --clear)
     readonly property string script: Paths.scripts + "/images/explain-region.py"
     property var stats: ({ entries: 0, bytes: 0, oldest: 0 })
     Process {
@@ -48,7 +48,7 @@ Page {
         onExited: statsProc.running = true
     }
     Component.onCompleted: ClaudeAccounts.refresh()
-    // Segmented del traductor: se guarda el alias, o el email si no tiene
+    // Translator Segmented: saves the alias, or the email if it has none
     readonly property var accountOptions: ClaudeAccounts.accounts.map(a => ({ value: a.alias || a.email, label: ClaudeAccounts.label(a) }))
     property bool confirmClear: false
     Timer { id: confirmTimeout; interval: 5000; onTriggered: page.confirmClear = false }
@@ -96,7 +96,7 @@ Page {
         }
     }
 
-    // ---------- Cuentas de Claude (claude-swap) ----------
+    // ---------- Claude accounts (claude-swap) ----------
     readonly property color yellow: Qt.hsla(0.14, 0.75, Theme.error.hslLightness, 1)
     Section {
         icon: "account_circle"; title: "Claude accounts"
@@ -106,7 +106,7 @@ Page {
         SettingRow { divider: false; visible: ClaudeAccounts.loaded && !ClaudeAccounts.installed
             label: "claude-swap is not installed"; description: "Install it with: uv tool install claude-swap (or the claude-swap AUR package)" }
 
-        // Como `cswap list`: encabezado (número, alias, email, ACTIVE, plan) y una barra por ventana de uso
+        // Like `cswap list`: header (number, alias, email, ACTIVE, plan) and one bar per usage window
         Repeater {
             model: ClaudeAccounts.accounts
             delegate: Column {
@@ -120,7 +120,7 @@ Page {
                 Rectangle { visible: acct.index > 0; width: parent.width; height: 1; color: Theme.line }
                 Item {
                   width: parent.width; height: Math.max(header.implicitHeight, useBtn.implicitHeight)
-                  // Activar: pasa a ser la cuenta de Claude Code (terminal, Zed…)
+                  // Activate: it becomes the Claude Code account (terminal, Zed…)
                   ActionButton {
                     id: useBtn
                     visible: !acct.modelData.active
@@ -135,7 +135,7 @@ Page {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.s(10)
                     Label { text: acct.modelData.number; color: Theme.textDim; font.family: Theme.fontMono; anchors.verticalCenter: parent.verticalCenter }
-                    // El alias: clic para cambiarlo (vacío = sin alias)
+                    // The alias: click to change it (empty = no alias)
                     Item {
                         width: editing ? aliasBox.width : aliasLabel.implicitWidth; height: Theme.s(26)
                         anchors.verticalCenter: parent.verticalCenter
@@ -178,7 +178,7 @@ Page {
                         id: win
                         required property var modelData
                         readonly property var w: modelData[1]
-                        // Como una batería al revés: verde con poco uso, amarillo a la mitad, rojo cerca del límite
+                        // Like a reversed battery: green with low usage, yellow at half, red near the limit
                         readonly property color tone: w.pct >= 80 ? Theme.error : w.pct >= 50 ? page.yellow : Theme.ok
                         spacing: Theme.s(10)
                         leftPadding: Theme.s(14)
@@ -192,7 +192,7 @@ Page {
                                 width: Math.max(height, parent.width * Math.min(1, win.w.pct / 100)); height: Theme.s(4); radius: height / 2
                                 color: win.tone
                             }
-                            // Umbral en el que cswap auto cambia de cuenta
+                            // Threshold at which cswap auto switches accounts
                             Rectangle { x: parent.width * ClaudeAccounts.threshold / 100; width: Theme.s(2); height: parent.height; radius: 1; color: Theme.textDim }
                         }
                         Label { text: Math.round(win.w.pct) + "%"; color: win.tone; font.family: Theme.fontMono; width: Theme.s(44); horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter }
@@ -208,7 +208,7 @@ Page {
         Label { visible: ClaudeAccounts.aliasError !== ""; width: parent.width; bottomPadding: Theme.s(8)
             text: ClaudeAccounts.aliasError; color: Theme.error; font.pixelSize: Theme.s(12); wrapMode: Text.WordWrap }
 
-        // Agregar: alias opcional y el link para abrir en el navegador donde está esa cuenta
+        // Add: optional alias and the link to open in the browser where that account is
         SettingRow {
             visible: ClaudeAccounts.installed && (ClaudeAccounts.loginState === "" || ClaudeAccounts.loginState === "starting")
             divider: ClaudeAccounts.accounts.length > 0

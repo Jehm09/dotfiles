@@ -4,10 +4,10 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Una app en Settings → Notifications (sub-página, mockup 23): popups, sonido, No molestar y borrar las suyas.
+// An app in Settings → Notifications (sub-page): popups, sound, Do not disturb and clearing its notifications.
 Page {
     id: page
-    property string arg                                   // clave de la app (de la ruta notifications/app/<clave>)
+    property string arg                                   // app key (from the notifications/app/<key> route)
     readonly property string key: decodeURIComponent(arg)
     readonly property var app: Notifs.apps[key] ?? ({ name: key, recent: [] })
     readonly property var opts: Notifs.appSettings(key)

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Miniaturas freedesktop (~/.cache/thumbnails/large, 256 px) de los fondos de una carpeta.
+"""freedesktop thumbnails (~/.cache/thumbnails/large, 256 px) of the wallpapers in a folder.
 
-Uso: thumbs.py DIR
-Imprime, una por línea, la ruta de cada archivo cuya miniatura ya existe o se acaba de crear (primero las
-que ya estaban). El selector de fondos (modules/wallpaperSelector) solo carga esas: así no pide archivos
-que no existen. Las que faltan se hacen en paralelo con ImageMagick (videos: primer cuadro con ffmpeg) y
-llevan Thumb::URI/MTime, así que también las usan los gestores de archivos.
+Usage: thumbs.py DIR
+Prints, one per line, the path of each file whose thumbnail already exists or was just created (existing
+ones first). The wallpaper picker (modules/wallpaperSelector) only loads those, so it never asks for files
+that don't exist. Missing ones are made in parallel with ImageMagick (videos: first frame with ffmpeg) and
+carry Thumb::URI/MTime, so file managers use them too.
 """
 import hashlib
 import os
@@ -20,7 +20,7 @@ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.
 
 
 def uri(path):
-    # Mismo escape que GLib (g_filename_to_uri): el md5 de esta URI es el nombre de la miniatura
+    # Same escaping as GLib (g_filename_to_uri): the md5 of this URI is the thumbnail name
     return "file://" + urllib.parse.quote(path, safe="/!$&'()*+,;=:@~")
 
 
@@ -64,7 +64,7 @@ def main():
     missing = []
     for f in files:
         t = thumb_path(f)
-        # Una miniatura más vieja que el archivo no sirve (el fondo cambió)
+        # A thumbnail older than the file is useless (the wallpaper changed)
         if os.path.exists(t) and os.path.getmtime(t) >= os.path.getmtime(f):
             print(f, flush=True)
         else:

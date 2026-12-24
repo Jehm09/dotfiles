@@ -4,8 +4,8 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import qs.common
 
-// Carpeta de fondos (Settings → Background) y cambio de fondo con switchwall.sh, que además
-// regenera los colores de todo (matugen).
+// Wallpaper folder (Settings → Background) and wallpaper change with switchwall.sh, which also
+// regenerates everyone's colors (matugen).
 Singleton {
     id: root
     readonly property string current: IiConfig.wallpaperPath
@@ -21,24 +21,24 @@ Singleton {
         sortField: FolderListModel.Name
     }
 
-    // mode: "dark"/"light" para cambiar de modo junto con el fondo; settle: segundos que switchwall espera
-    // antes de congelar la pantalla (que el selector termine de cerrarse y no salga en la captura)
+    // mode: "dark"/"light" to switch mode along with the wallpaper; settle: seconds switchwall waits
+    // before freezing the screen (so the picker finishes closing and isn't in the capture)
     function set(path, output, mode, settle) {
         const cmd = ["env", "SWITCHWALL_SETTLE=" + (settle || ""), Paths.scripts + "/colors/switchwall.sh", "--image", path];
         if (output) cmd.push("--output", output);
         if (mode) cmd.push("--mode", mode);
         Quickshell.execDetached(cmd);
     }
-    // Fondos incluidos (assets/wallpapers/*.svg, estilo plano). Se pasan a PNG en ~/Pictures/Wallpapers la primera
-    // vez que se eligen, para que switchwall saque los colores y aparezcan también en la carpeta
+    // Bundled wallpapers (assets/wallpapers/*.svg, flat style). Converted to PNG in ~/Pictures/Wallpapers the first
+    // time they're picked, so switchwall can take colors from them and they also show up in the folder
     readonly property var builtins: [
         { name: "midnight-hills", label: "Midnight hills" }, { name: "milky-way", label: "Milky way" },
         { name: "eclipse", label: "Eclipse" }, { name: "nebula-waves", label: "Nebula waves" }]
-    // Miniatura ya renderizada: QtSvg no entiende los degradados en % ni los desenfoques de estos SVG
+    // Pre-rendered thumbnail: QtSvg doesn't understand the % gradients or blurs in these SVGs
     function builtinThumb(name) { return Quickshell.shellPath(`assets/wallpapers/thumbs/${name}.png`); }
     function builtinPng(name) { return `${Paths.home}/Pictures/Wallpapers/${name}.png`; }
-    // Pasa a PNG los que falten y aplica `name` (output: solo ese monitor; mode: dark/light)
-    // Se convierte a un archivo oculto y después se mueve: la grilla veía el PNG a medio escribir
+    // Converts the missing ones to PNG and applies `name` (output: that monitor only; mode: dark/light)
+    // Converted to a hidden file, then moved: the grid saw the half-written PNG
     function useBuiltin(name, output, mode) {
         const args = ["--image", builtinPng(name)];
         if (output) args.push("--output", output);
@@ -48,25 +48,25 @@ Singleton {
             "_", Paths.home + "/Pictures/Wallpapers", Quickshell.shellPath("assets/wallpapers"),
             Paths.scripts + "/colors/switchwall.sh", ...args]);
     }
-    // Equipo recién configurado, sin fondo: midnight-hills (el del mockup), en modo oscuro: el tema por defecto
-    // es Tokyo Night dark (gsettings de un equipo nuevo diría claro)
+    // Freshly set up machine with no wallpaper: midnight-hills, in dark mode: the default theme
+    // is Tokyo Night dark (gsettings on a new machine would say light)
     function useDefault() { useBuiltin("midnight-hills", "", "dark"); }
-    // Al arrancar (lo llama shell.qml: este singleton solo existe cuando alguien lo usa). Solo en un equipo recién
-    // instalado, sin ningún fondo en la config compartida: nunca pisa uno elegido, aunque su archivo ya no exista
+    // At startup (shell.qml calls it: this singleton only exists when something uses it). Only on a freshly
+    // installed machine with no wallpaper in the shared config: never overrides a chosen one, even if its file is gone
     function ensureDefault() { defaultCheck.tries = 0; defaultCheck.restart(); }
     Timer {
         id: defaultCheck
         property int tries: 0
         interval: 1000; repeat: true
         onTriggered: {
-            // Espera a leer la config compartida (máx. ~30 s); si no se pudo leer, no toca nada
+            // Wait to read the shared config (max ~30 s); if it can't be read, touch nothing
             if (!IiConfig.ready && ++tries < 30) return;
             stop();
             if (IiConfig.ready && root.current === "" && IiConfig.monitorWallpapers.length === 0) root.useDefault();
         }
     }
 
-    // output: solo ese monitor ("" = todos)
+    // output: that monitor only ("" = all)
     function random(output) {
         if (folder.count === 0) return;
         const now = output ? IiConfig.wallpaperFor(output) : current;

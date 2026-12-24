@@ -6,20 +6,20 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import qs.common
 
-// Lógica de la búsqueda (Super): apps, cálculo (qalc, también monedas), comando, web, portapapeles,
-// emoji y acciones. La interfaz está en modules/launcher; acá solo se arma la lista de resultados.
+// Search logic (Super): apps, math (qalc, currencies too), command, web, clipboard,
+// emoji and actions. The UI is in modules/launcher; this only builds the result list.
 //
-// Prefijos (configurables): "/" acciones · ">" solo apps · ";" portapapeles · ":" emoji · "=" cálculo · "$" comando · "?" web
+// Prefixes (configurable): "/" actions · ">" apps only · ";" clipboard · ":" emoji · "=" math · "$" command · "?" web
 Singleton {
     id: root
     property bool open: false
     property string query: ""
 
-    // Prefijos del config.json compartido (Settings → Interface → Search, los mismos del shell viejo)
+    // Prefixes from the shared config.json (Settings → Interface → Search)
     readonly property var prefix: Object.assign({ action: "/", app: ">", clipboard: ";", emojis: ":", math: "=", shellCommand: "$", webSearch: "?" },
         IiConfig.data?.search?.prefix ?? {})
     readonly property var modeOfPrefix: ({ action: "action", app: "app", clipboard: "clipboard", emojis: "emoji", math: "math", shellCommand: "command", webSearch: "web" })
-    // El prefijo más largo que coincide (por si uno empieza como otro)
+    // The longest matching prefix (in case one starts like another)
     readonly property var matched: Object.keys(modeOfPrefix).map(k => ({ mode: modeOfPrefix[k], p: String(prefix[k] ?? "") }))
         .filter(x => x.p && query.startsWith(x.p)).sort((a, b) => b.p.length - a.p.length)[0] ?? null
     readonly property string mode: matched?.mode ?? ""
@@ -29,8 +29,8 @@ Singleton {
     property var results: []
 
     function show(prefix) { query = prefix ?? ""; open = true; }
-    // Cierra y después despacha: al soltar el foco exclusivo Hyprland devuelve el foco a la ventana
-    // anterior (y a su workspace); si se despachara antes, ese regreso deshacía el cambio
+    // Close, then dispatch: releasing exclusive focus makes Hyprland give focus back to the previous
+    // window (and its workspace); dispatching earlier let that return undo the change
     function closeThen(dispatch) {
         open = false;
         pendingDispatch.cmd = dispatch;
@@ -39,11 +39,11 @@ Singleton {
     Timer { id: pendingDispatch; property string cmd; interval: 60; onTriggered: Hyprland.dispatch(cmd) }
     function toggle(prefix) { if (open && query === (prefix ?? "")) open = false; else show(prefix); }
 
-    // Ojo: dentro de onQueryChanged `mode`/`term` todavía pueden tener el valor anterior; por eso todo
-    // lo que depende de ellos corre en los temporizadores.
+    // Note: inside onQueryChanged `mode`/`term` can still hold the previous value; that's why everything
+    // depending on them runs in the timers.
     onQueryChanged: { debounce.restart(); mathDebounce.restart(); }
-    // El texto se borra cuando el launcher ya se fue: si se borrara al cerrar, durante el fundido de salida
-    // el contenido pasaba a los workspaces (p. ej. Super+V y Esc mostraba el overview un instante)
+    // The text is cleared once the launcher is gone: clearing it on close made the content switch to the
+    // workspaces during the fade out (e.g. Super+V then Esc showed the overview for an instant)
     onOpenChanged: {
         if (open) { clearLater.stop(); if (mode === "clipboard") clipboard.reload(); }
         else clearLater.restart();
@@ -53,7 +53,7 @@ Singleton {
     Timer { id: debounce; interval: 25; onTriggered: root.update() }
 
     // ---------- apps ----------
-    // Veces que se abrió cada app: las más usadas suben en la lista
+    // Times each app was opened: the most used move up the list
     FileView {
         id: usageFile
         path: Paths.shellState + "/launcher.json"
@@ -67,8 +67,8 @@ Singleton {
         const c = Object.assign({}, usage.counts);
         c[entry.id] = (c[entry.id] ?? 0) + 1;
         usage.counts = c;
-        // MangoHud solo en los juegos: Steam (y los accesos a sus juegos, que abren Steam) va con MANGOHUD=1 y sus
-        // juegos lo heredan; el resto de las apps no carga la capa
+        // MangoHud only in games: Steam (and its game shortcuts, which open Steam) gets MANGOHUD=1 and its
+        // games inherit it; other apps don't load the layer
         const cmd = Array.from(entry.command ?? []);
         if (/(^|\/)steam$/.test(cmd[0] ?? "")) Quickshell.execDetached(["env", "-u", "DISABLE_MANGOHUD", "MANGOHUD=1", ...cmd]);
         else entry.execute();
@@ -97,7 +97,7 @@ Singleton {
             for (const ch of name) if (ch === q[i]) i++;
             if (i === q.length) s = 20;
         }
-        // Errores de tipeo: "fierfox" encuentra Firefox (distancia de edición contra el nombre o sus palabras)
+        // Typos: "fierfox" finds Firefox (edit distance against the name or its words)
         if (s === 0 && algorithm !== "fuzzy" && q.length >= 3) {
             const words = [name, ...name.split(/[\s\-_.]+/)].map(w => w.slice(0, q.length + 1));
             const d = Math.min(...words.map(w => levenshtein(q, w)));
@@ -117,8 +117,8 @@ Singleton {
         return prev[b.length];
     }
 
-    // ---------- acciones (prefijo /) ----------
-    // Las mismas del shell viejo. args = lo que se escribe después del nombre.
+    // ---------- actions (/ prefix) ----------
+    // args = what's typed after the name.
     readonly property var actions: [
         { name: "dark", desc: "Switch to dark mode", run: () => Quickshell.execDetached([Paths.scripts + "/colors/switchwall.sh", "--mode", "dark", "--noswitch"]) },
         { name: "light", desc: "Switch to light mode", run: () => Quickshell.execDetached([Paths.scripts + "/colors/switchwall.sh", "--mode", "light", "--noswitch"]) },
@@ -139,7 +139,7 @@ Singleton {
         if (t) IiConfig.useTheme(t);
         else Quickshell.execDetached(["notify-send", "-a", "Shell", "Themes", `No theme matches: ${a}`]);
     }
-    // Pega las últimas N entradas en orden (ydotool hace el Ctrl+V)
+    // Pastes the last N entries in order (ydotool does the Ctrl+V)
     function superpaste(a) {
         const m = /^(\d+)(i)?/.exec((a ?? "").trim());
         if (!m) { Quickshell.execDetached(["notify-send", "-a", "Shell", "Superpaste", `Usage: ${prefix.action}superpaste 4 · ${prefix.action}superpaste 3i for images`]); return; }
@@ -148,9 +148,9 @@ Singleton {
         Quickshell.execDetached(["bash", "-c", "sleep 0.3; for l in \"$@\"; do printf '%s' \"$l\" | cliphist decode | wl-copy; sleep 0.1; " + paste + "; sleep 0.1; done", "_", ...list.map(e => e.line)]);
     }
 
-    // ---------- cálculo ----------
+    // ---------- math ----------
     property string mathResult: ""
-    property string mathTerm: ""           // para qué texto es mathResult
+    property string mathTerm: ""           // which text mathResult is for
     function mathWanted() {
         return mode === "math" || (mode === "" && /\d/.test(term) && /[+\-*\/^%()]|\bto\b|\bin\b|sqrt|sin|cos|log/.test(term));
     }
@@ -170,7 +170,7 @@ Singleton {
         property string forTerm
         stdout: StdioCollector {
             onStreamFinished: {
-                if (qalc.forTerm !== root.term) return;      // llegó tarde: ya se escribió otra cosa
+                if (qalc.forTerm !== root.term) return;      // arrived late: something else was typed
                 const r = text.trim();
                 root.mathResult = r && r !== root.term && !/error/i.test(r) ? r : "";
                 root.mathTerm = qalc.forTerm;
@@ -179,11 +179,19 @@ Singleton {
         }
     }
 
-    // ---------- portapapeles ----------
+    // ---------- clipboard ----------
     property var clipEntries: []
     QtObject {
         id: clipboard
         function reload() { clipProc.running = false; clipProc.running = true; }
+    }
+    // cliphist stores every copy (wl-paste in autostart.lua): only the db is watched, without reading it
+    FileView {
+        path: Paths.cache + "/cliphist/db"
+        preload: false
+        watchChanges: true
+        printErrors: false
+        onFileChanged: if (root.open && root.mode === "clipboard") clipboard.reload()
     }
     Process {
         id: clipProc
@@ -227,7 +235,7 @@ Singleton {
         }
     }
 
-    // ---------- resultados ----------
+    // ---------- results ----------
     function act(kind, icon, name, desc, action, run, extra) {
         return Object.assign({ kind, icon, name, desc, action, run }, extra ?? {});
     }
@@ -278,7 +286,7 @@ Singleton {
         if (mode === "app") { results = out; return; }
         if (mathResult && mathTerm === term && (mode === "" || mode === "math")) {
             const m = act("math", "calculate", mathResult, term, "Copy", () => Quickshell.execDetached(["wl-copy", root.mathResult]));
-            // si parece una cuenta, el resultado va primero
+            // if it looks like math, the result goes first
             if (/^[\d\s.,+\-*\/^%()]+$/.test(term) || mode === "math") out.unshift(m); else out.push(m);
         }
         if (mode === "" || mode === "command")
@@ -299,25 +307,25 @@ Singleton {
         function onValuesChanged() { if (root.open) debounce.restart(); }
     }
 
-    // ---------- atajos ----------
+    // ---------- shortcuts ----------
     IpcHandler {
         target: "search"
-        // La llama el atajo de soltar Super (si se mantuvo para ver los números, keybinds.lua ni la llama)
+        // Called by the Super-release bind (if held to see the numbers, keybinds.lua doesn't call it)
         function toggle(): void { root.toggle(""); }
         function open(): void { root.show(""); }
         function close(): void { root.open = false; }
-        // Abre con un texto ya escrito (p. ej. ";" portapapeles, ":" emoji)
+        // Opens with text already typed (e.g. ";" clipboard, ":" emoji)
         function query(text: string): void { root.show(text); }
-        // Para depurar: resultados actuales como "tipo: nombre"
+        // For debugging: current results as "type: name"
         function dump(): string { return root.results.slice(0, 6).map(r => r.kind + ": " + r.name.slice(0, 50)).join("\n"); }
     }
     IpcHandler {
         target: "clipboard"
-        // Lo llaman los watchers de wl-paste (execs.lua) en cada copia
+        // The wl-paste watchers called this before the db was watched (old sessions)
         function update(): void { if (root.open && root.mode === "clipboard") clipboard.reload(); }
         function open(): void { root.show(root.prefix.clipboard); }
     }
-    // Mismo aviso con el nombre de ii (los watchers de wl-paste de su execs.lua)
+    // Same notice under ii's name (the wl-paste watchers from its execs.lua)
     IpcHandler {
         target: "cliphistService"
         function update(): void { if (root.open && root.mode === "clipboard") clipboard.reload(); }

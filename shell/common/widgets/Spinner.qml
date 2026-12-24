@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Shapes
 import qs.common
 
-// Indicador de carga: arco vectorial (suave a cualquier tamaño, a diferencia de rotar un ícono de fuente) que
-// gira y crece/se achica como el de Material. Ocupa el mismo lugar que un Icon de `size`.
+// Loading indicator: vector arc (smooth at any size, unlike rotating a font icon) that
+// spins and grows/shrinks like Material's. Takes the same space as an Icon of `size`.
 Item {
     id: root
     property real size: Theme.s(17)
@@ -12,7 +12,7 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    // Largo del arco: va de corto a casi completo y vuelve
+    // Arc length: goes from short to almost full and back
     property real sweep: 40
     SequentialAnimation on sweep {
         running: root.running

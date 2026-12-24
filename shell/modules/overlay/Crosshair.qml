@@ -3,8 +3,8 @@ import QtQuick
 import qs.common
 import qs.services
 
-// Mira en el centro de la pantalla, dibujada con un código de mira de Valorant (Settings → Interface →
-// Overlay). Fijada, queda encima del juego y deja pasar los clics.
+// Crosshair at the center of the screen, drawn from a Valorant crosshair code (Settings → Interface →
+// Overlay). When pinned it stays on top of the game and lets clicks through.
 OverlayWidget {
     id: root
     widgetId: "crosshair"
@@ -20,7 +20,7 @@ OverlayWidget {
     Item {
         id: hair
         anchors.centerIn: parent
-        // Claves del código → propiedades (f, 0f, 1f, m, 0 son de disparo/perfil: no aplican)
+        // Code keys → properties (f, 0f, 1f, m, 0 are firing/profile ones: they don't apply)
         readonly property var keys: ({
             "c": "color", "u": "colorCode", "h": "outline", "o": "outlineOpacity", "t": "outlineThickness",
             "d": "centerDot", "a": "centerDotOpacity", "z": "centerDotSize",
@@ -32,7 +32,7 @@ OverlayWidget {
         readonly property var palette: ["#FFFFFF", "#00FF00", "#7FFF00", "#DFFF00", "#FFFF00", "#00FFFF", "#FF00FF", "#FF0000"]
         readonly property string defaults: "c;0;u;FFFFFF;h;1;o;0.5;t;1;d;0;a;1;z;2;0b;1;0a;0.8;0l;6;0v;6;0g;0;0t;2;0o;3;1b;1;1a;0.35;1l;2;1v;2;1g;0;1t;2;1o;10"
 
-        // Valores ya resueltos del código: { color, outline, … }
+        // Values already resolved from the code: { color, outline, … }
         readonly property var p: {
             const out = {};
             for (const code of [defaults, Config.options.overlay.crosshair]) {
@@ -76,7 +76,7 @@ OverlayWidget {
             border.width: hair.p.border; border.color: hair.borderColor
         }
 
-        // Cuatro líneas internas y cuatro externas, rotadas; las verticales encima de las horizontales
+        // Four inner and four outer lines, rotated; the vertical ones above the horizontal ones
         Repeater {
             model: [{ line: "inner", i: 0 }, { line: "inner", i: 1 }, { line: "inner", i: 2 }, { line: "inner", i: 3 },
                     { line: "outer", i: 0 }, { line: "outer", i: 1 }, { line: "outer", i: 2 }, { line: "outer", i: 3 }]

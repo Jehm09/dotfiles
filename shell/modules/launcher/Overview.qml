@@ -7,9 +7,9 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Workspaces del monitor (los mismos N que muestra la barra) con vista previa de cada ventana.
-// Clic en una ventana la enfoca; clic en el fondo de un workspace va a él; arrastrar una ventana a
-// otro workspace la mueve ahí.
+// The monitor's workspaces (the same N the bar shows) with a preview of each window.
+// Click on a window focuses it; click on a workspace background goes there; dragging a window to
+// another workspace moves it there.
 Row {
     id: root
     property ShellScreen screen
@@ -20,7 +20,7 @@ Row {
     readonly property int shown: Config.options.bar.workspacesShown
     readonly property int activeId: monitor?.activeWorkspace?.id ?? 1
     readonly property int base: Math.floor((activeId - 1) / shown) * shown
-    // Tamaño lógico del monitor (lo que miden las coordenadas de las ventanas)
+    // Logical monitor size (what window coordinates are measured in)
     readonly property bool rotated: (mon.transform ?? 0) % 2 === 1
     readonly property real monW: (rotated ? mon.height : mon.width) / (mon.scale || 1) || screen?.width || 1920
     readonly property real monH: (rotated ? mon.width : mon.height) / (mon.scale || 1) || screen?.height || 1080
@@ -29,8 +29,8 @@ Row {
     readonly property real k: tileW / monW
     readonly property string wallpaper: IiConfig.displayFor(screen?.name ?? "")
     property int dropTarget: -1
-    // Las capturas se piden cuando termina la animación de entrada: pedirlas todas al abrir le quitaba
-    // cuadros al compositor justo mientras el launcher aparecía
+    // Captures are requested when the entrance animation ends: requesting all on open took
+    // frames from the compositor right as the launcher appeared
     property bool capture: false
     Timer { running: true; interval: 320; onTriggered: root.capture = true }
 
@@ -112,7 +112,7 @@ Row {
 
                     MouseArea {
                         id: drag
-                        preventStealing: true   // el arrastre sigue aunque el mouse se salga en vertical
+                        preventStealing: true   // dragging continues even if the mouse leaves vertically
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton

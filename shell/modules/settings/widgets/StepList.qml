@@ -3,8 +3,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Pasos de una tarea larga (actualizar paquetes, actualizar el shell): hecho (check), en curso (spinner) y pendiente
-// (círculo), unidos por una línea. steps: [{ label, hint? }]; current: índice del paso en curso.
+// Steps of a long task (updating packages, updating the shell): done (check), in progress (spinner) and pending
+// (circle), joined by a line. steps: [{ label, hint? }]; current: index of the step in progress.
 Column {
     id: root
     property var steps: []
@@ -20,7 +20,7 @@ Column {
             readonly property bool active: index === root.current
             width: root.width
             height: Theme.s(30)
-            // Línea hacia el paso siguiente
+            // Line toward the next step
             Rectangle {
                 visible: step.index < root.steps.length - 1
                 x: Theme.s(10) - width / 2; y: Theme.s(15) + Theme.s(9)

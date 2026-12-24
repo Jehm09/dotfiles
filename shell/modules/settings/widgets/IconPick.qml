@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Botón cuadrado para elegir un ícono (glyph de Material Symbols o contenido propio).
+// Square button to pick an icon (Material Symbols glyph or custom content).
 Rectangle {
     id: root
     property string glyph

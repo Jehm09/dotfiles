@@ -12,15 +12,15 @@ import qs.services
 import qs.modules.settings
 import qs.modules.settings.widgets
 
-// Selector de fondos (Super+Ctrl+T), arriba al centro bajo la barra. Mockup 11: mismo lenguaje que la
-// ventana de Settings (barra de título con la ruta, riel con lugares y monitor, barra de estado).
-// Teclado: flechas + Enter, escribir filtra, Alt+←/→/↑ historial y carpeta de arriba, Ctrl+L ruta,
-// Ctrl+V va a la carpeta copiada, Esc cierra.
+// Wallpaper picker (Super+Ctrl+T), top center under the bar. Same language as the
+// Settings window (title bar with the path, rail with places and monitor, status bar).
+// Keyboard: arrows + Enter, typing filters, Alt+←/→/↑ history and parent folder, Ctrl+L path,
+// Ctrl+V goes to the copied folder, Esc closes.
 Scope {
     id: root
     FocusedScreen { id: fs; shown: GlobalState.wallpaperSelectorOpen; closeDelay: 250 }
 
-    // Selector de archivos del sistema: vive fuera de la ventana, que se cierra antes de que se elija
+    // System file picker: lives outside the window, which closes before the choice is made
     property string pickTarget: ""
     property string pickMode: ""
     function openPicker(dir, target, mode) {
@@ -42,7 +42,7 @@ Scope {
 
         PanelWindow {
             id: win
-            // Abierto y ya creado (para que las animaciones de entrada corran al crearse)
+            // Open and already created (so entrance animations run on creation)
             property bool ready: false
             readonly property bool open: GlobalState.wallpaperSelectorOpen && ready
             screen: fs.screen
@@ -55,7 +55,7 @@ Scope {
             color: "transparent"
             implicitWidth: Theme.s(1080)
             implicitHeight: Theme.s(660)
-            // Cerrándose no atrapa clics
+            // While closing it doesn't catch clicks
             mask: GlobalState.wallpaperSelectorOpen ? null : noInput
             Region { id: noInput }
 
@@ -65,16 +65,16 @@ Scope {
                 onCleared: win.close()
             }
 
-            property string dir: Wallpapers.directory   // se fija al abrir: navegar no cambia la carpeta por defecto
+            property string dir: Wallpapers.directory   // set on open: browsing doesn't change the default folder
             property var history: []
             property var future: []
             property string filter: ""
-            property string target: ""          // monitor al que va el fondo; "" = todos
-            property bool dark: Toggles.darkMode    // modo con el que se aplica el fondo elegido
+            property string target: ""          // monitor the wallpaper goes to; "" = all
+            property bool dark: Toggles.darkMode    // mode the chosen wallpaper is applied with
             property bool editingPath: false
 
             Component.onCompleted: {
-                // Con fondos distintos por monitor arranca apuntando al enfocado; con el mismo, a todos
+                // With different wallpapers per monitor it starts on the focused one; with the same one, on all
                 const shown = Quickshell.screens.map(s => IiConfig.wallpaperFor(s.name));
                 target = shown.some(p => p !== shown[0]) ? (Hyprland.focusedMonitor?.name ?? "") : "";
                 ready = true;
@@ -132,8 +132,8 @@ Scope {
                 }
                 return out;
             }
-            // El fondo marcado (teclado o mouse) se deja preparado para que aplicarlo sea inmediato:
-            // miniatura para matugen y tipo de esquema, cacheados por imagen (shellctl colors --prewarm)
+            // The marked wallpaper (keyboard or mouse) is prepared so applying it is instant:
+            // thumbnail for matugen and scheme type, cached per image (shellctl colors --prewarm)
             Timer {
                 id: prewarm
                 interval: 250
@@ -143,14 +143,14 @@ Scope {
                 }
             }
             Connections { target: grid; function onCurrentIndexChanged() { prewarm.restart(); } }
-            // Al cargar la carpeta queda marcado el fondo actual
+            // When the folder loads, the current wallpaper is marked
             onEntriesChanged: {
                 const i = filter ? 0 : Math.max(0, entries.findIndex(e => isCurrent(e.path)));
                 grid.currentIndex = i;
                 grid.positionViewAtIndex(i, GridView.Contain);
             }
 
-            // Carpetas del usuario (~/.config/user-dirs.dirs, puede estar en otro idioma)
+            // User folders (~/.config/user-dirs.dirs, may be in another language)
             FileView { id: userDirs; path: Paths.home + "/.config/user-dirs.dirs" }
             function userDir(key, fallback) {
                 const m = (userDirs.loaded ? userDirs.text() : "").match(new RegExp("^XDG_" + key + '_DIR="(.*)"', "m"));
@@ -175,7 +175,7 @@ Scope {
                 return out;
             }
 
-            // Ctrl+V: ruta o archivo copiado (texto o file://) → esa carpeta (con un archivo, filtrada a él)
+            // Ctrl+V: copied path or file (text or file://) → that folder (with a file, filtered to it)
             Process {
                 id: paste
                 command: ["bash", "-c", 'p=$(wl-paste -n 2>/dev/null | head -n1); p=${p#file://}; p=$(printf "%b" "${p//%/\\\\x}"); if [ -d "$p" ]; then echo "d$p"; elif [ -f "$p" ]; then echo "f$p"; fi']
@@ -192,7 +192,7 @@ Scope {
                 }
             }
 
-            // Teclas comunes al panel y al buscador; true si la tomó
+            // Keys shared by the panel and the search box; true if handled
             function nav(e) {
                 const alt = e.modifiers & Qt.AltModifier;
                 const cols = grid.columns, n = entries.length;
@@ -223,7 +223,7 @@ Scope {
                 Behavior on opacity { NumberAnimation { duration: win.open ? 180 : 140 } }
                 Behavior on y { Anim { duration: 300 } }
 
-                // Botones atrás/adelante del mouse
+                // Mouse back/forward buttons
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.BackButton | Qt.ForwardButton
@@ -236,7 +236,7 @@ Scope {
                     focus: true
                     Keys.onPressed: e => {
                         const ctrl = e.modifiers & Qt.ControlModifier;
-                        // Esc o Backspace que suben desde la ruta que se está escribiendo
+                        // Esc or Backspace bubbling up from the path being typed
                         if (win.editingPath && (e.key === Qt.Key_Escape || e.key === Qt.Key_Backspace)) { if (e.key === Qt.Key_Escape) win.endEditPath(); }
                         else if (win.nav(e)) {}
                         else if (ctrl && e.key === Qt.Key_L) win.editPath();
@@ -251,7 +251,7 @@ Scope {
                         e.accepted = true;
                     }
 
-                    // ---------- barra de título: nombre, historial, ruta, buscador, cerrar ----------
+                    // ---------- title bar: name, history, path, search, close ----------
                     Item {
                         id: titleBar
                         width: parent.width; height: Theme.s(46)
@@ -285,7 +285,7 @@ Scope {
                             }
                         }
 
-                        // Ruta: migas clicables; Ctrl+L o doble clic para escribirla
+                        // Path: clickable crumbs; Ctrl+L or double click to type it
                         Item {
                             id: crumbArea
                             anchors { left: navButtons.right; leftMargin: Theme.s(4); right: searchBox.left; rightMargin: Theme.s(8); top: parent.top; bottom: parent.bottom }
@@ -293,7 +293,7 @@ Scope {
                             visible: !win.editingPath
                             MouseArea { anchors.fill: parent; onDoubleClicked: win.editPath() }
                             Row {
-                                // Si no entra, se ve el final (la carpeta actual)
+                                // If it doesn't fit, the end shows (the current folder)
                                 x: Math.min(0, crumbArea.width - width)
                                 anchors.verticalCenter: parent.verticalCenter
                                 Repeater {
@@ -304,7 +304,7 @@ Scope {
                                         required property int index
                                         readonly property bool last: index === win.crumbs.length - 1
                                         anchors.verticalCenter: parent.verticalCenter
-                                        // "/" entre partes (después de la raíz "/" no hace falta otra)
+                                        // "/" between parts (after the root "/" another isn't needed)
                                         Label {
                                             visible: crumb.index > 0 && !(crumb.index === 1 && win.crumbs[0].label === "/")
                                             anchors.verticalCenter: parent.verticalCenter
@@ -360,8 +360,8 @@ Scope {
                                 text: win.filter
                                 onTextEdited: win.filter = text
                                 Keys.onPressed: e => {
-                                    if (e.key === Qt.Key_Left || e.key === Qt.Key_Right) return;   // mueven el cursor
-                                    // Backspace con el buscador vacío no sube de carpeta
+                                    if (e.key === Qt.Key_Left || e.key === Qt.Key_Right) return;   // they move the cursor
+                                    // Backspace with an empty search box doesn't go up a folder
                                     if (win.nav(e) || (e.key === Qt.Key_Backspace && !text)) e.accepted = true;
                                 }
                             }
@@ -383,7 +383,7 @@ Scope {
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
                     }
 
-                    // ---------- riel: lugares, monitor de destino y modo ----------
+                    // ---------- rail: places, target monitor and mode ----------
                     Rectangle {
                         id: rail
                         anchors { top: titleBar.bottom; bottom: statusBar.top; left: parent.left }
@@ -408,7 +408,7 @@ Scope {
                                 }
                             }
 
-                            // Con varios monitores: a cuál va el fondo elegido
+                            // With several monitors: which one the chosen wallpaper goes to
                             GroupTitle { text: "APPLY TO"; visible: Quickshell.screens.length > 1 }
                             Repeater {
                                 model: Quickshell.screens.length > 1
@@ -426,7 +426,7 @@ Scope {
                             }
                         }
 
-                        // Modo con el que se aplica el fondo
+                        // Mode the wallpaper is applied with
                         Item {
                             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                             height: Theme.s(78)
@@ -443,7 +443,7 @@ Scope {
                         }
                     }
 
-                    // ---------- miniaturas ----------
+                    // ---------- thumbnails ----------
                     GridView {
                         id: grid
                         readonly property int columns: 4
@@ -483,7 +483,7 @@ Scope {
                                     visible: !cell.modelData.dir
                                     asynchronous: true
                                     fillMode: Image.PreserveAspectCrop
-                                    // Miniatura del caché; si thumbs.py no pudo hacerla, la imagen reducida
+                                    // Thumbnail from the cache; if thumbs.py couldn't make it, the scaled-down image
                                     sourceSize.width: !cell.modelData.dir && thumbCache.fallback(cell.modelData.path) ? Math.round(width) : 0
                                     source: cell.modelData.dir ? "" : thumbCache.source(cell.modelData.path)
                                     opacity: status === Image.Ready ? 1 : 0
@@ -541,7 +541,7 @@ Scope {
                         }
                     }
 
-                    // ---------- barra de estado ----------
+                    // ---------- status bar ----------
                     Rectangle {
                         id: statusBar
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }

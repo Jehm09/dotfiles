@@ -7,14 +7,14 @@ import qs.common
 import qs.common.widgets
 import qs.modules.settings.widgets
 
-// Encuadre redondo de tu foto (mockup 19): el mismo círculo que la pantalla del cooler, con cómo se ve en el
-// bloqueo, Settings y polkit. scripts/user/picture.sh la deja en 512 × 512 (un GIF sigue siendo GIF).
+// Round framing for your picture: the same circle as the cooler screen, with how it looks on the
+// lock screen, Settings and polkit. scripts/user/picture.sh makes it 512 × 512 (a GIF stays a GIF).
 Modal {
     id: root
     property string path
     property real srcW: 0
     property real srcH: 0
-    property var pending: null          // encuadre anterior, para volver a ajustarlo
+    property var pending: null          // previous framing, to adjust it again
     property alias crop: stage.crop
 
     icon: "account_circle"; title: "Your picture"
@@ -66,7 +66,7 @@ Modal {
             srcW: root.srcW; srcH: root.srcH; busy: probe.running
         }
 
-        // ---------- cómo queda ----------
+        // ---------- how it looks ----------
         Column {
             id: sidePanel
             anchors { right: parent.right; top: parent.top }

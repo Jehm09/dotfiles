@@ -13,14 +13,14 @@ Page {
     title: "Quick"
     description: "The same toggles as the sidebar, in one place."
     readonly property var sb: Config.options.sidebar
-    // Los que no están en el sidebar: se agregan desde acá (al final)
+    // The ones not in the sidebar: added from here (at the end)
     readonly property var available: Toggles.catalog.filter(t => !Array.from(sb.tiles).includes(t.id))
 
     Section {
         icon: "view_module"; title: "Sidebar buttons"
         subtitle: "Drag to reorder · right-click: small / wide · × removes it"
 
-        // Los mismos botones del sidebar, editables acá mismo
+        // The same sidebar buttons, editable right here
         Item { width: parent.width; height: Theme.s(16) }
         Item {
             width: parent.width; height: editor.height + Theme.s(16)

@@ -3,8 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Colores, formas, tipografía y movimiento del shell.
-// La paleta sale de matugen (la misma que usa hoy el shell actual), así que sigue al fondo de pantalla.
+// Shell colors, shapes, typography and motion.
+// The palette comes from matugen, so it follows the wallpaper.
 Singleton {
     id: root
 
@@ -27,15 +27,15 @@ Singleton {
     readonly property color tertiary: palette.tertiary
     readonly property color error: palette.error
     readonly property color textOnError: palette.on_error
-    // Verde y ámbar para estados y gráficos (la paleta M3 no los trae): misma luminosidad que `error`,
-    // así quedan bien en modo claro y oscuro
+    // Green and amber for states and graphs (the M3 palette lacks them): same lightness as `error`,
+    // so they work in light and dark mode
     readonly property color ok: Qt.hsla(0.27, 0.5, error.hslLightness, 1)
     readonly property color warn: Qt.hsla(0.1, 0.65, error.hslLightness, 1)
     readonly property color secondary: palette.secondary
     readonly property color secondaryContainer: palette.secondary_container
     readonly property color textOnSecondaryContainer: palette.on_secondary_container
 
-    // --- escala de toda la interfaz (Settings → Appearance → Scale) ---
+    // --- whole UI scale (Settings → Appearance → Scale) ---
     readonly property real scale: Math.max(0.75, Math.min(2, Config.options.appearance.scale))
     function s(n) { return Math.round(n * scale); }
 
@@ -45,23 +45,23 @@ Singleton {
     readonly property int radiusCard: s(10 * rounding)
     readonly property int radiusControl: s(7 * rounding)
     readonly property int radiusSmall: s(5 * rounding)
-    // Opacidad de los paneles (Settings → Appearance → Transparency)
+    // Panel opacity (Settings → Appearance → Transparency)
     readonly property real panelOpacity: Math.max(0.5, Math.min(1, Config.options.appearance.opacity))
 
-    // --- tipografía ---
+    // --- typography ---
     readonly property string font: Config.options.appearance.font || "Google Sans Flex"
     readonly property string fontMono: Config.options.appearance.fontMono || "JetBrainsMono Nerd Font"
     readonly property string fontIcon: "Material Symbols Rounded"
     readonly property int textSize: s(13)
 
-    // --- movimiento (mismas curvas que Hyprland) ---
-    // La curva principal es la de Settings → Animations; la velocidad de paneles escala las duraciones
+    // --- motion (same curves as Hyprland) ---
+    // The main curve comes from Settings → Animations; panel speed scales the durations
     readonly property list<real> curveDecel: [...Config.options.animations.curvePoints, 1, 1]
     readonly property list<real> curveAccel: [0.3, 0, 0.8, 0.15, 1, 1]     // emphasizedAccel
     readonly property list<real> curveStandard: [0.2, 0, 0, 1, 1, 1]
-    // 100% = normal, 200% = el doble de rápido, 0 = sin animación
+    // 100% = normal, 200% = twice as fast, 0 = no animation
     readonly property real motion: Config.options.animations.panelsSpeed <= 0 ? 0 : 100 / Math.max(25, Config.options.animations.panelsSpeed)
-    // Settings → Animations → Reduce motion: los paneles solo aparecen con un fundido, sin moverse
+    // Settings → Animations → Reduce motion: panels just fade in, without moving
     readonly property bool reduceMotion: Config.options.animations.reduceMotion
     readonly property int durFast: Math.round(150 * motion)
     readonly property int durNormal: Math.round(280 * motion)

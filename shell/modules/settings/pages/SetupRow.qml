@@ -4,14 +4,14 @@ import qs.common
 import qs.common.widgets
 import qs.modules.settings.widgets
 
-// Fila de Setup de Lighting: ícono teñido según el estado, nombre y descripción, el estado en texto y el arreglo
-// si hace falta.
+// Lighting Setup row: icon tinted by state, name and description, the state as text and the fix
+// if needed.
 Item {
     id: sr
     property string icon
     property string label
     property string description
-    property string state_: ""          // ok | warn | off ("" = todavía sin datos)
+    property string state_: ""          // ok | warn | off ("" = no data yet)
     property string status
     property string action: ""
     property string actionIcon: "build"

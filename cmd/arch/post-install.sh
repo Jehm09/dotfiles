@@ -71,8 +71,8 @@ _step_label() { printf '%-10s %s' "$1" "${STEP_DESC[$1]}"; }
 _installed_helpers() {
     local h
     for h in paru yay; do command -v "$h" &>/dev/null && echo "$h"; done
-    # Sin esto, si falta el último (yay) el && deja la función en 1 y set -e corta el script en silencio
-    # (pasaba en un equipo recién instalado, sin ningún helper).
+    # Without this, if the last one (yay) is missing the && leaves the function at 1 and set -e silently stops the script
+    # (it happened on a freshly installed machine with no helper).
     return 0
 }
 
@@ -110,8 +110,8 @@ _only() {  # keep just the named steps
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --all)       _flag_noninteractive=true ;;
-        --hyprland)  ;;  # Hyprland es el único escritorio; se acepta por compatibilidad
-        # greetd es el único greeter (SDDM se eliminó); se acepta por compatibilidad
+        --hyprland)  ;;  # Hyprland is the only desktop; accepted for compatibility
+        # greetd is the only greeter (SDDM was removed); accepted for compatibility
         --greeter=greetd) ;;
         --greeter=*) error "Only greetd is supported (SDDM was removed)"; exit 1 ;;
         --aur-helper=*) _aur_helper="${1#*=}"
@@ -238,9 +238,9 @@ info "Steps: $(for s in "${STEPS[@]}"; do v="_do_$s"; [[ ${!v} == true ]] && pri
 echo
 
 # Everything below this point can need root, so ask once and keep it alive.
-# Una sola vez para toda la instalación (antes la pedía cada paso que perdía la marca de tiempo de sudo).
+# Once for the whole install (each step used to ask again when it lost the sudo timestamp).
 sudo_unlock_once || exit 1
-sudo_keepalive   # para lo que llama /usr/bin/sudo directo, sin pasar por el PATH
+sudo_keepalive   # for whatever calls /usr/bin/sudo directly, bypassing PATH
 trap 'sudo_stop_keepalive; sudo_askpass_cleanup' EXIT INT TERM
 
 # ------------------------------------------------------------------
@@ -310,9 +310,9 @@ if [[ $_do_desktop == true ]]; then
                 parse_packages "$REPO_ROOT/packages/$_f"
             done
         )
-        # Equipos que venían del shell de end-4: sus metapaquetes illogical-impulse-* ya no se usan y su
-        # quickshell-git choca con el quickshell de extra (--noconfirm responde "N" y falla todo el paso).
-        # -R sin -s: solo se van los metapaquetes, lo que instalaron se queda. pacman pide confirmación
+        # Machines coming from the end-4 shell: its illogical-impulse-* metapackages are no longer used and its
+        # quickshell-git conflicts with quickshell from extra (--noconfirm answers "N" and the whole step fails).
+        # -R without -s: only the metapackages go, what they installed stays. pacman asks for confirmation
         mapfile -t _end4 < <(pacman -Qq 2>/dev/null | grep '^illogical-impulse-' || true)
         if ((${#_end4[@]})); then
             info "Removing end-4 meta packages (${_end4[*]}) — they conflict with quickshell"
@@ -327,9 +327,9 @@ if [[ $_do_desktop == true ]]; then
         fi
     fi
 
-    # Lo que archinstall instala y este escritorio no usa. network-manager-applet viene con la red de
-    # NetworkManager y su ícono de bandeja duplicaba el Wi-Fi de la barra (la red se maneja desde la barra y
-    # Settings → Network). NetworkManager se queda: es el que hace funcionar la red.
+    # What archinstall installs and this desktop doesn't use. network-manager-applet comes with the
+    # NetworkManager network setup and its tray icon duplicated the bar's Wi-Fi (the network is managed from the bar and
+    # Settings → Network). NetworkManager stays: it's what makes the network work.
     _unwanted=(network-manager-applet)
     mapfile -t _present < <(pacman -Qq "${_unwanted[@]}" 2>/dev/null || true)
     if ((${#_present[@]})); then
@@ -452,7 +452,7 @@ if [[ $_do_hooks == true ]]; then
     if [[ -d "$HOOKS_SRC" ]] && compgen -G "$HOOKS_SRC/*.hook" > /dev/null; then
         sudo mkdir -p /etc/pacman.d/hooks
         for hook in "$HOOKS_SRC"/*.hook; do
-            # El aviso de grub-install sobra en una máquina sin GRUB (Limine tras 'setup limine finalize')
+            # The grub-install notice is pointless on a machine without GRUB (Limine after 'setup limine finalize')
             [[ "$(basename "$hook")" == grub-* ]] && ! pacman -Q grub &>/dev/null && continue
             sudo install -Dm644 "$hook" "/etc/pacman.d/hooks/$(basename "$hook")"
             info "Installed: $(basename "$hook")"
@@ -487,8 +487,8 @@ if [[ $_do_shell == true ]]; then
         chsh -s "$FISH_BIN"
         success "Default shell set to fish"
     fi
-    # asdf: lo configura config.fish (shims de asdf ≥0.16). El viejo `source /opt/asdf-vm/asdf.fish` ya no
-    # existe en el paquete y daba un error en cada fish.
+    # asdf: set up by config.fish (asdf ≥0.16 shims). The old `source /opt/asdf-vm/asdf.fish` no longer
+    # exists in the package and gave an error in every fish.
 fi
 
 # ------------------------------------------------------------------
@@ -497,8 +497,8 @@ fi
 if [[ $_do_hwfix == true ]]; then
     step "Hardware fixes (udev rules, Logitech mouse)"
 
-    # Cada regla solo matchea su propio hardware (por vendor/device o nombre), así que se instalan
-    # todas: en un equipo sin ese dispositivo no hacen nada.
+    # Each rule only matches its own hardware (by vendor/device or name), so all of them
+    # are installed: on a machine without that device they do nothing.
     _udev_changed=false
     for _rule in "$REPO_ROOT"/packages/udev/*.rules; do
         _rule_dst="/etc/udev/rules.d/$(basename "$_rule")"
@@ -510,22 +510,22 @@ if [[ $_do_hwfix == true ]]; then
     if [[ $_udev_changed == true ]]; then
         sudo udevadm control --reload-rules
         sudo udevadm trigger
-        # Las reglas de drivers (70-camera-toggle: uvcvideo/bind) no entran en el trigger de dispositivos
+        # Driver rules (70-camera-toggle: uvcvideo/bind) aren't covered by the device trigger
         sudo udevadm trigger --type=subsystems --subsystem-match=drivers
         success "udev rules installed and applied"
     else
         info "udev rules already installed"
     fi
 
-    # Settings → Camera: 70-camera-toggle.rules deja prender/apagar la cámara al grupo video
+    # Settings → Camera: 70-camera-toggle.rules lets the video group turn the camera on/off
     if ! id -nG "$USER" | grep -qw video; then
         info "Adding $USER to the video group (Settings → Camera, applies on next login)..."
         sudo usermod -aG video "$USER"
     fi
 
-    # Settings → Lighting: OpenLinkHub sin contraseña (polkit) e i2c-dev para la RAM (OpenRGB)
-    # Y el apagado: servicios de usuario colgados se matan a los 10 s (systemd/user.conf.d)
-    # Settings → Display: shell-outputs conecta por la sesión las pantallas que arrancan apagadas (la TV)
+    # Settings → Lighting: passwordless OpenLinkHub (polkit) and i2c-dev for the RAM (OpenRGB)
+    # And shutdown: hung user services are killed after 10 s (systemd/user.conf.d)
+    # Settings → Display: shell-outputs connects for the session the screens that boot turned off (the TV)
     _units_changed=false
     for _src in "$REPO_ROOT"/packages/polkit/*.rules "$REPO_ROOT"/packages/modules-load/*.conf \
                 "$REPO_ROOT"/packages/systemd/user.conf.d/*.conf "$REPO_ROOT"/packages/systemd/system/*.service \
@@ -550,16 +550,16 @@ if [[ $_do_hwfix == true ]]; then
         info "Restarting Bluetooth (headphone buttons as media keys) — Bluetooth devices reconnect in a moment..."
         sudo systemctl try-restart bluetooth.service
     fi
-    # mpris-proxy (bluez-utils) mandaba los botones de los audífonos a su propio reproductor (el navegador), no al
-    # último que sonó; además colgaba el apagado. Con uinput los botones son teclas multimedia del shell
+    # mpris-proxy (bluez-utils) sent the headphone buttons to its own player (the browser), not to the
+    # last one playing; it also hung shutdown. With uinput the buttons are media keys handled by the shell
     if systemctl --user is-enabled -q mpris-proxy.service 2>/dev/null; then
         info "Turning off mpris-proxy (headphone buttons now go to the last player that played)..."
         systemctl --user disable --now mpris-proxy.service
     fi
     lsmod | grep -q '^i2c_dev' || sudo modprobe i2c-dev
 
-    # OpenLinkHub decodifica al arrancar todos los GIF de su carpeta: solo queda el que sube Settings (shell.gif).
-    # Los de ejemplo del paquete se borran y pacman no los vuelve a instalar al actualizar (NoExtract)
+    # OpenLinkHub decodes every GIF in its folder at startup: only the one Settings uploads (shell.gif) stays.
+    # The package's sample ones are deleted and pacman doesn't reinstall them on update (NoExtract)
     _olh_gifs="var/lib/openlinkhub/database/lcd/images/*.gif"
     if ! grep -qF "$_olh_gifs" /etc/pacman.conf; then
         info "Skipping OpenLinkHub's sample GIFs on updates (pacman.conf NoExtract)..."
@@ -567,10 +567,10 @@ if [[ $_do_hwfix == true ]]; then
     fi
     sudo rm -f /var/lib/openlinkhub/database/lcd/images/{concentric,openlinkhub}.gif
 
-    # Pantallas solo en NVIDIA: sin el hook kms la imagen de arranque no lleva nouveau (desactivado) con su firmware
-    # ni amdgpu con el suyo: el UKI baja de ~264 a ~115 MB, y el firmware lo lee y verifica entero con Secure Boot
-    # (~2 s menos en Limine). Lo recomienda la wiki de Arch con el driver de NVIDIA, que sigue cargando temprano por
-    # MODULES. Con la pantalla en la gráfica integrada (portátil) kms se queda: da la resolución desde el arranque.
+    # Screens only on NVIDIA: without the kms hook the boot image doesn't carry nouveau (disabled) with its firmware
+    # nor amdgpu with its own: the UKI drops from ~264 to ~115 MB, and the firmware reads and verifies all of it with Secure Boot
+    # (~2 s less in Limine). Recommended by the Arch wiki with the NVIDIA driver, which still loads early through
+    # MODULES. With the screen on the iGPU (laptop) kms stays: it gives the right resolution from boot.
     _rebuild_initramfs=false
     _only_nvidia_outputs() {
         local conn card any=1
@@ -603,7 +603,7 @@ if [[ $_do_hwfix == true ]]; then
         success "Logitech mouse fix installed — reboot for the scroll wheel to work"
     fi
     if [[ $_rebuild_initramfs == true ]]; then
-        # Con una actualización en curso que trae kernel, pacman saca el preset un momento y -P falla ("No presets found")
+        # With an update in progress that brings a kernel, pacman removes the preset for a moment and -P fails ("No presets found")
         if [[ -e /var/lib/pacman/db.lck ]]; then
             info "A package update is running — waiting for it to finish before rebuilding the initramfs..."
             while [[ -e /var/lib/pacman/db.lck ]]; do sleep 2; done

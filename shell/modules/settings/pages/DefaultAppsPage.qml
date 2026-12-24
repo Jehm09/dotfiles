@@ -7,9 +7,9 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Default apps (mockup 09): qué app abre cada tipo de archivo o enlace. Cada fila de categoría escribe todos
-// sus tipos MIME de una vez (xdg-mime → ~/.config/mimeapps.list); "Mixed" avisa si un tipo del grupo va a
-// otra app. Abajo, un tipo suelto. Datos y escritura: scripts/apps/default_apps.py.
+// Default apps: which app opens each file or link type. Each category row writes all
+// its MIME types at once (xdg-mime → ~/.config/mimeapps.list); "Mixed" warns if a type in the group goes to
+// another app. Below, a single type. Data and writing: scripts/apps/default_apps.py.
 Page {
     id: page
     title: "Default apps"
@@ -48,28 +48,28 @@ Page {
     }
     function appOption(id) { return { value: id, label: page.appName(id), image: page.appImage(id) || "", icon: "apps" }; }
     function options(ids) { return [...ids.map(page.appOption), { value: "__other__", label: "Other app…", icon: "add", hint: "any installed" }]; }
-    // Tipos como en el mockup: si todos son de la misma familia, solo el subtipo ("png"); si no, el primero completo
+    // Types: if they're all the same family, only the subtype ("png"); otherwise the first one in full
     function typeChips(mimes) {
         const tops = mimes.map(m => m.split("/")[0]);
         const same = tops.every(t => t === tops[0]);
         return mimes.map((m, i) => same || (i > 0 && tops[i - 1] === tops[i]) ? m.split("/")[1] : m);
     }
 
-    // ---------- elegir cualquier app instalada ----------
+    // ---------- pick any installed app ----------
     property var otherTarget: null           // { mimes, terminal }
     function pick(target, value) {
         if (value === "__other__") { page.otherTarget = target; other.open = true; otherSearch.text = ""; return; }
         if (target.terminal) page.setTerminal(value); else page.setDefault(value, target.mimes);
     }
 
-    // ---------- fila de categoría ----------
+    // ---------- category row ----------
     component CategoryRow: Item {
         id: row
         required property var cat
         required property int index
         readonly property bool isTerminal: cat.id === "terminal"
         readonly property var defaults: (cat.mimes ?? []).map(m => m.default).filter(d => d)
-        // La app de la categoría es la que más tipos tiene; si no hay ninguna, "Not set"
+        // The category's app is the one with the most types; if there's none, "Not set"
         readonly property string current: {
             if (isTerminal) return cat.candidates.find(i => page.apps[i]?.exec === Config.options.launcher.terminal) ?? "";
             const count = {};
@@ -88,7 +88,7 @@ Page {
             spacing: Theme.s(2)
             Label { text: row.cat.name; color: Theme.text; font.pixelSize: Theme.s(13.5); font.weight: Font.Medium }
             Label { width: parent.width; text: row.cat.description; color: Theme.textDim; font.pixelSize: Theme.s(12) }
-            // Cabe en la columna (no se mete debajo del desplegable): el texto largo pasa a otra línea
+            // Fits the column (doesn't go under the dropdown): long text wraps
             Flow {
                 id: mixedFlow
                 visible: row.mixed.length > 0 && row.current !== ""
@@ -135,7 +135,7 @@ Page {
         }
     }
 
-    // ---------- fila de un tipo suelto ----------
+    // ---------- single type row ----------
     component TypeRow: Item {
         id: trow
         required property var modelData
@@ -154,7 +154,7 @@ Page {
             id: tinfo
             anchors { left: ext.right; leftMargin: Theme.s(12); right: tpick.left; rightMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
             Label { width: parent.width; elide: Text.ElideRight; color: Theme.textDim; font.pixelSize: Theme.s(12.5)
-                // Los x-scheme-handler son enlaces (discord://…), no archivos: solo la explicación
+                // x-scheme-handler types are links (discord://…), not files: only the explanation
                 text: trow.t.mime.startsWith("x-scheme-handler/") ? trow.t.comment
                     : [trow.t.mime, trow.t.category ? `follows ${trow.t.category}` : trow.t.comment].filter(x => x).join(" · ") }
             Label { visible: trow.t.missing !== ""; width: parent.width; elide: Text.ElideRight; color: Theme.warn; font.pixelSize: Theme.s(11)
@@ -179,7 +179,7 @@ Page {
         Repeater { model: page.categories.filter(c => c.group === "media"); CategoryRow { required property var modelData; cat: modelData } }
     }
 
-    // ---------- por tipo ----------
+    // ---------- by type ----------
     property string query: ""
     property var found: []
     Timer { id: lookupLater; interval: 250; onTriggered: { page.query = search.text.trim(); if (page.query) lookupProc.running = true; else page.found = []; } }
@@ -211,7 +211,7 @@ Page {
         Repeater { model: page.query ? page.found : (page.info?.overrides ?? []); TypeRow {} }
     }
 
-    // ---------- cualquier app ----------
+    // ---------- any app ----------
     Modal {
         id: other
         icon: "apps"; title: "Other app"

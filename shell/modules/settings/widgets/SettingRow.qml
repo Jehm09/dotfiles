@@ -2,8 +2,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Fila de ajuste: ícono opcional, nombre y descripción a la izquierda, el control a la derecha.
-// `pending`: la opción ya está en el diseño pero todavía no hace nada (marca "Soon" y control apagado).
+// Setting row: optional icon, name and description on the left, the control on the right.
+// `pending`: the option is already in the design but does nothing yet (marked "Soon", control disabled).
 Item {
     id: root
     property string icon

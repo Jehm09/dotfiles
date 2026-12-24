@@ -5,14 +5,14 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import qs.common
 
-// Traducción de una región en inglés (Super+Shift+E o modo Explain del selector): corre
-// scripts/images/explain-region.py (Claude Code con la suscripción) y modules/region/ExplainPopup.qml muestra la
-// traducción al lado del recorte, del color de la página para que se funda con ella.
+// Translation of an English region (Super+Shift+E or the selector's Explain mode): runs
+// scripts/images/explain-region.py (Claude Code with the subscription) and modules/region/ExplainPopup.qml shows the
+// translation next to the snip, in the page's color so it blends in.
 Singleton {
     id: root
     property bool active: false
     property string screenName: ""
-    property var card: ({ x: 0, y: 0, w: 0 })     // lugar del popup, en coordenadas lógicas del monitor
+    property var card: ({ x: 0, y: 0, w: 0 })     // popup position, in the monitor's logical coordinates
     property string status: "loading"             // loading | ready | error
     property color bg: Theme.layer2
     property string translation: ""
@@ -21,7 +21,7 @@ Singleton {
     property string error: ""
     property bool expanded: false
 
-    // Región elegida (lógica, relativa a `screen`); k = escala del monitor; src = captura congelada
+    // Chosen region (logical, relative to `screen`); k = monitor scale; src = frozen capture
     function run(screen, x, y, w, h, k, src, out, px, frozenFiles) {
         const gap = Theme.s(14), want = Theme.s(380), min = Theme.s(220);
         const right = screen.width - (x + w) - 2 * gap, left = x - 2 * gap;
@@ -30,7 +30,7 @@ Singleton {
         else if (left >= min) { cw = Math.min(want, left); cx = x - gap - cw; }
         else { cw = Math.min(want, screen.width - 2 * gap); cx = Math.max(gap, Math.min(x + (w - cw) / 2, screen.width - gap - cw)); }
         card = { x: cx, y: y, w: cw };
-        // Color de la página donde va el popup (o del recorte si no cabe al lado)
+        // Color of the page where the popup goes (or of the snip if it doesn't fit beside it)
         const side = right >= min || left >= min;
         const bx = side ? cx : x, bw = side ? cw : w;
         const bgPx = `${Math.max(1, Math.round(bw * k))}x${Math.max(1, Math.round(h * k))}+${Math.round(bx * k)}+${Math.round(y * k)}`;
@@ -43,8 +43,8 @@ Singleton {
         launch(["bash", "-c", "cp \"$1\" \"$2\"; a=$2 b=$3 c=$4 d=$5; shift 5; rm -f \"$@\"; exec python3 -B \"$b\" \"$a\" \"$c\" --json --bg \"$d\"",
             "_", src, out, Paths.scripts + "/images/explain-region.py", px, bgPx, ...frozenFiles]);
     }
-    // Esc lo cierra sin quitarle el teclado a la ventana de abajo: atajo de Hyprland solo mientras está abierto.
-    // Al cargar se quita por si quedó de una sesión del shell que se cerró con el popup abierto.
+    // Esc closes it without taking the keyboard from the window below: a Hyprland bind only while it's open.
+    // Removed on load in case it was left by a shell session that closed with the popup open.
     onActiveChanged: bindEscape(active)
     Component.onCompleted: bindEscape(false)
     function bindEscape(on) {
@@ -58,7 +58,7 @@ Singleton {
         proc.running = false;
     }
 
-    // Una consulta nueva reemplaza a la que esté en curso
+    // A new query replaces the one in progress
     property var pending: null
     function launch(cmd) {
         if (proc.running) { pending = cmd; proc.running = false; return; }

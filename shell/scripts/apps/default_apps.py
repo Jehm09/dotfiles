@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Apps por defecto (Settings → Default apps).
+"""Default apps (Settings → Default apps).
 
-  default_apps.py state               JSON: categorías con su app actual por tipo, apps instaladas y tus overrides
-  default_apps.py lookup QUERY        JSON: tipos que coinciden con una extensión o MIME (".md", "webp", "magnet")
-  default_apps.py set APP.desktop MIME...   la deja por defecto (escribe ~/.config/mimeapps.list con xdg-mime)
+  default_apps.py state               JSON: categories with the current app per type, installed apps and your overrides
+  default_apps.py lookup QUERY        JSON: types matching an extension or MIME (".md", "webp", "magnet")
+  default_apps.py set APP.desktop MIME...   make it the default (writes ~/.config/mimeapps.list via xdg-mime)
 
-La app actual se resuelve como xdg-mime/gio: mimeapps.list en orden y, si apunta a una app que ya no está
-instalada, se salta; al final, la primera de mimeinfo.cache.
+The current app is resolved like xdg-mime/gio: mimeapps.list in order, skipping apps that are no longer
+installed; then the first one in mimeinfo.cache.
 """
 import configparser
 import json
@@ -24,7 +24,7 @@ DESKTOPS = [d.lower() for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split("
 USER_LIST = f"{CONFIG_HOME}/mimeapps.list"
 
 CATEGORIES = [
-    # (id, grupo, ícono, nombre, descripción, tipos)
+    # (id, group, icon, name, description, types)
     ("browser", "main", "language", "Web browser", "Links and web pages",
      ["x-scheme-handler/http", "x-scheme-handler/https", "text/html", "application/xhtml+xml"]),
     ("email", "main", "mail", "Email", "mailto: links", ["x-scheme-handler/mailto"]),
@@ -62,9 +62,9 @@ def ini(path):
     return p
 
 
-# ---------- apps instaladas ----------
+# ---------- installed apps ----------
 def load_apps():
-    """id → {name, icon, exec, mimes, terminal, hidden}. El primero en XDG_DATA_DIRS gana (como el menú)."""
+    """id → {name, icon, exec, mimes, terminal, hidden}. The first in XDG_DATA_DIRS wins (like the menu)."""
     apps = {}
     for base in DATA_DIRS:
         root = f"{base}/applications"
@@ -83,7 +83,7 @@ def load_apps():
                     continue
                 d = e["Desktop Entry"]
                 if d.get("Type", "Application") != "Application" or d.get("Hidden", "false") == "true":
-                    apps[app_id] = None          # oculta: tapa a las de más abajo pero no se lista
+                    apps[app_id] = None          # hidden: masks the ones below but isn't listed
                     continue
                 apps[app_id] = {
                     "id": app_id,
@@ -97,7 +97,7 @@ def load_apps():
     return {k: v for k, v in apps.items() if v}
 
 
-# ---------- resolución ----------
+# ---------- resolution ----------
 def mimeapps_files():
     files = []
     for base in [CONFIG_HOME] + CONFIG_DIRS:
@@ -108,7 +108,7 @@ def mimeapps_files():
 
 
 def load_defaults():
-    """mime → lista de ids, en orden de prioridad (todas las mimeapps.list y luego mimeinfo.cache)."""
+    """mime → list of ids, by priority (every mimeapps.list, then mimeinfo.cache)."""
     chain = {}
     for f in mimeapps_files():
         p = ini(f)
@@ -132,9 +132,9 @@ def user_defaults():
     return dict(p["Default Applications"]) if p.has_section("Default Applications") else {}
 
 
-# ---------- base de datos MIME ----------
+# ---------- MIME database ----------
 def load_globs():
-    """mime → extensiones ('.md') y patrón → mime."""
+    """mime → extensions ('.md') and pattern → mime."""
     exts, by_pattern = {}, {}
     for base in reversed(DATA_DIRS):
         path = f"{base}/mime/globs2"
@@ -180,11 +180,11 @@ def all_mimes(apps, chain):
 
 
 def candidates(mimes, apps, current):
-    """Apps que declaran alguno de los tipos, las que cubren más primero; la actual siempre incluida."""
+    """Apps declaring any of the types, widest coverage first; the current one is always included."""
     score = {}
     for a in apps.values():
         n = sum(1 for m in mimes if m in a["mimes"])
-        if n and not a["noDisplay"]:      # los lanzadores ocultos (p. ej. "kitty URL Launcher") solo si ya son los actuales
+        if n and not a["noDisplay"]:      # hidden launchers (e.g. "kitty URL Launcher") only if already current
             score[a["id"]] = n
     out, names = [], set()
     for c in current:
@@ -192,7 +192,7 @@ def candidates(mimes, apps, current):
             out.append(c)
             names.add(apps[c]["name"])
     for i in sorted(score, key=lambda i: (-score[i], apps[i]["name"].lower())):
-        if i not in out and apps[i]["name"] not in names:   # mismo nombre con dos .desktop: solo uno
+        if i not in out and apps[i]["name"] not in names:   # same name in two .desktop files: keep one
             out.append(i)
             names.add(apps[i]["name"])
     return out[:8]
@@ -211,7 +211,7 @@ def type_row(mime, chain, apps, exts):
         "comment": comment(mime),
         "category": category_of(mime),
         "default": default,
-        "missing": wanted if wanted and wanted not in apps else "",     # lo pedido en mimeapps.list ya no está instalado
+        "missing": wanted if wanted and wanted not in apps else "",     # what mimeapps.list asks for is no longer installed
         "candidates": candidates([mime], apps, [default]),
     }
 

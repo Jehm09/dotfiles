@@ -9,16 +9,16 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Sonido: dispositivo y volumen de salida y de entrada, ecualizador, supresión de ruido del micrófono y el
-// volumen de cada app. Ecualizador y supresión son filter-chains de PipeWire que manejan los scripts de
-// scripts/audio (el ecualizador es el mismo del shell viejo: comparten estado y servicio).
+// Sound: output and input device and volume, equalizer, mic noise suppression and each app's
+// volume. Equalizer and suppression are PipeWire filter-chains handled by the scripts in
+// scripts/audio.
 Page {
     id: page
     title: "Sound"
     description: "Output and input devices, equalizer and per-app volume."
     readonly property var cfg: Config.options.sound
 
-    // Sin los effect_* (ecualizador y supresión de ruido del shell): WirePlumber ya los pone delante solo
+    // Without the effect_* (the shell's equalizer and noise suppression): WirePlumber already puts them in front
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream && !(n.name ?? "").startsWith("effect_"))
     readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream && !(n.name ?? "").endsWith(".monitor") && !(n.name ?? "").startsWith("effect_"))
     PwObjectTracker { objects: [...page.sinks, ...page.sources, ...Audio.streams] }
@@ -57,7 +57,7 @@ Page {
             label: "Per-device volume"; description: "Each output remembers its level and gets it back when it's the default again"
             Switch { checked: page.cfg.perDeviceVolume; onToggled: page.cfg.perDeviceVolume = !page.cfg.perDeviceVolume }
         }
-        // Con el volumen por dispositivo encendido: el nivel de cada salida, editable aunque no sea la activa
+        // With per-device volume on: each output's level, editable even if it isn't the active one
         Repeater {
             model: page.cfg.perDeviceVolume ? page.sinks : []
             SettingRow {
@@ -95,7 +95,7 @@ Page {
 
     function setEqGain(index, value) {
         const gains = eqGains.slice();
-        gains[index] = Math.round(value * 2) / 2;     // pasos de 0,5 dB
+        gains[index] = Math.round(value * 2) / 2;     // 0.5 dB steps
         eqGains = gains;
         eqPreset = presetMatching(gains);
         eqApply.restart();
@@ -126,7 +126,7 @@ Page {
             }
         }
     }
-    // Mientras se arrastra una banda se aplica cuando el mouse se detiene un momento
+    // While a band is dragged it applies when the mouse stops for a moment
     Timer {
         id: eqApply
         interval: 120
@@ -165,8 +165,8 @@ Page {
                 onToggled: page.toggleEq(!page.eq.enabled) }
         ]
 
-        // Bandas: valor arriba, riel fino que se llena desde 0 dB, perilla de píldora y la curva que las une.
-        // Se arrastra cada una (±12 dB); doble clic la vuelve a 0.
+        // Bands: value on top, thin track filling from 0 dB, pill knob and the curve joining them.
+        // Each one is dragged (±12 dB); double click resets it to 0.
         Item {
             id: graph
             width: parent.width
@@ -195,7 +195,7 @@ Page {
             }
             Rectangle { x: graph.axisW; y: graph.yOf(0); width: graph.width - graph.axisW; height: 1; color: Theme.outlineDim }
 
-            // Curva suave (bezier entre bandas) detrás de las perillas
+            // Smooth curve (bezier between bands) behind the knobs
             Shape {
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
@@ -239,7 +239,7 @@ Page {
                         Behavior on y { enabled: !bandMouse.pressed; Anim { duration: 350 } }
                         Behavior on height { enabled: !bandMouse.pressed; Anim { duration: 350 } }
                     }
-                    // Perilla: píldora clara con un aro del color de la tarjeta
+                    // Knob: light pill with a ring in the card's color
                     Rectangle {
                         id: handle
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -255,7 +255,7 @@ Page {
                         text: page.freqLabel(band.modelData); font.pixelSize: Theme.s(11); color: Theme.textDim }
                     MouseArea {
                         id: bandMouse
-                        preventStealing: true   // el arrastre sigue aunque el mouse se salga en vertical
+                        preventStealing: true   // dragging continues even if the mouse leaves vertically
                         x: (parent.width - Theme.s(34)) / 2; width: Theme.s(34)
                         y: graph.plotTop - Theme.s(8); height: graph.plotH + Theme.s(16)
                         hoverEnabled: true
@@ -273,7 +273,7 @@ Page {
         }
     }
 
-    // --- Supresión de ruido -----------------------------------------------------------------------------
+    // --- Noise suppression -----------------------------------------------------------------------------
     readonly property string nsScript: Quickshell.shellPath("scripts/audio/noise_suppression.py")
     property var ns: ({ available: true, enabled: false, package: "noise-suppression-for-voice" })
     property bool nsToggling: false
@@ -307,7 +307,7 @@ Page {
         Section {
             width: (parent.width - parent.spacing) * 0.545
             icon: "tune"; title: "Volume mixer"
-            // Sonidos del shell: fila fija (sus streams duran un instante y no se listan); mueve su volumen propio
+            // Shell sounds: fixed row (their streams last an instant and aren't listed); moves their own volume
             Item {
                 id: sysRow
                 readonly property var cfg: Config.options.sound.system
@@ -341,7 +341,7 @@ Page {
                     required property int index
                     width: parent.width; height: Theme.s(46)
                     Rectangle { visible: stream.index > 0 || sysRow.visible; width: parent.width; height: 1; color: Theme.line }
-                    // Ícono en un recuadro; clic silencia
+                    // Icon in a box; click mutes
                     Rectangle {
                         id: sIcon
                         width: Theme.s(28); height: width; radius: Theme.s(7)
@@ -388,8 +388,8 @@ Page {
                 Label { id: micPct; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Theme.s(38); horizontalAlignment: Text.AlignRight
                     text: Math.round(Audio.micVolume * 100) + "%"; font.pixelSize: Theme.s(11.5); color: Theme.textDim }
             }
-            // Nivel en vivo como onda: las últimas muestras corren de derecha a izquierda (la más nueva a la derecha);
-            // el silencio queda como puntos apagados. A la derecha, el pico actual en dB
+            // Live level as a wave: the last samples run right to left (newest on the right);
+            // silence shows as dim dots. On the right, the current peak in dB
             PwNodePeakMonitor { id: micPeak; node: Audio.source; enabled: page.visible && !!Audio.source }
             Item {
                 id: meter
@@ -452,7 +452,7 @@ Page {
         }
     }
 
-    // Sonidos del shell: sub-página (mockup 22·C)
+    // Shell sounds: sub-page
     Section {
         LinkRow {
             divider: false

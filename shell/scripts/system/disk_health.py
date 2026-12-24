@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Salud de los discos (SMART) para Settings → Disks.
+"""Disk health (SMART) for Settings → Disks.
 
-  check       (root) lee SMART de cada disco con smartctl y deja /var/lib/shell/disk-health.json (lo corre el timer)
-  install     (root) copia este script a /usr/local/lib/shell, instala el servicio + timer (diario y al arrancar)
-              y una regla de polkit para que "Check now" no pida contraseña; corre la primera lectura
-  uninstall   (root) lo quita todo (deja el JSON)
-  roles       (usuario) qué hay en cada disco (sistema, Windows, swap…) según lsblk, en JSON
+  check       (root) reads SMART from each disk with smartctl and writes /var/lib/shell/disk-health.json (run by the timer)
+  install     (root) copies this script to /usr/local/lib/shell, installs the service + timer (daily and at boot)
+              and a polkit rule so "Check now" doesn't ask for a password; runs the first read
+  uninstall   (root) removes it all (keeps the JSON)
+  roles       (user) what's on each disk (system, Windows, swap…) according to lsblk, as JSON
 """
 import argparse, glob, json, os, shutil, subprocess, sys, time
 
@@ -37,7 +37,7 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 """
-# Solo arrancar este servicio, y solo para quien ya es administrador (wheel)
+# Only starting this service, and only for admins (wheel)
 POLKIT_TEXT = f"""polkit.addRule(function(action, subject) {{
     if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("unit") == "{UNIT}.service"
         && action.lookup("verb") == "start" && subject.isInGroup("wheel") && subject.local && subject.active)
@@ -67,16 +67,16 @@ def read_drive(dev, prev):
         drive.update(used=nv.get("percentage_used", 0), written=nv.get("data_units_written", 0) * 512000,
                      hours=nv.get("power_on_hours", 0), errors=nv.get("media_errors", 0),
                      spare=nv.get("available_spare", 100), spareMin=nv.get("available_spare_threshold", 10),
-                     # 0x04 fiabilidad degradada, 0x08 solo lectura, 0x10 respaldo volátil: el disco dice que falla.
-                     # 0x01 (poco repuesto) va como "watch"; 0x02 (temperatura) no cuenta: es momentáneo
+                     # 0x04 degraded reliability, 0x08 read only, 0x10 volatile backup: the disk says it's failing.
+                     # 0x01 (low spare) counts as "watch"; 0x02 (temperature) doesn't count: it's transient
                      failing=bool(cw & 0x1C), lowSpare=bool(cw & 0x01))
-    else:  # SATA: lo básico
+    else:  # SATA: the basics
         attrs = {a["name"]: a["raw"]["value"] for a in d.get("ata_smart_attributes", {}).get("table", [])}
         drive.update(used=100 - min(100, attrs.get("Wear_Leveling_Count", 100)) if "Wear_Leveling_Count" in attrs else None,
                      written=attrs.get("Total_LBAs_Written", 0) * 512, hours=d.get("power_on_time", {}).get("hours", 0),
                      errors=attrs.get("Reallocated_Sector_Ct", 0) + attrs.get("Current_Pending_Sector", 0),
                      spare=None, spareMin=None, failing=not d.get("smart_status", {}).get("passed", True), lowSpare=False)
-    # Errores "nuevos": los que aparecieron desde que se empezó a vigilar este disco
+    # "New" errors: the ones that appeared since this disk started being watched
     old = prev.get(serial, {})
     drive["baseline"] = old.get("baseline", drive["errors"])
     drive["newErrors"] = max(0, drive["errors"] - drive["baseline"])
@@ -112,7 +112,7 @@ def cmd_install(_):
         sys.exit("root only: sudo disk_health.py install")
     if not shutil.which("smartctl"):
         subprocess.run(["pacman", "-S", "--needed", "--noconfirm", "smartmontools"], check=True)
-    # El servicio corre como root: una copia de root, nunca el archivo del repo (lo puede editar el usuario)
+    # The service runs as root: a root-owned copy, never the repo file (the user can edit it)
     os.makedirs(os.path.dirname(LIB), exist_ok=True)
     shutil.copyfile(os.path.abspath(__file__), LIB)
     os.chmod(LIB, 0o755)
@@ -142,12 +142,12 @@ def short(model):
 
 
 def cmd_roles(_):
-    """{ serial: { name, model, role } } con lo que hay en cada disco"""
+    """{ serial: { name, model, role } } with what's on each disk"""
     tree = json.loads(subprocess.run(["lsblk", "-J", "-o", "NAME,TYPE,FSTYPE,MOUNTPOINTS,UUID,MODEL,SERIAL"],
                                      capture_output=True, text=True, check=True).stdout)["blockdevices"]
     disks = [d for d in tree if d["type"] == "disk" and not d["name"].startswith(("zram", "loop"))]
     parts = {d["name"]: d.get("children", []) for d in disks}
-    # Un btrfs en varios discos sale montado en uno solo: se reconoce por el UUID
+    # A multi-disk btrfs shows as mounted on just one: recognized by UUID
     root_uuid = next((p["uuid"] for ps in parts.values() for p in ps if "/" in (p.get("mountpoints") or [])), None)
     root_disks = [d for d in disks if any(p.get("uuid") == root_uuid for p in parts[d["name"]])]
     out = {}

@@ -7,10 +7,10 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Popups de notificación arriba a la derecha bajo la barra, en el monitor enfocado. Entran deslizándose
-// desde el borde, se van solos (Settings → Interface; las críticas se quedan) y se pausan con el mouse encima.
-// Se cierran con la X, arrastrándolas hacia un costado o todas con "Clear all" (con 2 o más, debajo de la pila).
-// Monitor fijo mientras haya popups: cambiar screen de una ventana viva hace crashear a Quickshell.
+// Notification popups top right under the bar, on the focused monitor. They slide in from the edge,
+// leave by themselves (Settings → Interface; critical ones stay) and pause with the mouse over them.
+// Closed with the X, by dragging them sideways, or all with "Clear all" (with 2 or more, below the stack).
+// Fixed monitor while there are popups: changing a live window's screen crashes Quickshell.
 Scope {
     FocusedScreen { id: fs; shown: Notifs.popups.length > 0; closeDelay: 800 }
 
@@ -20,29 +20,29 @@ Scope {
         PanelWindow {
             id: root
             screen: fs.screen
-            // Alto de pantalla fijo: si la ventana se achicara al irse una, Hyprland anima el cambio de tamaño
-            // escalando la imagen y las demás "rebotan". La máscara deja los clics solo en las tarjetas
+            // Fixed screen height: if the window shrank when one leaves, Hyprland animates the resize by
+            // scaling the image and the others "bounce". The mask leaves clicks only on the cards
             anchors { top: true; right: true; bottom: true }
             margins {
                 top: (GlobalState.barVisible ? Theme.s(Config.options.bar.height) : 0) + Theme.s(8)
                 right: Theme.s(8)
             }
-            // Más ancha que las tarjetas: al arrastrar una a la izquierda se desvanece en vez de cortarse en el borde
-            // de la ventana (la máscara deja los clics solo en las tarjetas)
+            // Wider than the cards: dragging one left fades it out instead of cutting it at the window
+            // edge (the mask leaves clicks only on the cards)
             implicitWidth: Theme.s(400) * 2
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "shell:notifications"
             color: "transparent"
-            // Rectángulo explícito: con `item: column` la máscara no sigue a la columna cuando se corre a la derecha
+            // Explicit rectangle: with `item: column` the mask doesn't follow the column when it shifts right
             Component.onCompleted: GlobalState.grabWindows = [...GlobalState.grabWindows, root]
             Component.onDestruction: GlobalState.grabWindows = [...GlobalState.grabWindows].filter(w => w !== root)
             mask: Region { x: column.x; y: column.y; width: column.width; height: column.height }
 
             HoverHandler { onHoveredChanged: Notifs.paused = hovered }
 
-            // Clear all: salen en cascada sin cerrar su hueco (si no, las de abajo suben mientras salen) y al terminar
-            // se descartan todas juntas, igual que con la X de cada una
+            // Clear all: they leave in cascade without closing their gap (otherwise the ones below rise while leaving) and
+            // when done they're all dismissed together, same as with each one's X
             property bool clearing: false
             readonly property int showing: Notifs.popups.filter(p => p && !Notifs.leaving[p.id]).length
             function clearAll() {
@@ -67,21 +67,21 @@ Scope {
 
                 Repeater {
                     id: popupRep
-                    // ScriptModel conserva los popups que ya estaban al llegar uno nuevo (no se recrean ni reanima)
+                    // ScriptModel keeps existing popups when a new one arrives (not recreated or re-animated)
                     model: ScriptModel { values: Notifs.popups }
                     delegate: Item {
                         id: slot
                         required property var modelData
                         property bool shown: false
-                        property bool dismissing: false     // cerrada con la X: al terminar de salir se descarta
-                        // Alto relativo: al entrar se abre (las de abajo bajan suaves) y al salir se cierra (suben)
+                        property bool dismissing: false     // closed with the X: dismissed once it finishes leaving
+                        // Relative height: on enter it opens (the ones below slide down) and on exit it closes (they rise)
                         property real collapse: Theme.reduceMotion ? 1 : 0
-                        property real drop: 0               // al salir empujada por una nueva: cae por abajo
-                        property real swipe: 0              // corrimiento al arrastrarla o al salir
+                        property real drop: 0               // when pushed out by a new one: falls off the bottom
+                        property real swipe: 0              // offset while dragging or leaving
                         transform: Translate { x: slot.swipe; y: slot.drop }
                         readonly property bool leaving: !!modelData && !!Notifs.leaving[modelData.id]
                         width: column.width
-                        // El espacio entre popups va dentro de cada uno, así también se cierra animado
+                        // The space between popups lives inside each one, so it also closes animated
                         implicitHeight: (item.implicitHeight + Theme.s(8)) * collapse
                         clip: collapse < 1
                         x: shown || Theme.reduceMotion ? 0 : width + Theme.s(20)
@@ -91,14 +91,14 @@ Scope {
                         Behavior on x { enabled: !slot.leaving; Anim { duration: 380 } }
                         Behavior on opacity { enabled: !slot.leaving; NumberAnimation { duration: 250 } }
 
-                        property bool batch: false          // Clear all: sale sin cerrar su hueco
+                        property bool batch: false          // Clear all: leaves without closing its gap
                         property int delay: 0
                         readonly property bool isLeaving: out.running || overflowOut.running || batch
                         function leave() { if (!out.running) out.start(); }
                         function leaveInBatch(d) { batch = true; delay = d; dismissing = true; leave(); }
-                        // Empujada por una nueva (máximo de popups): cae, se achica y se desvanece mientras la nueva
-                        // abre su lugar arriba; se lee como una fila que avanza. Sigue en la lista del sidebar
-                        // (se lee de Notifs.leaving en el momento: una propiedad aparte podría no estar al día todavía)
+                        // Pushed out by a new one (popup max): falls, shrinks and fades while the new one
+                        // opens its spot on top; it reads as a row moving forward. It stays in the sidebar list
+                        // (read from Notifs.leaving at that moment: a separate property might not be up to date yet)
                         onLeavingChanged: {
                             if (!leaving) return;
                             if (Notifs.leaving[modelData.id] === "overflow" && !Theme.reduceMotion && !out.running) { grow.stop(); overflowOut.start(); }
@@ -118,14 +118,14 @@ Scope {
                             id: out
                             PauseAnimation { duration: slot.delay }
                             ParallelAnimation {
-                                // Sale hacia el lado al que se arrastró (sola, hacia el borde)
+                                // Leaves toward the side it was dragged to (alone, toward the edge)
                                 NumberAnimation { target: slot; property: "swipe"; to: Theme.reduceMotion ? slot.swipe : (slot.swipe < 0 ? -1 : 1) * (slot.width + Theme.s(20)); duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
                                 NumberAnimation { target: slot; property: "opacity"; to: 0; duration: 220 }
                             }
                             NumberAnimation { target: slot; property: "collapse"; to: slot.batch ? 1 : 0; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
                             ScriptAction {
                                 script: {
-                                    if (slot.batch) return;     // las descarta clearAll al terminar la cascada
+                                    if (slot.batch) return;     // clearAll dismisses them when the cascade ends
                                     const n = slot.modelData, dismiss = slot.dismissing;
                                     Notifs.dropPopup(n);
                                     if (dismiss) n?.dismiss();
@@ -133,7 +133,7 @@ Scope {
                             }
                         }
 
-                        // Arrastrarla un tercio de su ancho (o soltarla rápido) la cierra; si no, vuelve a su lugar
+                        // Dragging it a third of its width (or releasing fast) closes it; otherwise it goes back
                         DragHandler {
                             target: null
                             yAxis.enabled: false
@@ -149,7 +149,7 @@ Scope {
 
                         NotificationItem {
                             id: item
-                            // Se desvanece y se achica mientras se arrastra: a media tarjeta ya casi no se ve
+                            // Fades and shrinks while dragged: at half a card it's almost gone
                             readonly property real away: Math.min(1, Math.abs(slot.swipe) / (slot.width * 0.55))
                             opacity: 1 - away
                             scale: 1 - away * 0.06
@@ -161,7 +161,7 @@ Scope {
                     }
                 }
 
-                // Debajo de la pila, a la derecha: aparece con 2 o más y se va con la cascada
+                // Below the stack, on the right: shows with 2 or more and leaves with the cascade
                 Item {
                     readonly property bool shown: root.showing >= 2 && !root.clearing
                     width: column.width

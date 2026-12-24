@@ -3,12 +3,12 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// "+" de una fila de Temperature alerts: abre encima de la página la lista de acciones que faltan; un clic
-// afuera la cierra. Archivo aparte: como componente inline, la recarga en caliente del shell no lo reconocía.
+// "+" on a Temperature alerts row: opens the list of missing actions over the page; a click
+// outside closes it. A separate file: as an inline component, the shell's hot reload didn't pick it up.
 BarButton {
     id: add
     property var missing: []
-    property var info: ({})       // acción → [ícono, nombre, peligrosa]
+    property var info: ({})       // action → [icon, name, dangerous]
     signal chosen(string action)
     visible: missing.length > 0
     implicitWidth: Theme.s(28); implicitHeight: Theme.s(24); radius: height / 2

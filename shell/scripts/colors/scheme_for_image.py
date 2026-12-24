@@ -27,8 +27,7 @@ def image_colorfulness(image):
     colorfulness = np.sqrt(std_rg ** 2 + std_yb ** 2) + (0.3 * np.sqrt(mean_rg ** 2 + mean_yb ** 2))
     return colorfulness
 
-# scheme-content respects the image's colors very well, but it might
-# look too saturated, so we only use it for not very colorful images to be safe
+# scheme-content follows the image colors closely but can oversaturate: only for dull images
 def pick_scheme(colorfulness):
     if colorfulness < 40:
         return "scheme-neutral"

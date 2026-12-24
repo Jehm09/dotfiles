@@ -5,9 +5,9 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Calendario del mes (siempre 6 filas, para que no cambie de tamaño al navegar) con puntos por los
-// eventos de cada día (color de su calendario) y festivos en rojo. Los eventos se ven pasando el mouse por
-// el día; doble clic en un día (o el botón de arriba) abre la ventana de calendario completa.
+// Month calendar (always 6 rows, so it doesn't resize while navigating) with dots for each
+// day's events (their calendar's color) and holidays in red. Events show when hovering
+// the day; double click on a day (or the button on top) opens the full calendar window.
 Rectangle {
     id: root
     radius: Theme.radiusCard
@@ -18,7 +18,7 @@ Rectangle {
 
     SystemClock { id: clock; precision: SystemClock.Hours }
     readonly property string todayKey: Qt.formatDate(clock.date, "yyyy-MM-dd")
-    property int offset: 0                    // meses desde el actual
+    property int offset: 0                    // months from the current one
     readonly property date month: new Date(clock.date.getFullYear(), clock.date.getMonth() + offset, 1)
     property string selected: ""              // "" = hoy
     readonly property string selectedKey: selected || todayKey
@@ -26,7 +26,7 @@ Rectangle {
     function reset() { offset = 0; selected = ""; }
     onMonthChanged: { Holidays.ensureYear(month.getFullYear()); Holidays.ensureYear(month.getFullYear() + 1); }
 
-    // 42 días desde el lunes de la semana del 1
+    // 42 days from the Monday of the week of the 1st
     readonly property var cells: {
         const first = new Date(month), startDow = (first.getDay() + 6) % 7, out = [];
         for (let i = 0; i < 42; i++) out.push(new Date(first.getFullYear(), first.getMonth(), 1 - startDow + i));
@@ -93,7 +93,7 @@ Rectangle {
                         color: cell.today ? Theme.textOnPrimary : cell.holidays.length ? Theme.error : cell.other ? Theme.outline : Theme.text
                         opacity: cell.other && !cell.today ? 0.6 : 1
                     }
-                    // Un punto por evento (máx. 3), del color de su calendario
+                    // One dot per event (max 3), in its calendar's color
                     Row {
                         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.s(4) }
                         spacing: Theme.s(2)
@@ -118,7 +118,7 @@ Rectangle {
             }
         }
     }
-    // Tooltip del día bajo el mouse, dentro de la tarjeta (el sidebar está pegado al borde de la pantalla)
+    // Tooltip for the day under the mouse, inside the card (the sidebar touches the screen edge)
     property Item tipCell: null
     Rectangle {
         id: tip

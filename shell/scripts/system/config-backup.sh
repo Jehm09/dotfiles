@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Copias del config.json compartido (~/.config/settings/quickshell/config.json) en
-# ~/.local/state/shell/config-backups: latest.json (la última buena) y una por día (quedan las 7 últimas).
-# El shell (services/IiConfig.qml) guarda al leerlo bien y restaura si lo encuentra vacío o roto.
+# Backups of the shared config.json (~/.config/settings/quickshell/config.json) in
+# ~/.local/state/shell/config-backups: latest.json (the last good one) and one per day (the last 7 are kept).
+# The shell (services/IiConfig.qml) saves when it reads it fine and restores if it finds it empty or broken.
 #
-#   config-backup.sh save [--dry-run]      copia el config actual si es un JSON válido
-#   config-backup.sh restore [--dry-run]   si el config está vacío o roto, vuelve a la copia buena más nueva
+#   config-backup.sh save [--dry-run]      copies the current config if it's valid JSON
+#   config-backup.sh restore [--dry-run]   if the config is empty or broken, goes back to the newest good copy
 set -u
 src="${XDG_CONFIG_HOME:-$HOME/.config}/settings/quickshell/config.json"
 dir="${XDG_STATE_HOME:-$HOME/.local/state}/shell/config-backups"
@@ -22,7 +22,7 @@ save)
     run cp "$src" "$dir/latest.json.tmp"
     run mv "$dir/latest.json.tmp" "$dir/latest.json"
     run cp "$src" "$dir/$(date +%F).json"
-    # Copias por día más viejas que las $keep últimas
+    # Daily copies older than the last $keep
     find "$dir" -maxdepth 1 -name '????-??-??.json' 2>/dev/null | sort -r | tail -n +$((keep + 1)) | while read -r old; do
         run rm -- "$old"
     done

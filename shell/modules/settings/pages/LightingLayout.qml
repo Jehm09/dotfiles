@@ -6,17 +6,17 @@ import qs.services
 import qs.modules.settings.widgets
 import "lightingfx.js" as Fx
 
-// Settings → Lighting → Layout (mockup 16): dónde va cada ventilador de la cadena LINK. Cada lugar del dibujo
-// dice su nombre corto (T1 = arriba 1…) y qué ventilador tiene; "Find my fans" prende uno a la vez en blanco y
-// se hace clic donde está. Pasar el mouse por una fila resalta su lugar, y al revés.
+// Settings → Lighting → Layout: where each fan of the LINK chain goes. Each spot in the drawing
+// shows its short name (T1 = top 1…) and which fan it holds; "Find my fans" lights one at a time in white and
+// you click where it is. Hovering a row highlights its spot, and vice versa.
 Item {
     id: root
     readonly property var cfg: Config.options.lighting
     readonly property var layout: cfg.layout
     readonly property var fans: Lighting.members.filter(m => !m.pump)
     readonly property var pump: Lighting.members.find(m => m.pump) ?? null
-    property string hover: ""              // lugar ("top-1") o ventilador ("SERIAL:canal") bajo el mouse
-    property int finding: -1               // índice en fans mientras se buscan
+    property string hover: ""              // spot ("top-1") or fan ("SERIAL:channel") under the mouse
+    property int finding: -1               // index in fans while finding them
     property bool moreSides: false
     readonly property var current: finding >= 0 ? fans[finding] ?? null : null
     implicitHeight: Math.max(drawCol.implicitHeight, listCol.implicitHeight)
@@ -41,7 +41,7 @@ Item {
     function endFind() { finding = -1; Lighting.endFind(); }
     Component.onDestruction: if (finding >= 0) Lighting.endFind()
 
-    // Lugares en coordenadas del dibujo (420 × 396), frente a la derecha
+    // Spots in drawing coordinates (420 × 396), front on the right
     readonly property var slots: {
         const out = [], L = layout;
         for (let i = 0; i < Math.min(3, L.top ?? 0); i++) out.push({ id: `top-${i + 1}`, tag: `T${i + 1}`, x: 300 - i * 86, y: 60, r: 32 });
@@ -51,7 +51,7 @@ Item {
         return out;
     }
 
-    // ---------- el dibujo ----------
+    // ---------- the drawing ----------
     Column {
         id: drawCol
         width: Theme.s(400); spacing: Theme.s(12)
@@ -67,7 +67,7 @@ Item {
             Label { x: 24 * box.k; y: 188 * box.k; visible: (root.layout.rear ?? 0) > 0; text: "REAR"; color: Theme.outline; font.pixelSize: Theme.s(10); font.letterSpacing: 1 }
             Label { x: 24 * box.k; y: 372 * box.k - height; visible: (root.layout.side ?? 0) > 0; text: `+ ${root.layout.side} ON THE SIDE PANEL`; color: Theme.outline; font.pixelSize: Theme.s(10) }
 
-            // La bomba
+            // The pump
             Rectangle {
                 x: (193 - 34) * box.k; y: (204 - 34) * box.k; width: 68 * box.k; height: width; radius: width / 2
                 color: "transparent"; border.width: Theme.s(3); border.color: root.pump && root.hover === root.key(root.pump) ? Theme.primary : Theme.layer4
@@ -92,7 +92,7 @@ Item {
                     scale: lit ? 1.08 : 1
                     Behavior on scale { Anim { duration: 200 } }
                     Behavior on border.color { ColorAnimation { duration: 200 } }
-                    // Mientras se buscan: todos los lugares se ofrecen
+                    // While finding: every spot is offered
                     Rectangle {
                         anchors.fill: parent; anchors.margins: -Theme.s(4); radius: width / 2
                         color: "transparent"; border.width: Theme.s(3); border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.25)
@@ -109,7 +109,7 @@ Item {
                 }
             }
         }
-        // Cuántos ventiladores tiene cada lado (se toca una vez)
+        // How many fans each side has (set once)
         Flow {
             width: parent.width; spacing: Theme.s(12)
             Label { height: Theme.s(30); verticalAlignment: Text.AlignVCenter; text: "Fans per side"; color: Theme.textDim; font.pixelSize: Theme.s(12) }
@@ -139,7 +139,7 @@ Item {
         }
     }
 
-    // ---------- la cadena ----------
+    // ---------- the chain ----------
     Column {
         id: listCol
         anchors { left: drawCol.right; leftMargin: Theme.s(22); right: parent.right; top: parent.top }
@@ -191,7 +191,7 @@ Item {
                     Behavior on color { ColorAnimation { duration: 150 } }
                     Rectangle { visible: row.index > 0; width: parent.width; height: 1; color: Theme.line }
                     HoverHandler { onHoveredChanged: root.hover = hovered ? root.key(row.modelData) : (root.hover === root.key(row.modelData) ? "" : root.hover) }
-                    // Clic en un ventilador: ubicar solo ese (parpadea y se hace clic en el dibujo)
+                    // Click on a fan: locate only that one (it blinks and you click on the drawing)
                     TapHandler { enabled: !row.modelData.pump && Lighting.cfg.enabled
                         onTapped: { root.finding = root.fans.findIndex(m => root.key(m) === root.key(row.modelData)); Lighting.find(row.modelData.serial, row.modelData.channel); } }
                     Row {

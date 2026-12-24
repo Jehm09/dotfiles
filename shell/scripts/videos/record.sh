@@ -13,9 +13,9 @@ else
     RECORDING_DIR="$HOME/Videos" # Use default path
 fi
 
-# Audio de todas las grabaciones: lo elige el panel Recorder (SUPER+G) en screenRecord.audio.
-#   none = sin audio · system = sonido del PC · mic = micrófono · both = PC + micrófono
-# --sound se sigue aceptando (lo pasan los atajos viejos) pero ya no decide nada.
+# Audio for every recording: picked in the Recorder panel (SUPER+G) as screenRecord.audio.
+#   none = no audio · system = PC sound · mic = microphone · both = PC + microphone
+# --sound is still accepted (old shortcuts pass it) but no longer decides anything.
 AUDIO_MODE=$(jq -r '.screenRecord.audio // "system"' "$CONFIG_FILE" 2>/dev/null)
 MIX_SINK="recorder_mix"
 MIX_MODULES=()
@@ -27,21 +27,21 @@ getactivemonitor() {
     hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .name'
 }
 
-# Módulos de una mezcla que quedó de una corrida que murió sin limpiar.
+# Modules of a mix left behind by a run that died without cleaning up.
 unload_stale_mix() {
     pactl list short modules | awk -v s="$MIX_SINK" '$0 ~ ("sink_name=" s "( |$)") || $0 ~ ("sink=" s "( |$)") {print $1}' \
         | xargs -r -n1 pactl unload-module
 }
 
-# wf-recorder graba un solo dispositivo: para PC + micrófono se arma un sink virtual con los dos
-# metidos por loopback y se graba su monitor. Se desarma al terminar (trap EXIT).
+# wf-recorder records a single device: for PC + microphone, build a virtual sink with both
+# fed in through loopback and record its monitor. Torn down at the end (trap EXIT).
 setup_mix() {
     local sink source
     sink="$(pactl get-default-sink)"
     source="$(pactl get-default-source)"
     unload_stale_mix
     MIX_MODULES+=("$(pactl load-module module-null-sink sink_name="$MIX_SINK" sink_properties=device.description=Recorder-mix)")
-    # Que el sink nuevo no pase a ser el predeterminado y se lleve el sonido de los parlantes.
+    # Keep the new sink from becoming the default and taking the speakers' sound.
     pactl set-default-sink "$sink"
     MIX_MODULES+=("$(pactl load-module module-loopback source="$sink.monitor" sink="$MIX_SINK" latency_msec=30)")
     MIX_MODULES+=("$(pactl load-module module-loopback source="$source" sink="$MIX_SINK" latency_msec=30)")
@@ -54,7 +54,7 @@ cleanup_mix() {
     done
 }
 
-# Argumentos de audio para wf-recorder según AUDIO_MODE (vacío = sin audio).
+# wf-recorder audio arguments for AUDIO_MODE (empty = no audio).
 WF_AUDIO=()
 resolve_audio() {
     case "$AUDIO_MODE" in
@@ -65,14 +65,14 @@ resolve_audio() {
     esac
 }
 
-# Avisa al shell (services/Recorder.qml) que cambió el estado. Por Hyprland (~3 ms), no con `qs ipc` (~50 ms).
+# Tells the shell (services/Recorder.qml) the state changed. Through Hyprland (~3 ms), not `qs ipc` (~50 ms).
 notify_bar() {
     hyprctl dispatch 'hl.dsp.global("quickshell:recorderRefresh")' >/dev/null 2>&1 &
 }
-# wf-recorder corre en primer plano: al terminar (detenido por cualquier vía) se desarma la
-# mezcla de audio y se avisa otra vez.
+# wf-recorder runs in the foreground: when it ends (stopped by any means) the audio mix is
+# torn down and the shell is told again.
 trap 'cleanup_mix; notify_bar' EXIT
-# Y medio segundo después de arrancar, cuando el proceso ya existe.
+# And half a second after starting, once the process exists.
 ( sleep 0.5; notify_bar ) &
 
 mkdir -p "$RECORDING_DIR"

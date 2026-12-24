@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Fallback for Super+Shift+A when quickshell isn't running.
-# uguu.se, the host this used for lens.google.com/uploadbyurl, no longer resolves, so let the
-# browser upload the snip to Google Lens itself (same helper as the ii region selector).
+# Super+Shift+A when the shell isn't running: crops with slurp and searches it in Google Lens
+# (same lens-search.sh as the shell's picker).
 lens="$(dirname "$(readlink -f "$0")")/lens-search.sh"
 img=$(mktemp --suffix=.png)
 grim -g "$(slurp)" "$img" && bash "$lens" "$img"

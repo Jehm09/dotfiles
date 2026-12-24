@@ -5,7 +5,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Dispositivos Bluetooth: conectados, luego emparejados, luego los encontrados al buscar.
+// Bluetooth devices: connected, then paired, then the ones found while scanning.
 DetailPage {
     id: root
     settingsPage: "bluetooth"
@@ -16,7 +16,7 @@ DetailPage {
     refreshable: true
     onToggleEnabled: if (adapter) adapter.enabled = !adapter.enabled
     onRefresh: BluetoothScan.hold("sidebar", true)
-    // Buscar solo mientras está a la vista (por binding: también si la página nace visible)
+    // Scan only while visible (through a binding: also if the page is born visible)
     readonly property bool wantScan: visible && (adapter?.enabled ?? false)
     onWantScanChanged: BluetoothScan.hold("sidebar", wantScan)
     Component.onCompleted: if (wantScan) BluetoothScan.hold("sidebar", true)
@@ -26,9 +26,9 @@ DetailPage {
         .filter(d => d.name && (d.paired || d.connected || d.name !== d.address))
         .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name))
 
-    // Intentos de conectar/emparejar por dirección: { kind: "connect" | "pair", t, failed }. Va en la página y no en
-    // la fila: la lista se reordena al cambiar el estado y las filas se recrean. BlueZ no avisa el fallo: se ve
-    // porque el dispositivo vuelve a desconectado (o deja de emparejar) sin lograrlo, o porque pasan 25 s.
+    // Connect/pair attempts by address: { kind: "connect" | "pair", t, failed }. Kept in the page and not in
+    // the row: the list reorders when the state changes and rows get recreated. BlueZ doesn't report the failure: it shows
+    // because the device goes back to disconnected (or stops pairing) without making it, or 25 s pass.
     property var attempts: ({})
     function setAttempt(address, value) {
         const a = Object.assign({}, attempts);
@@ -50,7 +50,7 @@ DetailPage {
                 const age = now - at.t;
                 if (at.failed) { if (age > 6000) root.setAttempt(address, null); continue; }
                 const done = at.kind === "pair" ? d?.paired : d?.connected;
-                // 1,5 s de gracia: BlueZ tarda en pasar a "conectando"
+                // 1.5 s of grace: BlueZ takes a while to switch to "connecting"
                 const gaveUp = !d || age > 25000 || (age > 1500 && (at.kind === "pair" ? !d.pairing : d.state === BluetoothDeviceState.Disconnected));
                 if (done) root.setAttempt(address, null);
                 else if (gaveUp) root.setAttempt(address, { kind: at.kind, t: now, failed: true });

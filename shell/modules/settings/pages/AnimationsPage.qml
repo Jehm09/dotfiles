@@ -6,7 +6,7 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Animaciones de Hyprland y del shell. Cada cambio se escribe y se aplica en vivo (ver services/HyprAnimations).
+// Hyprland and shell animations. Every change is written and applied live (see services/HyprAnimations).
 Page {
     id: page
     title: "Animations"
@@ -23,7 +23,7 @@ Page {
         set("curve", name);
     }
 
-    // ---------- vista previa ----------
+    // ---------- preview ----------
     Section {
         icon: "play_circle"; title: "Preview"
         actions: [
@@ -36,7 +36,7 @@ Page {
         ]
 
         Item { width: parent.width; height: Theme.s(12) }
-        // Escritorio en miniatura: se abre una ventana y luego se cambia de workspace, con los valores de abajo
+        // Miniature desktop: a window opens and then the workspace changes, with the values below
         Rectangle {
             id: demo
             width: parent.width
@@ -90,7 +90,7 @@ Page {
                     curveBall.t = 0;
                 } }
                 PauseAnimation { duration: 350 }
-                // Abrir ventana
+                // Open window
                 ParallelAnimation {
                     NumberAnimation { target: newWin; property: "opacity"; from: 0; to: 1; duration: demo.on ? page.a.windowsInMs : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: page.easing }
                     NumberAnimation { target: newWin; property: "scale"; from: demo.inStyle === "popin" ? 0.8 : 1; to: 1; duration: demo.on ? page.a.windowsInMs : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: page.easing }
@@ -98,7 +98,7 @@ Page {
                     NumberAnimation { target: curveBall; property: "t"; from: 0; to: 1; duration: Math.max(400, page.a.windowsInMs) }
                 }
                 PauseAnimation { duration: 500 }
-                // Cambiar de workspace
+                // Change workspace
                 ParallelAnimation {
                     NumberAnimation { target: ws1; property: "tx"; from: 0; duration: demo.on ? page.a.workspacesMs : 0; easing.type: Easing.BezierSpline; easing.bezierCurve: page.easing
                         to: demo.wsStyle === "slide" ? -demo.width : demo.wsStyle === "slidefade" ? -demo.width * 0.2 : 0 }
@@ -125,13 +125,13 @@ Page {
                     value: page.a.enabled ? page.a.preset : "off"
                     onPicked: v => { HyprAnimations.applyPreset(v); applyLater.restart(); }
                 }
-                // Todo de fábrica: presets, estilos, curva, atenuado y velocidad del shell
+                // All defaults: presets, styles, curve, dimming and shell speed
                 ActionButton { anchors.verticalCenter: parent.verticalCenter; icon: "restart_alt"; text: "Reset"; onClicked: { HyprAnimations.reset(); applyLater.restart(); } }
             }
         }
     }
 
-    // ---------- ventanas ----------
+    // ---------- windows ----------
     Section {
         icon: "select_window"; title: "Windows"
         SettingRow { divider: false; label: "Open"; description: "windowsIn"
@@ -177,14 +177,14 @@ Page {
                 value: page.a.scratchpad; onPicked: v => page.set("scratchpad", v) } }
     }
 
-    // ---------- curva ----------
+    // ---------- curve ----------
     Section {
         icon: "conversion_path"; title: "Curve"
         Item {
             width: parent.width
             height: editor.height + Theme.s(28)
 
-            // Editor bezier: los dos puntos de control se arrastran; el rango vertical deja ver el rebote
+            // Bezier editor: both control points are draggable; the vertical range leaves room to see the bounce
             Item {
                 id: editor
                 x: 0; y: Theme.s(14)
@@ -246,7 +246,7 @@ Page {
                         }
                     }
                 }
-                // Bola que recorre la curva al darle Play
+                // Ball that runs along the curve on Play
                 Rectangle {
                     id: curveBall
                     property real t: 0

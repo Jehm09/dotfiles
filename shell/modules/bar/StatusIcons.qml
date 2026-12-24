@@ -8,11 +8,11 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Estados: grabación, cámara en uso, mic y audio muteados (solo cuando aplica), red, bluetooth y batería.
+// States: recording, camera in use, muted mic and audio (only when relevant), network, bluetooth and battery.
 BarButton {
     id: root
     active: GlobalState.sidebarOpen
-    // Las píldoras no reciben clic ni hover (el MouseArea del botón está encima): se decide por posición
+    // The pills take no click or hover (the button's MouseArea is on top): decided by position
     function over(pill, x, y) {
         return pill.width > 0 && pill.parent.parent.shown && pill.contains(pill.mapFromItem(root, x, y));
     }
@@ -46,7 +46,7 @@ BarButton {
     readonly property bool btConnected: Bluetooth.devices.values.some(d => d.connected)
     readonly property string btIcon: !adapter || !adapter.enabled ? "bluetooth_disabled" : btConnected ? "bluetooth_connected" : "bluetooth"
 
-    // Aparece/desaparece estirándose
+    // Appears/disappears by stretching
     component Conditional: Item {
         id: cond
         property bool shown
@@ -85,7 +85,7 @@ BarButton {
             }
         }
     }
-    // Identificando canción (songrec): visible hasta que termina; clic la detiene
+    // Identifying a song (songrec): visible until it ends; click stops it
     Conditional {
         shown: Toggles.recognizing
         Rectangle {
@@ -97,7 +97,7 @@ BarButton {
                 id: songRow
                 anchors.centerIn: parent
                 spacing: Theme.s(5)
-                Row {   // nivel real de lo que escucha (cava sobre la misma salida que songrec): en silencio quedan quietas
+                Row {   // real level of what it hears (cava on the same output as songrec): still in silence
                     id: eq
                     readonly property var levels: Cava.grouped(3)
                     readonly property bool listening: Toggles.recognizing
@@ -112,7 +112,7 @@ BarButton {
                             required property int index
                             anchors.bottom: parent.bottom
                             width: Theme.s(3); radius: width / 2; color: Theme.primary
-                            // raíz: que un sonido bajo (agudos) igual se note
+                            // root: so a quiet sound (treble) still shows
                             height: Theme.s(3) + Theme.s(9) * Math.sqrt(eq.levels[index] ?? 0)
                         }
                     }
@@ -130,7 +130,7 @@ BarButton {
             }
         }
     }
-    // Cámara en uso (como el punto verde de Android): la app que la tiene; en rojo si es un proceso del sistema
+    // Camera in use (like Android's green dot): the app that has it; red if it's a system process
     readonly property var camUser: Webcam.users.find(u => u.system) ?? Webcam.users.find(u => !u.shell) ?? Webcam.users[0] ?? null
     Conditional {
         shown: !!root.camUser && Config.options.camera.showInBar
@@ -166,14 +166,14 @@ BarButton {
     Icon { text: root.netIcon; size: Theme.s(16); width: Theme.s(22); anchors.verticalCenter: parent.verticalCenter }
     Icon { text: root.btIcon; size: Theme.s(16); width: Theme.s(22); anchors.verticalCenter: parent.verticalCenter }
 
-    // Batería (mockup 25): solo en equipos que tienen una; ícono horizontal que se vacía y el porcentaje
+    // Battery: only on machines that have one; horizontal icon that empties and the percentage
     readonly property var battery: UPower.displayDevice
     readonly property real batPct: battery?.percentage ?? 0
     readonly property int batPercent: Math.round(batPct * 100)
     readonly property int batState: battery?.state ?? UPowerDeviceState.Unknown
     readonly property bool charging: batState === UPowerDeviceState.Charging
-    // Sin batería (PC de escritorio) UPower informa 0%: no es "crítica" (el ícono oculto parpadeaba sin parar y
-    // redibujaba las barras)
+    // Without a battery (desktop PC) UPower reports 0%: it's not "critical" (the hidden icon blinked nonstop and
+    // redrew the bars)
     readonly property bool hasBattery: battery?.isLaptopBattery ?? false
     readonly property bool batCritical: hasBattery && !charging && batPct <= 0.10
     readonly property color batTone: charging ? Theme.ok : batCritical ? Theme.error : batPct <= 0.20 ? Theme.warn : Theme.text

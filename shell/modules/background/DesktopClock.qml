@@ -1,14 +1,14 @@
 import QtQuick
 import qs.common
 
-// Reloj del escritorio. Se arrastra con el mouse a cualquier lugar del monitor y la posición queda
-// guardada por monitor.
+// Desktop clock. Drag it with the mouse anywhere on the monitor; the position is saved
+// per monitor.
 ClockFace {
     id: root
     x: desktopX(parent.width)
     y: desktopY(parent.height)
 
-    // Entrada al arrancar el shell
+    // Entrance at shell startup
     appear: 0
     Component.onCompleted: appear = 1
     Behavior on appear { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }

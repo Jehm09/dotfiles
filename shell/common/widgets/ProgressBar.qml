@@ -1,14 +1,14 @@
 import QtQuick
 import qs.common
 
-// Barra de progreso del shell: riel y relleno redondeados. `indeterminate`: un tramo que va y viene
-// mientras no se sabe cuánto falta.
+// Shell progress bar: rounded track and fill. `indeterminate`: a segment that goes back and forth
+// while the remaining amount is unknown.
 Rectangle {
     id: root
     property real value: 0             // 0–1
     property bool indeterminate: false
     property color fillColor: Theme.primary
-    property int duration: 500          // medidores en vivo: corto
+    property int duration: 500          // live meters: short
     implicitWidth: Theme.s(240)
     implicitHeight: Theme.s(6)
     radius: height / 2

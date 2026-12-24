@@ -1,7 +1,7 @@
 //@ pragma UseQApplication
 //@ pragma Env QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
-// La variable de arriba hace rápida la rueda en todo lo que se desplaza (Settings, listas), como en el
-// shell de end-4. Se lee al arrancar: cambiarla necesita reiniciar el shell, no alcanza con recargar.
+// The variable above makes the wheel fast in everything that scrolls (Settings, lists), as in the
+// end-4 shell. Read at startup: changing it needs a shell restart, a reload isn't enough.
 import QtQuick
 import Quickshell
 import qs.services
@@ -26,7 +26,7 @@ import qs.modules.themeTransition
 import qs.modules.wallpaperSelector
 
 ShellRoot {
-    // Reglas de Hyprland que dependen de Settings; luces RGB como quedaron (si estaban prendidas); copia para el greeter; aviso de commits nuevos del repo; aviso al conectar USB; sonido de inicio de sesión (una vez por sesión)
+    // Hyprland rules that depend on Settings; RGB lights as they were (if on); copy for the greeter; new repo commits notice; USB plug notice; login sound (once per session)
     Component.onCompleted: { SessionClaim.run(); HyprBlur.apply(); HyprAnimations.ensure(); Wallpapers.ensureDefault(); Lighting.boot(); GreeterSync.load(); ShellRepo.load(); Cleanup.load(); DiskHealth.load(); UsbDevices.start(); SystemSounds.sessionStart(); BluetoothReconnect.start(); }
     Shortcuts {}
     Background {}

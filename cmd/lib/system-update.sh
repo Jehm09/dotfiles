@@ -63,7 +63,7 @@ _unsigned=()
 _started=""
 _log=""
 _step=""
-# Pasos que va a recorrer esta corrida, en orden: Settings → Update los muestra como una lista de pasos.
+# Steps this run will go through, in order: Settings → Update shows them as a step list.
 _steps=()
 
 # ------------------------------------------------------------------
@@ -287,13 +287,13 @@ _power() {   # _power <final state> <final message>
         [[ -t 0 ]] || sleep 0.5
     done
     info "$label…"
-    # La TV conectada en Settings → Display se apaga antes (si no, NVIDIA cuelga el apagado ~3 s por pantalla)
+    # The TV connected in Settings → Display is turned off first (otherwise NVIDIA hangs shutdown ~3 s per screen)
     systemctl is-active -q shell-outputs.service && { systemctl stop shell-outputs.service || true; }
     case "$_then" in
         poweroff) systemctl poweroff || loginctl poweroff ;;
         reboot)   systemctl reboot   || loginctl reboot   ;;
         windows)
-            # BootNext vale para un solo arranque: el siguiente vuelve al gestor de arranque habitual.
+            # BootNext applies to a single boot: the next one goes back to the usual boot manager.
             local entry
             entry="$(_windows_boot_entry)"
             if [[ -z "$entry" ]] || ! sudo efibootmgr --bootnext "$entry" >/dev/null; then

@@ -2,8 +2,8 @@ import QtQuick
 import Quickshell.Widgets
 import qs.common
 
-// Tu foto (Settings → Lock & login) en un círculo. Sin foto, o si no carga, se ve lo que va adentro (la inicial).
-// Un GIF se mueve siempre, o con user.gif = "lock" solo en la pantalla de bloqueo (lockScreen); si no, primer cuadro.
+// Your picture (Settings → Lock & login) in a circle. Without a picture, or if it fails, what goes inside shows (the initial).
+// A GIF always moves, or with user.gif = "lock" only on the lock screen (lockScreen); otherwise the first frame.
 Item {
     id: root
     default property alias fallback: holder.data
@@ -22,7 +22,7 @@ Item {
             source: root.picture ? "file://" + root.picture : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true; cache: false; smooth: true; mipmap: true
-            sourceSize.width: 256   // una foto de cámara entera serían ~48 MB decodificada
+            sourceSize.width: 256   // a full camera photo would be ~48 MB decoded
             playing: root.visible && (Config.options.user.gif === "always" || root.lockScreen)
         }
     }

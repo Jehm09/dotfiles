@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Guarda un campo del JSON del keyring (compartido con ii) sin pisar los demás.
-# Uso: printf %s valor | set_field.sh holidays.apiKey   (valor vacío = quitar el campo)
+# Saves one field of the keyring JSON (shared with ii) without overwriting the others.
+# Usage: printf %s value | set_field.sh holidays.apiKey   (empty value = remove the field)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,7 +19,7 @@ updated="$(jq -c --arg path "$field" --arg value "$value" '
     ($path | split(".")) as $p
     | if $value == "" then delpaths([$p]) else setpath($p; $value) end' <<<"$data")"
 
-# Mismos atributos que usa ii, para reemplazar la entrada y no crear otra
+# Same attributes ii uses, to replace the entry instead of creating another
 printf '%s' "$updated" | secret-tool store --label='illogical-impulse Safe Storage' \
     application illogical-impulse \
     explanation 'For storing API keys and other sensitive information'

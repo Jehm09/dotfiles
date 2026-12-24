@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Eventos de los calendarios de Evolution (evolution-data-server) para el calendario del shell. Solo lectura.
+"""Events from Evolution calendars (evolution-data-server) for the shell calendar. Read only.
 
-Las cuentas (Gmail, Outlook/Hotmail con evolution-ews, CalDAV...) se agregan en Evolution: ella hace el
-login con su propio registro de app y evolution-data-server sincroniza en segundo plano. Este script lee
-esa caché y la vuelca en el formato que usa services/CalendarEvents.qml.
+Accounts (Gmail, Outlook/Hotmail with evolution-ews, CalDAV...) are added in Evolution: it handles the
+login with its own app registration and evolution-data-server syncs in the background. This script reads
+that cache and dumps it in the format used by services/CalendarEvents.qml.
 
-  sync [--refresh]                       lee todos los calendarios (--refresh: pide antes al servidor)
-  set-calendar CUENTA CAL [--enabled 0|1] [--color HEX|""]   preferencias propias del shell
+  sync [--refresh]                       read every calendar (--refresh: ask the server first)
+  set-calendar ACCOUNT CAL [--enabled 0|1] [--color HEX|""]   shell-only preferences
 """
 import argparse
 import fcntl
@@ -29,16 +29,16 @@ DEFAULT_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduse
                            "quickshell/user/calendar")
 PAST_DAYS = 62
 FUTURE_DAYS = 365
-# connect_sync espera a que el backend se declare "conectado", y sin otro cliente abierto (Evolution o su
-# evolution-alarm-notify) eso no llega nunca: siempre agota la espera. Los datos se leen igual, así que se
-# espera poco y en paralelo.
+# connect_sync waits for the backend to report "connected", and with no other client open (Evolution or its
+# evolution-alarm-notify) that never happens: it always times out. Data is read anyway, so the wait
+# is short and in parallel.
 CONNECT_WAIT = 1
-# El refresh es asíncrono en el servidor de calendarios y se corta si el cliente se desconecta:
-# se mantienen abiertos unos segundos (uno de Google tarda ~2 s).
+# Refresh is async on the calendar server and stops if the client disconnects:
+# they stay open a few seconds (a Google one takes ~2 s).
 REFRESH_SETTLE = 4
 DESCRIPTION_LIMIT = 4000
 MEETING_RE = re.compile(r"https://(?:meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|[\w.-]*zoom\.us)/[^\s<>\"']+")
-# Tipo de la colección en EDS -> nombre que se muestra en Settings.
+# EDS collection type -> name shown in Settings.
 PROVIDER_NAMES = {"google": "Google", "microsoft365": "Microsoft", "ews": "Exchange", "webdav": "CalDAV",
                   "local": "Local", "contacts": "Contacts"}
 
@@ -109,7 +109,7 @@ def meeting_url(icomp, *texts):
 
 
 def account_info(registry, source):
-    """Cuenta = la fuente padre en EDS (la colección de Google, "On This Computer", "Contacts")."""
+    """Account = the parent source in EDS (the Google collection, "On This Computer", "Contacts")."""
     parent = registry.ref_source(source.get_parent()) if source.get_parent() else None
     if parent is None:
         return {"id": source.get_uid(), "email": source.get_display_name(), "provider": "local"}
@@ -156,7 +156,7 @@ def read_events(client, source, account_id, zone, start, end):
             begin = epoch_of(instance_start, zone)
             finish = epoch_of(instance_end, zone) if not instance_end.is_null_time() else begin
             ev.update(allDay=False, start=iso_utc(begin), end=iso_utc(max(begin, finish)))
-        # Cada repetición de un evento recurrente es una instancia: la uid lleva su inicio.
+        # Each occurrence of a recurring event is an instance: its uid carries its start.
         ev["uid"] = f"{account_id}|{source.get_uid()}|{icomp.get_uid()}|{ev['start']}"
         events.append(ev)
         return True
@@ -187,7 +187,7 @@ def sync(directory, refresh=False, only_calendar=None):
             "providerColor": ext.get_color() or "#62a0ea",
             "primary": source.get_display_name() == info["email"],
             "color": pref.get("color", ""),
-            # Por defecto, lo que esté marcado en Evolution.
+            # By default, whatever is checked in Evolution.
             "enabled": pref.get("enabled", ext.get_selected()),
         }
         account["calendars"].append(cal)
@@ -217,7 +217,7 @@ def sync(directory, refresh=False, only_calendar=None):
             account.update(status="error", error=f"{cal['name']}: {e.message}"[:300])
 
     enabled = {c["id"] for a in accounts.values() for c in a["calendars"] if c["enabled"]}
-    # Calendarios activos que no se leyeron (fallaron, o no eran el only_calendar): quedan los eventos anteriores.
+    # Active calendars that weren't read (failed, or not only_calendar): keep their previous events.
     keep = [e for e in previous if e["calendar"] in enabled and e["calendar"] not in read_ok]
     events = sorted(keep + events, key=lambda e: (e["start"], e["title"]))
 
@@ -253,7 +253,7 @@ def cmd_set_calendar(args):
         if args.enabled is not None:
             pref["enabled"] = args.enabled == "1"
         write_json(path, prefs)
-    # Lectura local (sin red), solo del calendario tocado: el resto conserva sus eventos.
+    # Local read (no network), only the touched calendar: the rest keep their events.
     sync(args.dir, refresh=False, only_calendar=args.calendar)
 
 

@@ -90,9 +90,9 @@ boot_main_size() {
     echo "$size"
 }
 
-# Conectores que la sesión deja apagados (Settings → Display, display.monitors enabled=false). Arrancan con
-# video=<conector>:d: ni la consola ni el login los tocan. Una TV en standby conectada así colgaba el driver de NVIDIA
-# 3 s por pantalla al cerrar el login (reiniciar desde ahí tardaba ~17 s). Settings → Display la conecta cuando hace falta.
+# Connectors the session leaves off (Settings → Display, display.monitors enabled=false). They boot with
+# video=<connector>:d: neither the console nor the login touch them. A TV on standby connected that way hung the NVIDIA driver
+# 3 s per screen when closing the login (rebooting from there took ~17 s). Settings → Display connects it when needed.
 SHELL_CONFIG_JSON="${XDG_CONFIG_HOME:-$HOME/.config}/settings/quickshell/config.json"
 boot_off_outputs() {
     jq -r '.display.monitors // [] | .[] | select(.enabled == false and (.name // "") != "") | .name' \
@@ -129,7 +129,7 @@ _console_params() {
 # console fix — video= of the connected outputs recomputed, `quiet` dropped.
 boot_console_cmdline() {
     local new="$1" name p
-    # Fuera los video= de las salidas conectadas (los maneja este comando); los de otras se respetan
+    # Drop the video= of connected outputs (this command manages them); other ones are kept
     while read -r name _; do
         [[ -n "$name" ]] && new="$(sed -E "s/(^| )video=${name}:[^ ]*//g" <<<"$new")"
     done < <(_console_outputs; boot_off_outputs)

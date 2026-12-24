@@ -5,10 +5,10 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Pomodoro (anillo de progreso) y cronómetro con vueltas.
+// Pomodoro (progress ring) and stopwatch with laps.
 Item {
     id: root
-    property int mode: 0     // 0 pomodoro · 1 cronómetro
+    property int mode: 0     // 0 pomodoro · 1 stopwatch
 
     function mmss(sec) {
         const m = Math.floor(sec / 60), s = sec % 60;
@@ -83,7 +83,7 @@ Item {
         }
     }
 
-    // ---------- cronómetro ----------
+    // ---------- stopwatch ----------
     Item {
         anchors { top: modes.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
         visible: root.mode === 1

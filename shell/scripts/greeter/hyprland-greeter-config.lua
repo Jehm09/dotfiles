@@ -27,7 +27,7 @@ local GREETER_ENV = "cd /var/lib/greeter && env HOME=/var/lib/greeter"
     .. " XDG_CONFIG_HOME=/var/lib/greeter/.config"
     .. " XDG_STATE_HOME=/var/lib/greeter/.local/state"
 local WANT_FILE = "/etc/greetd/greeter-output"
--- Teclado de la sesión (Settings → General → Language), para escribir la contraseña con la misma distribución.
+-- Session keyboard (Settings → General → Language), to type the password with the same layout.
 local KEYBOARD_FILE = "/etc/greetd/greeter-keyboard"
 
 local function greeter_keyboard()
@@ -126,9 +126,9 @@ local function matches(output, want)
         or want:find(output.serial_hex, 1, true) ~= nil
 end
 
--- Settings → Lock & login, copiado sin sudo por scripts/greeter/sync-greeter.sh del shell:
---   greeter=sysc|quickshell  — quickshell es la misma pantalla que el bloqueo (greeter.qml del shell)
---   monitors=main|all        — all enciende todos los monitores habilitados en Display (los de WANT_FILE)
+-- Settings → Lock & login, copied without sudo by the shell's scripts/greeter/sync-greeter.sh:
+--   greeter=sysc|quickshell  — quickshell is the same screen as the lock (the shell's greeter.qml)
+--   monitors=main|all        — all turns on every monitor enabled in Display (the ones in WANT_FILE)
 local SETTINGS_FILE = "/var/lib/greeter/shared/greeter.conf"
 local QS_GREETER = "/usr/share/dotfiles-greeter/shell/greeter.qml"
 local QS_ENV = "cd /var/lib/greeter && env HOME=/var/lib/greeter"

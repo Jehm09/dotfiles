@@ -6,8 +6,8 @@ import qs.services
 import qs.common.widgets
 import qs.modules.media
 
-// Música: aparece solo si hay algo sonando (o en pausa). Mini disco que gira mientras suena, título y
-// espectro real (cava). Clic: reproductor (estilo en Settings → Interface → Music player).
+// Music: shows only when something is playing (or paused). A mini disc that spins while playing, title and
+// real spectrum (cava). Click: player (style in Settings → Interface → Music player).
 Item {
     id: root
     readonly property string mode: Config.options.bar.mediaMode
@@ -15,7 +15,7 @@ Item {
     readonly property bool show: !!player && mode !== "off"
     readonly property bool playing: player?.isPlaying ?? false
 
-    // Barritas de cava (5 grupos de graves a agudos)
+    // cava bars (5 groups from bass to treble)
     readonly property bool spectrum: show && Config.options.media.chipSpectrum
     readonly property var levels: spectrum ? Cava.grouped(5) : []
     readonly property string cavaKey: "chip-" + String(root)
@@ -39,13 +39,13 @@ Item {
         opacity: root.show ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 250 } }
 
-        // Mini disco con la carátula de etiqueta
+        // Mini disc with the cover art as label
         Item {
             id: disc
             width: Theme.s(20); height: width
             anchors.verticalCenter: parent.verticalCenter
-            // A 30 cuadros/s y no con RotationAnimation: una animación redibuja la barra a 144-180 Hz en cada
-            // monitor (~5% de CPU por barra, medido) para un disco de 20 px; así ~1%
+            // At 30 frames/s and not with RotationAnimation: an animation redraws the bar at 144-180 Hz on each
+            // monitor (~5% CPU per bar, measured) for a 20 px disc; this way ~1%
             Timer {
                 interval: 33; repeat: true
                 running: root.playing && root.visible && !Theme.reduceMotion

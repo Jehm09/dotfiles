@@ -3,8 +3,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Reloj "Words": la hora en palabras ("it's two to ten in the evening"), lo importante resaltado. Cada palabra es
-// una pieza: solo la que cambia se transforma y la línea se reacomoda suave (mockup 36).
+// "Words" clock: the time in words ("it's two to ten in the evening"), the key part highlighted. Each word is a
+// piece: only the one that changes transforms and the line reflows smoothly.
 Column {
     id: root
     required property var cfg
@@ -35,7 +35,7 @@ Column {
     }
     readonly property real wordSize: Theme.s(46 * k)
 
-    // Por posición: la palabra de cada lugar cambia; las que sobran se van achicando hasta desaparecer
+    // By position: the word at each spot changes; extra ones shrink until they disappear
     Flow {
         width: Theme.s(520 * root.k)
         spacing: root.wordSize * 0.26

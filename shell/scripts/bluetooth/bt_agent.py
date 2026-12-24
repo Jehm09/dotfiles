@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Agente de emparejamiento Bluetooth para Settings → Bluetooth.
+"""Bluetooth pairing agent for Settings → Bluetooth.
 
-Quickshell empareja (device.pair()) pero no registra un agente de BlueZ, y sin agente los dispositivos que
-piden confirmar un código (teclados, teléfonos) fallan. Este proceso se registra como agente por defecto
-mientras la pestaña Bluetooth está abierta y pasa cada pedido a la interfaz:
+Quickshell pairs (device.pair()) but doesn't register a BlueZ agent, and without one, devices that
+ask to confirm a code (keyboards, phones) fail. This process registers as the default agent
+while the Bluetooth tab is open and passes every request to the UI:
 
-  stdout (una línea JSON por evento): {"id", "event", "address", "passkey"?}
-      event: confirm (¿coincide el código?), authorize (¿permitir?), pin / passkey (escribir un código),
-             display (mostrar el código a teclear en el dispositivo), cancel, ready
-  stdin  (una línea por respuesta):   "<id> yes" | "<id> no" | "<id> <código>"
+  stdout (one JSON line per event): {"id", "event", "address", "passkey"?}
+      event: confirm (does the code match?), authorize (allow?), pin / passkey (type a code),
+             display (show the code to type on the device), cancel, ready
+  stdin  (one line per answer):      "<id> yes" | "<id> no" | "<id> <code>"
 """
 import json
 import sys
@@ -34,7 +34,7 @@ INTROSPECTION = """
 """
 
 bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
-pending = {}  # id -> (invocation, método)
+pending = {}  # id -> (invocation, method)
 next_id = 0
 
 
@@ -83,7 +83,7 @@ def on_method(_conn, _sender, _path, _iface, method, params, invocation):
         emit(id=0, event="display", address=address(args[0]), passkey=code)
         invocation.return_value(None)
     elif method == "AuthorizeService":
-        # Conexiones entrantes de un dispositivo ya emparejado (p. ej. un control que se enciende): se aceptan.
+        # Incoming connections from an already paired device (e.g. a controller turning on): accepted.
         if device_paired(args[0]):
             invocation.return_value(None)
         else:

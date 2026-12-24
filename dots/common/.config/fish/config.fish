@@ -13,8 +13,8 @@ if not contains $_asdf_shims $PATH
 end
 set --erase _asdf_shims
 
-# npmrc fuera de ~/.npmrc: nvm (lo usan algunos PKGBUILD del AUR) aborta si ~/.npmrc
-# tiene `prefix`, y el nuestro manda los `npm i -g` a ~/.local.
+# npmrc outside ~/.npmrc: nvm (used by some AUR PKGBUILDs) aborts if ~/.npmrc
+# has `prefix`, and ours sends `npm i -g` to ~/.local.
 set -gx NPM_CONFIG_USERCONFIG "$HOME/.config/npm/npmrc"
 
 # Prompt, starship, aliases, etc.
@@ -60,7 +60,7 @@ if status is-interactive
     alias claer "printf '\033[2J\033[3J\033[1;1H'"
     alias pamcan pacman
     alias q 'qs -c ii'
-    # El paquete de Arch instala Zed como `zeditor` (`zed` choca con otro binario)
+    # The Arch package installs Zed as `zeditor` (`zed` clashes with another binary)
     alias zed zeditor
     if test "$TERM" != "linux"
         alias ls 'eza --icons'

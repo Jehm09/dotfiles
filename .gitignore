@@ -11,19 +11,19 @@ __pycache__/
 # repo. Ignored here only in case someone points DOTFILES_UPSTREAM_DIR inside it.
 /upstream/
 
-# Caché de festivos que quickshell descarga y refresca a diario (no es configuración)
+# Holiday cache quickshell downloads and refreshes daily (not configuration)
 /dots/hyprland/.config/settings/quickshell/holidays.json
 
-# Configuración de quickshell de CADA equipo (monitores, fondo, todo lo que se cambia en Settings). En el repo
-# queda la base, config.default.json; `setup dotfiles` la copia a config.json la primera vez.
+# Per-machine quickshell config (monitors, wallpaper, everything changed in Settings). The repo keeps
+# the base, config.default.json; `setup dotfiles` copies it to config.json the first time.
 /dots/hyprland/.config/settings/quickshell/config.json
 /dots/hyprland/.config/settings/shell/config.json
 
-# MangoHud de cada equipo (límite de FPS según su monitor, HUD visible u oculto). Base: defaults/MangoHud/MangoHud.conf
+# Per-machine MangoHud (FPS limit for its monitor, HUD shown or hidden). Base: defaults/MangoHud/MangoHud.conf
 /dots/common/.config/MangoHud/MangoHud.conf
 
-# Copia de seguridad que atuin deja al reescribir su config
+# Backup atuin leaves when rewriting its config
 /dots/common/.config/atuin/*.bak
 
-# Shell viejo (end-4: overlay/ y los scripts de upstream), solo por si hay que volver a él. Fuera de git.
+# Old shell (end-4: overlay/ and the upstream scripts), only in case we go back to it. Outside git.
 /backup/

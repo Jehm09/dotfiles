@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Traduce y explica en español (Colombia) el texto en inglés de una región (bocadillos de cómic/manga).
+"""Translates and explains in Colombian Spanish the English text of a region (comic/manga bubbles).
 
     explain-region.py <image> [WxH+X+Y] [--json] [--bg WxH+X+Y]
     explain-region.py --stats | --clear [--dry-run]
 
-Recorta la imagen y se la pasa a Claude Code (`claude -p`, con la suscripción: sin API key). La imagen siempre se
-borra; el detalle de cada corrida queda en explain.log junto a ella. Las respuestas se guardan en
-$XDG_CACHE_HOME/explain-region/cache.jsonl: el mismo recorte, o uno donde tesseract lee casi el mismo texto, reusa la
-respuesta sin gastar tokens. Cada consulta borra las de más de EXPLAIN_KEEP_DAYS días (30; 0 = nunca).
-Modelo: EXPLAIN_MODEL (haiku por defecto; sonnet u opus explican mejor pero tardan más). Cuenta: EXPLAIN_ACCOUNT, un
-alias o email de claude-swap (`cswap run`, sin cambiar la cuenta activa); vacío = el login activo de Claude Code.
-Las tres las pasa el shell desde Settings → Services → Translate.
-  --stats   {"entries", "bytes", "oldest"} de lo guardado.
-  --clear   borra todo lo guardado ({"removed": n}); con --dry-run solo dice cuántas borraría.
-  --json  para el shell (services/Explain.qml): una línea JSON por evento en stdout, {"bg": "#rrggbb"} primero
-          (con --bg) y al final {"translation", "original", "notes": [{"term", "meaning"}]} o {"error"}.
-          Sin --json la respuesta sale en una ventana de zenity (atajo sin shell).
-  --bg    zona de la captura donde va el popup: su color promedio, para que el popup se funda con la página.
+Crops the image and passes it to Claude Code (`claude -p`, with the subscription: no API key). The image is always
+deleted; each run's details go to explain.log next to it. Answers are saved in
+$XDG_CACHE_HOME/explain-region/cache.jsonl: the same crop, or one where tesseract reads almost the same text, reuses the
+answer without spending tokens. Each query drops entries older than EXPLAIN_KEEP_DAYS days (30; 0 = never).
+Model: EXPLAIN_MODEL (haiku by default; sonnet or opus explain better but are slower). Account: EXPLAIN_ACCOUNT, a
+claude-swap alias or email (`cswap run`, without switching the active account); empty = Claude Code's active login.
+All three are passed by the shell from Settings → Services → Translate.
+  --stats   {"entries", "bytes", "oldest"} of what's saved.
+  --clear   deletes everything saved ({"removed": n}); with --dry-run only says how many it would delete.
+  --json  for the shell (services/Explain.qml): one JSON line per event on stdout, {"bg": "#rrggbb"} first
+          (with --bg) and at the end {"translation", "original", "notes": [{"term", "meaning"}]} or {"error"}.
+          Without --json the answer shows in a zenity window (shortcut without the shell).
+  --bg    capture area where the popup goes: its average color, so the popup blends with the page.
 """
 import base64
 import difflib
@@ -34,10 +34,10 @@ from pathlib import Path
 MODEL = os.environ.get("EXPLAIN_MODEL") or "haiku"
 KEEP_DAYS = int(os.environ.get("EXPLAIN_KEEP_DAYS") or 30)
 ACCOUNT = (os.environ.get("EXPLAIN_ACCOUNT") or "").strip()
-# Instalado con uv en ~/.local/bin, que no está en el PATH de la sesión de Hyprland
+# Installed with uv in ~/.local/bin, which isn't in the Hyprland session PATH
 CSWAP = shutil.which("cswap") or str(Path.home() / ".local/bin/cswap")
 TIMEOUT = 120
-MAX_EDGE = 1568  # Más grande no lo lee mejor, solo gasta más
+MAX_EDGE = 1568  # Bigger isn't read better, it only costs more
 
 SYSTEM_PROMPT = """You help a native Spanish speaker from Colombia with solid (B2) English read comics, manga and manhwa in English.
 The image is a crop of a page: speech bubbles, captions, sound effects or game-style system windows.
@@ -57,10 +57,10 @@ Skip basic grammar (tag questions, contractions, tenses) and common words like q
 If the image has no readable text, reply {"original": "", "translation": "", "notes": []}."""
 
 cache_file = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "explain-region" / "cache.jsonl"
-# Cambiar el prompt o el modelo invalida lo guardado (p. ej. respuestas en español de España de antes)
+# Changing the prompt or the model invalidates saved answers (e.g. older Spain-Spanish answers)
 CACHE_VERSION = hashlib.sha1((MODEL + SYSTEM_PROMPT).encode()).hexdigest()[:12]
-OCR_MIN = 8          # con menos letras leídas no se compara por texto (demasiado ambiguo)
-OCR_SIMILAR = 0.9    # tesseract lee distinto un par de letras según cómo quede el recorte
+OCR_MIN = 8          # with fewer letters read, don't compare by text (too ambiguous)
+OCR_SIMILAR = 0.9    # tesseract reads a couple of letters differently depending on the crop
 json_mode = False
 
 
@@ -100,7 +100,7 @@ def mean_color(src, geometry):
 
 
 def parse(answer):
-    # Por si el modelo envuelve el JSON en texto o en ```json
+    # In case the model wraps the JSON in text or in ```json
     start, end = answer.find("{"), answer.rfind("}")
     data = json.loads(answer[start:end + 1])
     notes = [n for n in data.get("notes") or [] if isinstance(n, dict) and n.get("term")]
@@ -114,7 +114,7 @@ def ask_claude(png):
         {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}},
         {"type": "text", "text": "Explain this."},
     ]}}
-    # Sin herramientas, MCP, ajustes ni CLAUDE.md: solo este prompt y la imagen (~1k tokens por consulta)
+    # No tools, MCP, settings or CLAUDE.md: just this prompt and the image (~1k tokens per query)
     with tempfile.TemporaryDirectory() as cwd:
         empty_mcp = Path(cwd, "mcp.json")
         empty_mcp.write_text('{"mcpServers":{}}')
@@ -139,7 +139,7 @@ def ask_claude(png):
 
 
 def ocr_key(png):
-    """Texto que lee tesseract, solo letras y números en minúscula; vacío si falla o lee muy poco."""
+    """Text tesseract reads, letters and digits only, lowercase; empty if it fails or reads too little."""
     try:
         gray = subprocess.run(["magick", png, "-colorspace", "Gray", "-resize", "200%", "png:-"],
                               capture_output=True, check=True, timeout=20).stdout
@@ -189,7 +189,7 @@ def cache_entries():
 
 
 def cache_prune():
-    """Quita lo guardado hace más de KEEP_DAYS días (las entradas sin fecha cuentan como de hoy)."""
+    """Drops entries saved more than KEEP_DAYS days ago (undated entries count as today)."""
     if KEEP_DAYS <= 0:
         return
     limit, now = time.time() - KEEP_DAYS * 86400, int(time.time())
@@ -276,7 +276,7 @@ def main():
         return fail(f"Claude Code did not answer in {TIMEOUT} s")
     except (json.JSONDecodeError, ValueError):
         return fail("Claude's answer was not valid JSON")
-    except Exception as e:  # noqa: BLE001 — cualquier fallo termina en un aviso visible
+    except Exception as e:  # noqa: BLE001 — any failure ends in a visible notice
         return fail(str(e))
     finally:
         for f in (img, work):

@@ -4,9 +4,9 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Avance de `setup update system --background`: título, paso y tiempo, barra, lista de pasos (hecho,
-// en curso, pendiente), última línea del log y la cuenta regresiva de apagado/reinicio con su botón para
-// cancelar. Solo se ve mientras Updates.busy.
+// Progress of `setup update system --background`: title, step and time, bar, step list (done,
+// in progress, pending), last log line and the power off/reboot countdown with its cancel
+// button. Only visible while Updates.busy.
 Rectangle {
     id: root
     visible: Updates.busy
@@ -81,7 +81,7 @@ Rectangle {
             }
         }
 
-        // Avance por pasos: llega a la mitad del paso en curso. Sin pasos todavía, indeterminada
+        // Step-based progress: reaches the middle of the current step. With no steps yet, indeterminate
         ProgressBar {
             visible: !Updates.powerPending
             width: parent.width

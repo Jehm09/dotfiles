@@ -2,8 +2,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Una tecla de un atajo (nombre crudo de Hyprland): Super con el ícono del botón de inicio, flechas y teclas
-// multimedia como íconos, botones del mouse dibujados con el botón resaltado; el resto, texto.
+// A key of a shortcut (raw Hyprland name): Super with the start button icon, arrows and media
+// keys as icons, mouse buttons drawn with the button highlighted; the rest, text.
 Rectangle {
     id: cap
     property string key
@@ -17,7 +17,7 @@ Rectangle {
         XF86AudioPrev: "skip_previous", XF86AudioStop: "stop", XF86MonBrightnessUp: "brightness_high",
         XF86MonBrightnessDown: "brightness_low", XF86Calculator: "calculate"
     })[key] ?? ""
-    // Botón del mouse a resaltar; rueda con su flecha; los laterales llevan su nombre
+    // Mouse button to highlight; wheel with its arrow; side buttons carry their name
     readonly property string button: ({ "mouse:272": "left", "mouse:273": "right", "mouse:274": "middle",
         mouse_up: "wheel", mouse_down: "wheel", "mouse:275": "side", "mouse:276": "side" })[key] ?? ""
     readonly property string extraIcon: ({ mouse_up: "arrow_upward", mouse_down: "arrow_downward" })[key] ?? ""
@@ -36,7 +36,7 @@ Rectangle {
         anchors.centerIn: parent
         spacing: Theme.s(3)
         StartIcon { visible: cap.isSuper; size: Theme.s(14); anchors.verticalCenter: parent.verticalCenter }
-        // Mouse: cuerpo redondeado, línea entre botones y el que se usa relleno
+        // Mouse: rounded body, a line between buttons and the one in use filled
         Rectangle {
             id: mouse
             visible: cap.button !== ""

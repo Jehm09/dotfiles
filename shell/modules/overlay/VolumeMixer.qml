@@ -6,7 +6,7 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Mezclador: salida o entrada, su volumen, el dispositivo y (en salida) el volumen de cada app.
+// Mixer: output or input, its volume, the device and (for output) each app's volume.
 OverlayWidget {
     id: root
     widgetId: "volumeMixer"
@@ -48,7 +48,7 @@ OverlayWidget {
             width: parent.width
             spacing: Theme.s(6)
 
-            // Volumen del dispositivo por defecto
+            // Volume of the default device
             Row {
                 width: parent.width
                 spacing: Theme.s(8)

@@ -8,17 +8,17 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Reproductor con los estilos del mockup 12: "vinyl" (la carátula es un disco que gira mientras suena),
-// "spectrum" (barras de cava abajo) y "ambient" (carátula difuminada de fondo, la portada late con los
-// graves). Lo usan la tarjeta del sidebar y la ventana de la barra; `full` suma de dónde suena y a qué salida.
+// Player with three styles: "vinyl" (the cover is a disc that spins while playing),
+// "spectrum" (cava bars below) and "ambient" (blurred cover in the background, the art pulses with the
+// bass). Used by the sidebar card and the bar window; `full` adds where it plays from and to which output.
 Item {
     id: root
     property var player: Media.player
     property string style: "vinyl"
-    // A la vista: corre el reloj del progreso, el disco y cava
+    // Visible: the progress clock, the disc and cava run
     property bool active: true
     property bool full: false
-    // Fondo de tarjeta propio (la ventana de la barra ya tiene el suyo)
+    // Own card background (the bar window already has its own)
     property bool framed: true
     property real pad: Theme.s(12)
 
@@ -28,7 +28,7 @@ Item {
     readonly property string art: player?.trackArtUrl ?? ""
     readonly property bool spectrum: style === "spectrum"
     readonly property bool ambient: style === "ambient"
-    // Algunas apps siguen contando después del final: nunca más que la duración
+    // Some apps keep counting after the end: never more than the length
     function pos(): real { const p = player?.position ?? 0; return length > 0 ? Math.min(p, length) : p; }
     function time(sec: real): string { sec = Math.max(0, Math.floor(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
 
@@ -37,7 +37,7 @@ Item {
 
     Timer { running: root.active && root.playing; interval: 1000; repeat: true; onTriggered: root.player.positionChanged() }
 
-    // cava solo para los estilos que lo dibujan y mientras se ven
+    // cava only for the styles that draw it and while visible
     readonly property string cavaKey: "player-" + String(root)
     readonly property bool wantsCava: active && (spectrum || ambient)
     onWantsCavaChanged: Cava.hold(cavaKey, wantsCava)
@@ -92,7 +92,7 @@ Item {
         width: root.width - root.pad * 2
         spacing: Theme.s(10)
 
-        // De dónde suena y a qué salida
+        // Where it plays from and to which output
         Row {
             visible: root.full
             width: parent.width
@@ -106,7 +106,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, parent.width / 2 - Theme.s(20)) }
         }
 
-        // ── Espectro: carátula chica, título y controles en una fila; progreso y barras abajo ──
+        // ── Spectrum: small cover, title and controls in a row; progress and bars below ──
         Item {
             visible: root.spectrum
             width: parent.width
@@ -139,7 +139,7 @@ Item {
         }
         Spectrum { visible: root.spectrum; width: parent.width; height: Theme.s(52) }
 
-        // ── Vinilo y ambiente: portada grande a la izquierda, todo lo demás a la derecha ──
+        // ── Vinyl and ambient: big cover on the left, everything else on the right ──
         Item {
             visible: !root.spectrum
             width: parent.width
@@ -153,7 +153,7 @@ Item {
                 Cover {
                     visible: root.ambient
                     card: root; size: parent.width; radius: Theme.s(14)
-                    // Late con los graves
+                    // Pulses with the bass
                     scale: 1 + Cava.bass * 0.04
                     layer.enabled: root.ambient && root.active
                     layer.effect: MultiEffect {
@@ -208,7 +208,7 @@ Item {
         Image { anchors.fill: parent; source: cover.card.art; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 256 }
     }
 
-    // Disco: surcos, la carátula de etiqueta y un brillo fijo encima (el brillo no gira, el disco sí)
+    // Disc: grooves, the cover art as label and a fixed shine on top (the shine doesn't spin, the disc does)
     component Vinyl: Item {
         id: vinyl
         property Item card
@@ -260,7 +260,7 @@ Item {
         Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 1; border.color: Theme.line }
     }
 
-    // Progreso: clic o arrastre para saltar (si el reproductor lo permite)
+    // Progress: click or drag to seek (if the player allows it)
     component Seek: Item {
         id: seek
         property Item card
@@ -299,7 +299,7 @@ Item {
         id: ctl
         property Item card
         property bool extras: false
-        // Repartidos a lo ancho (con width puesto)
+        // Spread across the width (with width set)
         property bool spread: false
         readonly property int count: extras ? 5 : 3
         spacing: spread ? Math.max(Theme.s(2), (width - (extras ? Theme.s(32) * 4 + Theme.s(44) : Theme.s(34) * 2 + Theme.s(44))) / (count - 1)) : Theme.s(2)
@@ -329,7 +329,7 @@ Item {
         onClicked: card.player.shuffle = !card.player.shuffle
     }
 
-    // Sin repetir → lista → canción → sin repetir
+    // No repeat → playlist → track → no repeat
     component RepeatButton: BarButton {
         id: repeatBtn
         property Item card
@@ -345,7 +345,7 @@ Item {
             : loop === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
     }
 
-    // Barras de cava pegadas al borde de abajo; arriba se desvanecen
+    // cava bars against the bottom edge; they fade toward the top
     component Spectrum: Row {
         id: spec
         spacing: Theme.s(3)

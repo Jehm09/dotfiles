@@ -3,8 +3,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Reloj "Stacked": horas arriba y minutos abajo, gruesos; el minuto en el color de acento. Los cambios se animan
-// como en el mockup 36 (dígitos que ruedan, fecha que se desenfoca, grados que cuentan).
+// "Stacked" clock: hours on top and minutes below, bold; the minute in the accent color. Changes animate
+// (rolling digits, blurring date, counting degrees).
 Column {
     id: root
     required property var cfg

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Muestras para Settings → System monitor: una línea JSON por segundo en stdout.
+"""Samples for Settings → System monitor: one JSON line per second on stdout.
 
-Lo lanza la página solo mientras está abierta (se corta al cerrarla). Lee /proc y sysfs; la GPU NVIDIA
-va por nvidia-smi (~40 ms). Los procesos (agrupados por app) salen cada 3 s.
-Solo stdlib.
+The page launches it only while open (it stops when closed). Reads /proc and sysfs; the NVIDIA GPU
+goes through a single nvidia-smi that repeats the query every second (starting it each time cost ~40 ms). Processes (grouped by app) every 3 s.
+Stdlib only.
 """
 import json
 import os
 import re
 import subprocess
 import sys
+import threading
 import time
 
 CLK = os.sysconf("SC_CLK_TCK")
@@ -40,7 +41,7 @@ def hwmon(name):
     return ""
 
 
-# ---------- estático (una vez) ----------
+# ---------- static (once) ----------
 def cpu_model():
     m = re.search(r"^model name\s*:\s*(.+)$", read("/proc/cpuinfo"), re.M)
     name = m.group(1).strip() if m else "CPU"
@@ -48,8 +49,8 @@ def cpu_model():
 
 
 def ram_modules():
-    """Módulos de RAM desde la tabla DMI que udev ya leyó (sin root): tipo, velocidad configurada y la base del módulo.
-    Configurada > base = perfil EXPO/XMP activo (la base es la JEDEC, p. ej. DDR5-4800)."""
+    """RAM modules from the DMI table udev already read (no root): type, configured speed and the module's base.
+    Configured > base = EXPO/XMP profile active (the base is JEDEC, e.g. DDR5-4800)."""
     try:
         props = subprocess.run(["udevadm", "info", "-q", "property", "-p", "/devices/virtual/dmi/id"],
                                capture_output=True, text=True, timeout=3).stdout
@@ -69,7 +70,7 @@ def ram_modules():
 
 
 CPU_TEMP = next((h for h in (hwmon("k10temp"), hwmon("zenpower"), hwmon("coretemp")) if h), "")
-# Sensor de cada módulo DDR5 (driver spd5118)
+# Sensor of each DDR5 module (spd5118 driver)
 RAM_TEMPS = [f"/sys/class/hwmon/{h}" for h in sorted(os.listdir("/sys/class/hwmon")) if read(f"/sys/class/hwmon/{h}/name").strip() == "spd5118"]
 
 
@@ -118,7 +119,7 @@ def nvme_disks():
 DISKS = nvme_disks()
 
 
-# ---------- muestras ----------
+# ---------- samples ----------
 prev = {}
 
 
@@ -194,16 +195,28 @@ def mem_sample(dt):
     }
 
 
-def nvidia_sample():
-    if not HAS_NVIDIA:
-        return None
+nvidia_line = ""
+
+
+def nvidia_watch():
+    # If this script dies, nvidia-smi stops by itself on the next write (SIGPIPE)
+    global nvidia_line
     q = "name,driver_version,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,power.limit,clocks.gr,clocks.mem,fan.speed"
     try:
-        out = subprocess.run(["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=3).stdout.splitlines()[0]
-    except (OSError, subprocess.SubprocessError, IndexError):
+        smi = subprocess.Popen(["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader,nounits", "-lms", "1000"],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    except OSError:
+        return
+    for line in smi.stdout:
+        nvidia_line = line
+
+
+def nvidia_sample():
+    if not nvidia_line:
         return None
-    f = [x.strip() for x in out.split(",")]
+    f = [x.strip() for x in nvidia_line.split(",")]
+    if len(f) < 11:
+        return None
 
     def n(x):
         try:
@@ -230,14 +243,14 @@ df_cache = {"t": 0, "rows": []}
 
 
 def parent_disk(part):
-    """nvme1n1p2 → nvme1n1, sda3 → sda (por sysfs, no por nombre)."""
+    """nvme1n1p2 → nvme1n1, sda3 → sda (through sysfs, not by name)."""
     link = os.path.realpath(f"/sys/class/block/{part}")
     up = os.path.basename(os.path.dirname(link))
     return up if os.path.exists(f"/sys/block/{up}") else part
 
 
 def btrfs_members(part):
-    """Particiones del mismo btrfs que `part` (un volumen puede ocupar varios discos)."""
+    """Partitions of the same btrfs as `part` (a volume can span several disks)."""
     base = "/sys/fs/btrfs"
     try:
         for fsid in os.listdir(base):
@@ -250,7 +263,7 @@ def btrfs_members(part):
 
 
 def volumes():
-    """Un registro por sistema de archivos montado: tamaño y uso reales del volumen, con sus discos."""
+    """One record per mounted filesystem: real volume size and usage, with its disks."""
     if time.time() - df_cache["t"] > 10:
         try:
             out = subprocess.run(["df", "-B1", "--output=source,fstype,size,used,target"], capture_output=True, text=True, timeout=5).stdout
@@ -277,7 +290,7 @@ fs_cache = {"t": 0, "by_disk": {}}
 
 
 def disk_filesystems():
-    """disco → sistemas de archivos de sus particiones (lsblk, sin root); sirve para marcar el disco de Windows."""
+    """disk → filesystems of its partitions (lsblk, no root); used to mark the Windows disk."""
     if time.time() - fs_cache["t"] > 30:
         try:
             out = subprocess.run(["lsblk", "-J", "-o", "NAME,FSTYPE"], capture_output=True, text=True, timeout=5).stdout
@@ -301,7 +314,7 @@ def disk_sample(dt):
     out = []
     for d in DISKS:
         mine = [v for v in vols if d["dev"] in v["drives"]]
-        # El uso por disco solo se sabe si el volumen está en un único disco (btrfs no lo da por disco sin root)
+        # Per-disk usage is only known if the volume is on a single disk (btrfs doesn't give it per disk without root)
         used = sum(v["used"] for v in mine if len(v["drives"]) == 1)
         shared = next((v["name"] for v in mine if len(v["drives"]) > 1), "")
         mounts = [m for v in mine for m in v["mounts"]] + ["swap" for p in swaps if parent_disk(p) == d["dev"]]
@@ -341,7 +354,7 @@ def net_sample(dt):
             "down": rate("rx", rx, dt), "up": rate("tx", tx, dt), "rxTotal": rx, "txTotal": tx}
 
 
-# ---------- procesos ----------
+# ---------- processes ----------
 ROOT_COMMS = {"systemd", "Hyprland", "start-hyprland", "uwsm", "greetd", "init"}
 SHELLS = {"sh", "bash", "dash", "fish", "zsh"}
 
@@ -359,7 +372,7 @@ def proc_sample(dt):
         f = stat[r + 2:].split()
         ppid = int(f[1])
         if ppid == 2 or p == "2":
-            continue                          # hilos del kernel
+            continue                          # kernel threads
         ticks = float(f[11]) + float(f[12])
         procs[int(p)] = {"comm": comm, "ppid": ppid, "ticks": ticks}
     gpu = {}
@@ -385,7 +398,7 @@ def proc_sample(dt):
             return True
         if p["comm"] in ROOT_COMMS:
             return True
-        # Envoltorios de exec-once (sh -c …) colgando de la sesión
+        # exec-once wrappers (sh -c …) hanging off the session
         return p["comm"] in SHELLS and is_root(p["ppid"]) and procs.get(p["ppid"], {}).get("comm") in ROOT_COMMS
 
     def app_of(pid):
@@ -418,7 +431,7 @@ def proc_sample(dt):
                 disk = rate(f"io{pid}", float(rb.group(1)) + float(wb.group(1)), dt)
         rows.append({"pid": pid, "name": p["comm"], "app": app_of(pid), "cpu": round(cpu, 1), "mem": mem,
                      "gpu": gpu.get(pid), "disk": disk})
-    # Limpia contadores de procesos que ya no existen
+    # Drop counters of processes that no longer exist
     alive = {f"t{r['pid']}" for r in rows} | {f"io{r['pid']}" for r in rows}
     for k in [k for k in prev if (k.startswith("t") or k.startswith("io")) and k[-1].isdigit() and k not in alive]:
         del prev[k]
@@ -438,6 +451,9 @@ def proc_sample(dt):
 
 
 def main():
+    if HAS_NVIDIA:
+        threading.Thread(target=nvidia_watch, daemon=True).start()
+        time.sleep(0.15)   # so the first sample already has the GPU
     last = time.time()
     n = 0
     proc_last = last

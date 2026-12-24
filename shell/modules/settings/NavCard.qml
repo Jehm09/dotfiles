@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Una sección: tarjeta en la grilla de inicio o fila del riel (se transforma de una a otra).
+// A section: card in the home grid or rail row (it morphs from one into the other).
 Rectangle {
     id: root
     property var info
@@ -18,7 +18,7 @@ Rectangle {
     scale: area.pressed ? 0.98 : 1
     Behavior on scale { Anim { duration: 150 } }
 
-    // Riel: barra de acento a la izquierda del elegido
+    // Rail: accent bar on the left of the selected one
     Rectangle {
         visible: root.railMode
         x: 0; anchors.verticalCenter: parent.verticalCenter

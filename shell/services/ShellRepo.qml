@@ -5,23 +5,23 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// El repo dotfiles (donde vive el shell) frente a GitHub: commits nuevos que subiste desde otro equipo, cambios
-// locales sin subir y `git pull`. Con el aviso activo revisa cada 6 h y notifica una sola vez por cada novedad.
+// The dotfiles repo (where the shell lives) vs GitHub: new commits pushed from another machine, unpushed
+// local changes and `git pull`. With the notice on it checks every 6 h and notifies once per novelty.
 Singleton {
     id: root
 
-    function load() {}   // shell.qml lo toca para que el aviso funcione sin abrir Settings
+    function load() {}   // shell.qml touches it so the notice works without opening Settings
     readonly property bool notify: Config.options.updates.repoNotify
     property bool tracked: true
     property bool fetched: true
     property int localChanges: 0
-    property var commits: []          // [{ hash, time, subject }], el más nuevo primero
+    property var commits: []          // [{ hash, time, subject }], newest first
     property real checkedAt: 0
     readonly property int behind: commits.length
     readonly property bool checking: proc.running
 
     function check() { if (!proc.running && !pulling) proc.running = true; }
-    // Con el botón: además deja de mostrar el resultado de la última actualización
+    // From the button: also stops showing the last update's result
     function checkAgain() { clearResult(); check(); }
     function clearResult() {
         if (!run || seen.clearedRun === run.started) return;
@@ -29,8 +29,8 @@ Singleton {
         seenFile.writeAdapter();
     }
 
-    // ---- actualizar: scripts/system/shell-update.sh corre aparte, porque los archivos nuevos recargan el shell y la
-    // recarga mata a sus procesos. Su avance (pasos, última línea del log, resultado) llega por un JSON ----
+    // ---- update: scripts/system/shell-update.sh runs apart, because new files reload the shell and the
+    // reload kills its processes. Its progress (steps, last log line, result) comes through a JSON ----
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     readonly property string runFile: runtimeDir + "/shell-update.json"
     property var run: null
@@ -41,7 +41,7 @@ Singleton {
     readonly property bool pulling: starting || (run?.state === "running" && (runAlive || !aliveKnown))
     readonly property bool interrupted: run?.state === "running" && aliveKnown && !runAlive && !starting
     readonly property bool resultFailed: run?.state === "error" || interrupted
-    // Resultado de la última, hasta revisar o actualizar a mano ("" = nada que mostrar)
+    // Result of the last one, until checking or updating by hand ("" = nothing to show)
     readonly property string result: !run || pulling || run.started <= seen.clearedRun ? ""
         : interrupted ? "Couldn't update: it stopped halfway (see the log)" : (run.message ?? "")
 
@@ -57,7 +57,7 @@ Singleton {
     function openLog() {
         if (run?.log) Quickshell.execDetached([Config.options.launcher.terminal, "--title", "Shell update log", "less", "-R", "+G", run.log]);
     }
-    // Al terminar: revisar de nuevo (commits pendientes, cambios locales)
+    // When done: check again (pending commits, local changes)
     onPullingChanged: if (!pulling) check()
     Timer { id: startTimeout; interval: 10000; onTriggered: root.starting = false }
 
@@ -75,7 +75,7 @@ Singleton {
             if (root.starting && r.started >= root.launchedAt - 2000) root.starting = false;
         }
     }
-    // Mientras corre: relee el estado (por si se pierde el aviso de cambios) y confirma que el proceso sigue vivo
+    // While running: re-read the state (in case a change notice is missed) and confirm the process is alive
     Timer {
         running: root.pulling
         interval: 1000; repeat: true
@@ -90,7 +90,7 @@ Singleton {
     Process {
         id: proc
         workingDirectory: Quickshell.shellPath("")
-        // 1.ª línea: archivos del shell en git, cambios locales; después los commits que faltan traer
+        // Line 1: shell files in git, local changes; then the commits still to pull
         command: ["bash", "-c", `
             timeout 30 git fetch -q 2>/dev/null || echo nofetch >&2
             echo "$(git ls-files -- . | head -1 | wc -l) $(git status --porcelain -- .. | wc -l)"
@@ -112,7 +112,7 @@ Singleton {
         }
     }
 
-    // Se recuerda el último commit avisado para no repetir la notificación tras cada revisión
+    // The last notified commit is remembered so the notice isn't repeated after every check
     FileView {
         id: seenFile
         path: Paths.shellState + "/repo-updates.json"

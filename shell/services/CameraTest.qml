@@ -4,17 +4,17 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// La prueba de Settings → Camera. Abrir y cerrar la cámara tarda ~1 s (la Kiyo) y Qt Multimedia lo hace en el
-// hilo de la interfaz, que se congelaba: la abre un ffmpeg aparte, que deja el último cuadro (MJPG tal cual, sin
-// recodificar) en un archivo en memoria, y la página lo muestra cargándolo en segundo plano.
+// The Settings → Camera test. Opening and closing the camera takes ~1 s (the Kiyo) and Qt Multimedia does it on the
+// UI thread, which froze: a separate ffmpeg opens it and writes the last frame (MJPG as is, no re-encoding)
+// to an in-memory file, and the page shows it by loading it in the background.
 Singleton {
     id: root
-    // Lo que pidió el usuario: es lo que muestra la página
+    // What the user asked for: it's what the page shows
     property bool wanted: false
     property string node: ""               // /dev/videoN
     property size size: Qt.size(1280, 720)
-    property bool mjpeg: true              // si no, se pide YUYV y ffmpeg lo pasa a JPG
-    property int fps: 0                    // cuadros por segundo que manda la cámara (medido)
+    property bool mjpeg: true              // otherwise ask for YUYV and ffmpeg converts it to JPG
+    property int fps: 0                    // frames per second the camera sends (measured)
     readonly property bool running: capture.running
     readonly property string file: Quickshell.env("XDG_RUNTIME_DIR") + "/shell-camera-test.jpg"
     property bool reopenPending: false
@@ -23,7 +23,7 @@ Singleton {
 
     function start(node, width, height, mjpeg) { root.node = node; size = Qt.size(width, height); root.mjpeg = mjpeg; wanted = true; sync(); }
     function stop() { wanted = false; sync(); }
-    // Otra resolución o HDR (la cámara lo toma al empezar a transmitir): se cierra y se vuelve a abrir
+    // Another resolution or HDR (the camera takes it when it starts streaming): close and reopen
     function restart(width, height, mjpeg) {
         if (width) { size = Qt.size(width, height); root.mjpeg = mjpeg; }
         if (!wanted) return;
@@ -55,7 +55,7 @@ Singleton {
         onRunningChanged: if (running) { root.fps = 0; root.lastFrame = 0; root.lastTime = 0; }
         onExited: code => {
             root.fps = 0;
-            // No queda la última imagen de la cámara en disco
+            // Don't leave the camera's last image on disk
             Quickshell.execDetached(["rm", "-f", root.file]);
             if (code !== 0 && !root.stopping && root.wanted) {
                 root.wanted = false;

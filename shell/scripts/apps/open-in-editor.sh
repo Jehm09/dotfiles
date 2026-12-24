@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Abre un archivo en el editor de código, sin preguntar (xdg-open a veces ofrecía elegir y salía Neovim).
-# Zed primero, en la ventana que ya esté abierta (-e); si no hay ninguna, abre una. Sin Zed, el primero
-# disponible de la misma lista que Super+C (codeEditor en hypr/config/variables.lua).
+# Opens a file in the code editor without asking (xdg-open sometimes offered a chooser and picked Neovim).
+# Zed first, in the window already open (-e), or a new one. Without Zed, the first available
+# from the same list as Super+C (codeEditor in hypr/config/variables.lua).
 file=$1
 for zed in zeditor zed zedit; do
     command -v "$zed" >/dev/null && exec "$zed" -e "$file"

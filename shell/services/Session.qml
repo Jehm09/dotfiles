@@ -2,8 +2,8 @@ pragma Singleton
 import Quickshell
 import Quickshell.Hyprland
 
-// Acciones de sesión. Las de apagar/reiniciar cierran antes las ventanas con gracia (como ii).
-// Bloquear va directo al shell; suspender bloquea antes de dormir (no depende de hypridle).
+// Session actions. Power off/reboot close windows gracefully first.
+// Lock goes straight to the shell; suspend locks before sleeping (doesn't depend on hypridle).
 Singleton {
     function closeAllWindows() {
         for (const t of Hyprland.toplevels.values) {
@@ -14,8 +14,8 @@ Singleton {
     function lock() { GlobalState.lockRequested(); }
     function suspend() { lock(); Quickshell.execDetached(["bash", "-c", "sleep 0.5; systemctl suspend || loginctl suspend"]); }
     function hibernate() { Quickshell.execDetached(["bash", "-c", "systemctl hibernate || loginctl hibernate"]); }
-    // Pantallas que arrancan apagadas y se conectaron en Settings → Display (la TV): se apagan antes de cerrar la sesión.
-    // Si siguen conectadas, el driver de NVIDIA se cuelga ~3 s por pantalla al soltar el compositor
+    // Screens that start off and were connected in Settings → Display (the TV): turned off before logging out.
+    // If still connected, the NVIDIA driver hangs ~3 s per screen when the compositor lets go
     readonly property string screensOff: "systemctl is-active -q shell-outputs.service && systemctl stop shell-outputs.service; "
     function logout() { closeAllWindows(); Quickshell.execDetached(["bash", "-c", screensOff + "sleep 0.5; hyprctl dispatch 'hl.dsp.exit()' || pkill -i Hyprland"]); }
     function poweroff() { closeAllWindows(); Quickshell.execDetached(["bash", "-c", screensOff + "systemctl poweroff || loginctl poweroff"]); }

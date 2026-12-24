@@ -6,8 +6,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Menú de sesión (Ctrl+Alt+Supr o el botón de apagado del sidebar). Flechas/Tab para moverse,
-// Enter para elegir, Esc o clic afuera para cerrar.
+// Session menu (Ctrl+Alt+Del or the sidebar power button). Arrows/Tab to move,
+// Enter to pick, Esc or a click outside to close.
 Scope {
     FocusedScreen { id: fs; shown: GlobalState.sessionOpen }
 
@@ -16,7 +16,7 @@ Scope {
 
         PanelWindow {
             id: win
-            // Abierto y ya creado (para que las animaciones de entrada corran al crearse)
+            // Open and already created (so entrance animations run on creation)
             property bool ready: false
             readonly property bool open: GlobalState.sessionOpen && ready
             Component.onCompleted: { ready = true; init(); }

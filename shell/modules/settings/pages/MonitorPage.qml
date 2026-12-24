@@ -7,9 +7,9 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// System monitor (mockup 09): tarjetas de resumen arriba y el detalle de CPU, memoria (RAM, zram, swap),
-// GPU (las dos tarjetas; el anillo de la barra sigue la elegida), discos, red y procesos agrupados por app.
-// Mide solo mientras la página está abierta (services/SysMonitor.qml); el historial vive en memoria.
+// System monitor: summary cards on top and the details of CPU, memory (RAM, zram, swap),
+// GPU (both cards; the bar ring follows the chosen one), disks, network and processes grouped by app.
+// Measures only while the page is open (services/SysMonitor.qml); the history lives in memory.
 Page {
     id: page
     title: "System monitor"
@@ -19,12 +19,12 @@ Page {
     Component.onDestruction: { SysMonitor.watchers--; SysMonitor.paused = false; }
 
     readonly property var s: SysMonitor.last
-    property int range: 300                 // segundos de historial a la vista
+    property int range: 300                 // seconds of history in view
     property string sortKey: "cpu"
     property bool allProcs: false
     property string confirmEnd: ""
 
-    // ---------- datos derivados ----------
+    // ---------- derived data ----------
     readonly property var cpu: s?.cpu ?? null
     readonly property var mem: s?.mem ?? null
     readonly property var zram: mem?.zram?.[0] ?? null
@@ -55,8 +55,8 @@ Page {
             onClicked: SysMonitor.paused = !SysMonitor.paused }
     ]
 
-    // ---------- piezas ----------
-    // Gráfico de líneas con área: series = [{ values, color, max }]; la muestra más nueva queda a la derecha
+    // ---------- pieces ----------
+    // Line chart with area: series = [{ values, color, max }]; the newest sample is on the right
     component Chart: Item {
         id: ch
         property var series: []
@@ -155,7 +155,7 @@ Page {
         property string unit
         property string sub
         property bool hot: false
-        property real temp: 0           // °C junto al número grande; 0 = sin sensor
+        property real temp: 0           // °C next to the big number; 0 = no sensor
         property real tempWarn: 90
         property var values: []
         property color tone: Theme.primary
@@ -188,7 +188,7 @@ Page {
     component TwoCols: Item {
         id: two
         default property alias content: twoRow.data
-        property real ratio: 1.35 / 2.35        // ancho de la izquierda
+        property real ratio: 1.35 / 2.35        // left side width
         width: parent?.width ?? 0
         implicitHeight: twoRow.childrenRect.height
         readonly property real gap: Theme.s(12)
@@ -197,7 +197,7 @@ Page {
         Row { id: twoRow; spacing: two.gap }
     }
 
-    // ---------- resumen ----------
+    // ---------- summary ----------
     Grid {
         id: tiles
         width: parent.width
@@ -272,12 +272,12 @@ Page {
         }
     }
 
-    // ---------- memoria ----------
+    // ---------- memory ----------
     Section {
         id: memSec
         bare: true
         icon: "memory_alt"; title: "Memory"
-        // Velocidad de la RAM: por encima de la base del módulo = perfil EXPO/XMP activo
+        // RAM speed: above the module's base = EXPO/XMP profile active
         subtitle: { const r = SysMonitor.ramModules;
             if (!r?.speed) return "RAM, zram and swap";
             const profile = r.base && r.speed > r.base ? ` · ${r.profile} on (base ${r.base})` : r.base && r.speed === r.base ? ` · ${r.profile} off` : "";
@@ -406,19 +406,19 @@ Page {
         }
     }
 
-    // ---------- discos ----------
-    // Espacio por volumen (un btrfs puede ocupar varios discos) y, abajo, actividad por disco
+    // ---------- disks ----------
+    // Space per volume (a btrfs can span several disks) and, below, activity per disk
     readonly property var volumes: s?.volumes ?? []
     readonly property var drives: s?.disks ?? []
-    function storage(b) {       // decimal, como la etiqueta del disco ("2TB")
+    function storage(b) {       // decimal, like the disk's label ("2TB")
         const t = b >= 1e12 ? [b / 1e12, "TB"] : b >= 1e9 ? [b / 1e9, "GB"] : [b / 1e6, "MB"];
         return `${t[0] >= 100 ? Math.round(t[0]) : parseFloat(t[0].toFixed(2))} ${t[1]}`;
     }
     function driveName(dev) { return page.drives.find(d => d.dev === dev)?.model ?? dev; }
-    // Linux = discos con algo montado o swap; el resto (Windows, sin usar) solo aparece abajo
+    // Linux = disks with something mounted or swap; the rest (Windows, unused) only shows below
     readonly property var linuxDrives: drives.filter(d => (d.mounts ?? []).length > 0)
     readonly property var otherDrives: drives.filter(d => (d.mounts ?? []).length === 0)
-    // Espacios de Linux: los volúmenes montados y la swap en disco
+    // Linux spaces: the mounted volumes and on-disk swap
     readonly property var spaces: [
         ...volumes.map(v => ({ icon: v.drives.length > 1 ? "stacks" : "folder", title: v.mounts.join(" · "),
             kind: v.drives.length > 1 ? `${v.fs} · ${v.drives.length} drives joined into one space` : `${v.fs} · on ${driveName(v.drives[0])}`,
@@ -507,7 +507,7 @@ Page {
                                 Label { text: drow.d.model; color: Theme.textHi; font.weight: Font.Medium }
                                 Label { text: [drow.d.dev, page.storage(drow.d.size), drow.d.temp ? `${Math.round(drow.d.temp)} °C` : ""].filter(x => x).join(" · ")
                                     color: Theme.textDim; font.pixelSize: Theme.s(11.5); topPadding: Theme.s(1.5) } }
-                            // Para qué se usa el disco (sin porcentajes: el espacio está arriba)
+                            // What the disk is used for (no percentages: space is above)
                             Row {
                                 spacing: Theme.s(4)
                                 Repeater {
@@ -534,7 +534,7 @@ Page {
         }
     }
 
-    // ---------- red ----------
+    // ---------- network ----------
     Section {
         id: netSec
         bare: true
@@ -564,12 +564,12 @@ Page {
         }
     }
 
-    // ---------- procesos ----------
+    // ---------- processes ----------
     Section {
         id: procSec
         bare: true
         icon: "list"; title: "Processes"
-        // Como el Administrador de tareas: 100% es todo el procesador, no un núcleo
+        // Like Task Manager: 100% is the whole processor, not one core
         subtitle: (page.allProcs ? "Top 8" : "Grouped by app · top 8") + (SysMonitor.cpuThreads ? ` · CPU is the share of all ${SysMonitor.cpuThreads} threads` : "")
         actions: Segmented { options: [{ value: false, label: "Apps" }, { value: true, label: "All processes" }]; value: page.allProcs; onPicked: v => page.allProcs = v }
         Card {
@@ -582,7 +582,7 @@ Page {
                 return [...src].sort((a, b) => (b[k] ?? -1) - (a[k] ?? -1)).slice(0, 8);
             }
             readonly property real numW: Theme.s(90)
-            // Encabezado: clic para ordenar
+            // Header: click to sort
             Item {
                 id: thead
                 width: parent.width; height: Theme.s(30)
@@ -632,7 +632,7 @@ Page {
                                 text: modelData; font.pixelSize: Theme.s(12.5) }
                         }
                     }
-                    // Terminar: pide un segundo clic (SIGTERM a todos sus procesos)
+                    // Kill: asks for a second click (SIGTERM to all its processes)
                     ActionButton {
                         anchors { right: parent.right; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
                         implicitHeight: Theme.s(24)

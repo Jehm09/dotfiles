@@ -6,27 +6,27 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Burbujas de workspaces con el ícono (monocromo) de cada app abierta en ellas.
-// Todo el alto de la barra es clicable y al pasar el mouse un resaltado se estira del activo al que
-// quedaría. Con un workspace especial abierto aparece un chip con su nombre al lado (clic: esconderlo).
-// Al cambiar de workspace, un come-puntos corre del anterior al nuevo y ahí vuelve el indicador (mockup 18, D).
+// Workspace bubbles with the (monochrome) icon of each app open in them.
+// The whole bar height is clickable and on hover a highlight stretches from the active one to the
+// target. With a special workspace open a chip with its name shows beside them (click: hide it).
+// When switching workspaces, a dot-eater runs from the previous one to the new one and the indicator comes back there.
 Item {
     id: root
     property var screen
     readonly property int slots: Config.options.bar.workspacesShown
     readonly property var monitor: Hyprland.monitorFor(screen)
     readonly property int activeId: monitor?.activeWorkspace?.id ?? 1
-    // Grupo de N workspaces que contiene al activo (1–5, 6–10…)
+    // Group of N workspaces containing the active one (1–5, 6–10…)
     readonly property int base: Math.floor((activeId - 1) / slots) * slots
 
     implicitWidth: pill.width + (specialChip.shown ? Theme.s(6) + specialChip.implicitWidth : 0)
-    // Todo el alto de la barra (la píldora va centrada): el área de clic no puede salirse del ítem, Qt no
-    // entrega siempre los eventos fuera de los bordes del padre (tras recargar dejaba de andar arriba)
+    // Full bar height (the pill is centered): the click area can't leave the item, Qt doesn't always
+    // deliver events outside the parent's bounds (after a reload it stopped working at the top)
     implicitHeight: Theme.s(Config.options.bar.height)
     Behavior on implicitWidth { Anim { duration: 300 } }
 
-    // Workspace especial abierto en este monitor ("" = ninguno). Llega por el evento activespecial
-    // ("special:nombre,monitor"); al arrancar, de lo último que informó Hyprland del monitor.
+    // Special workspace open on this monitor ("" = none). Comes from the activespecial event
+    // ("special:name,monitor"); at startup, from what Hyprland last reported for the monitor.
     property string special: (monitor?.lastIpcObject?.specialWorkspace?.name ?? "").replace(/^special:/, "")
     Connections {
         target: Hyprland
@@ -37,7 +37,7 @@ Item {
         }
     }
 
-    // Come-puntos: sale del centro de la burbuja anterior hacia la nueva; mientras corre, el indicador se esconde
+    // Dot-eater: leaves from the center of the previous bubble toward the new one; while it runs, the indicator hides
     property int lastIndex: activeId - base - 1
     readonly property bool travelling: chompRun.running
     function centerOf(i) { const s = spanOf(i); return (s[0] + s[1]) / 2; }
@@ -63,7 +63,7 @@ Item {
         return repeater.count - 1;
     }
 
-    // Burbuja de índice i: [desde, hasta] en x
+    // Bubble at index i: [from, to] in x
     function spanOf(i) {
         const b = repeater.itemAt(i);
         return b ? [row.x + b.x, row.x + b.x + b.width] : [Theme.s(3), Theme.s(25)];
@@ -81,10 +81,10 @@ Item {
             id: content
             anchors.fill: parent
 
-            // Indicador del activo: se desliza y se estira
+            // Active indicator: slides and stretches
             Rectangle {
                 id: indicator
-                // repeater.count: que se recalcule cuando ya están las burbujas (al recargar el activo llega antes)
+                // repeater.count: recompute once the bubbles exist (on reload the active one arrives first)
                 readonly property Item target: (repeater.count, repeater.itemAt(root.activeId - root.base - 1))
                 x: target ? row.x + target.x : Theme.s(3)
                 width: target ? target.width : Theme.s(22)
@@ -98,15 +98,15 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 140 } }
             }
 
-            // Vista previa: del activo al que está bajo el mouse. El borde que va adelante llega antes y el
-            // de atrás lo sigue, así se estira en el camino
+            // Preview: from the active one to the one under the mouse. The leading edge arrives first and the
+            // trailing one follows, so it stretches on the way
             Rectangle {
                 id: preview
                 readonly property int index: mouse.containsMouse ? root.bubbleAt(mouse.mouseX) : root.activeId - root.base - 1
                 readonly property var span: (repeater.count, root.spanOf(index))
                 property real edgeL: span[0]
                 property real edgeR: span[1]
-                // Al arrancar cada animación: ¿va hacia la derecha?
+                // When each animation starts: is it going right?
                 readonly property bool forward: span[0] >= edgeL
                 Behavior on edgeL { Anim { duration: preview.forward ? 380 : 200 } }
                 Behavior on edgeR { Anim { duration: preview.forward ? 200 : 380 } }
@@ -131,16 +131,16 @@ Item {
                         id: bubble
                         required property int index
                         readonly property int wsId: root.base + index + 1
-                        // Activo y ya con el indicador (no mientras corre el come-puntos)
+                        // Active and already with the indicator (not while the dot-eater runs)
                         readonly property bool isActive: wsId === root.activeId && !root.travelling
-                        // El come-puntos le pasa por encima: el ícono se apaga un momento
+                        // The dot-eater passes over it: the icon dims for a moment
                         readonly property bool covered: root.travelling && Math.abs(row.x + x + width / 2 - chomper.cx) < Theme.s(11)
                         readonly property var main: FocusHistory.order, FocusHistory.mainOn(wsId)
                         readonly property var apps: main ? [main] : []
                         implicitWidth: Math.max(Theme.s(22), icons.implicitWidth + Theme.s(8))
                         implicitHeight: Theme.s(22)
 
-                        // Con Super: el ícono se achica a la esquina de abajo (o se oculta) y aparece el número
+                        // With Super: the icon shrinks to the bottom corner (or hides) and the number shows
                         readonly property bool corner: GlobalState.superHeld && Config.options.bar.superIcons === "corner" && apps.length > 0
                         Row {
                             id: icons
@@ -162,7 +162,7 @@ Item {
                                     readonly property bool mono: Config.options.bar.workspaceIcons === "mono"
                                     size: Theme.s(mono ? 14 : 16)
                                     monochrome: mono
-                                    // En color: los workspaces de fondo un poco apagados
+                                    // In color: background workspaces a bit dimmed
                                     opacity: (mono || bubble.isActive ? 1 : 0.7) * (bubble.covered ? 0.25 : 1)
                                     source: AppIcons.forApp(AppIcons.appIdOf(modelData))
                                     fallback: "select_window"
@@ -170,7 +170,7 @@ Item {
                                 }
                             }
                         }
-                        // Mientras se mantiene Super: el número de cada workspace
+                        // While Super is held: each workspace's number
                         Label {
                             anchors.centerIn: parent
                             anchors.horizontalCenterOffset: bubble.corner ? -Theme.s(3) : 0
@@ -195,8 +195,8 @@ Item {
             Item {
                 id: chomper
                 property real cx: 0
-                property real mouth: 40          // apertura de la boca en grados
-                property int dir: 1              // 1 = mira a la derecha
+                property real mouth: 40          // mouth opening in degrees
+                property int dir: 1              // 1 = facing right
                 width: Theme.s(16); height: width
                 x: cx - width / 2
                 anchors.verticalCenter: parent.verticalCenter
@@ -219,7 +219,7 @@ Item {
                 }
             }
             NumberAnimation { id: chompRun; target: chomper; property: "cx"; easing.type: Easing.OutCubic }
-            // La boca se abre y se cierra mientras corre
+            // The mouth opens and closes while it runs
             SequentialAnimation {
                 running: root.travelling
                 loops: Animation.Infinite
@@ -230,8 +230,8 @@ Item {
         }
     }
 
-    // Clic y rueda en TODO el alto de la barra (no solo la píldora): con el mouse pegado al borde de
-    // arriba de la pantalla también funciona
+    // Click and wheel on the WHOLE bar height (not just the pill): works with the mouse pressed against the top
+    // edge of the screen too
     MouseArea {
         id: mouse
         anchors { left: pill.left; right: pill.right; top: parent.top; bottom: parent.bottom }
@@ -241,8 +241,8 @@ Item {
         property real wheelAcc: 0
         onWheel: ev => {
             const step = ev.angleDelta.y !== 0 ? ev.angleDelta.y : -ev.angleDelta.x;
-            // Igual que Super+rueda: slot anterior/siguiente del grupo del monitor, circular.
-            // Un paso por muesca (120): el touchpad manda muchos deltas chicos.
+            // Same as Super+wheel: previous/next slot of the monitor's group, wrapping.
+            // One step per notch (120): touchpads send many small deltas.
             wheelAcc += step;
             if (Math.abs(wheelAcc) < 120) return;
             Quickshell.execDetached([Paths.shellctl, "ws", "--action", "focus", "--slot-dir", wheelAcc < 0 ? "+1" : "-1"]);
@@ -250,8 +250,8 @@ Item {
         }
     }
 
-    // Workspace especial abierto: chip al lado de las burbujas (no las tapa). Se queda con el último
-    // nombre mientras se esconde, para que la animación de salida no lo vacíe.
+    // Special workspace open: chip beside the bubbles (doesn't cover them). Keeps the last
+    // name while hiding, so the exit animation doesn't empty it.
     BarButton {
         id: specialChip
         readonly property bool shown: root.special !== ""

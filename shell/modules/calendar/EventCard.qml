@@ -5,8 +5,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Evento en el panel lateral: título, hora y calendario; con un clic se despliega el detalle
-// (lugar, descripción, unirse a la reunión, abrir en Evolution).
+// Event in the side panel: title, time and calendar; a click expands the details
+// (location, description, join the meeting, open in Evolution).
 Rectangle {
     id: root
     property var ev
@@ -36,7 +36,7 @@ Rectangle {
             width: parent.width; color: Theme.textDim; font.pixelSize: Theme.s(12)
             text: {
                 if (!root.ev.allDay) return CalendarEvents.timeLabel(root.ev);
-                // Varios días: "20 Dec – 22 Dec"
+                // Several days: "20 Dec – 22 Dec"
                 const start = CalendarEvents.startOf(root.ev), last = new Date(CalendarEvents.endOf(root.ev).getTime() - 86400000);
                 return last <= start ? "All day" : `${Qt.formatDate(start, "d MMM")} – ${Qt.formatDate(last, "d MMM")}`;
             }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Aviso de un evento próximo; según la acción abre el calendario del shell en ese día o se une a la reunión.
-# $1 título, $2 cuerpo, $3 enlace de la reunión (puede ir vacío), $4 día (YYYY-MM-DD), $5 carpeta del shell.
+# Upcoming event notice; depending on the action it opens the shell calendar on that day or joins the meeting.
+# $1 title, $2 body, $3 meeting link (may be empty), $4 day (YYYY-MM-DD), $5 shell folder.
 title=$1 body=$2 meeting=$3 day=$4 shell=$5
 actions=(-A "default=Open calendar")
 [[ -n $meeting ]] && actions+=(-A "join=Join meeting")

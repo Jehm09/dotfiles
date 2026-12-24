@@ -3,13 +3,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Configuración del shell. Vive fuera del repo (cada equipo la suya); si no existe se copia de config.default.json
-// (la base del repo, en la misma carpeta) y, si tampoco hay base (el greeter), se crea con estos valores de fábrica.
+// Shell settings. They live outside the repo (one per machine); if missing they're copied from config.default.json
+// (the repo's base, in the same folder) and, without a base either (the greeter), created with these defaults.
 Singleton {
     id: root
     readonly property alias options: adapter
-    // XDG_CONFIG_HOME: el greeter (greeter.qml) la lee de /var/lib/greeter/shared/config
-    // Ya se leyó config.json (o se creó con los valores de fábrica): antes de esto options tiene los de fábrica
+    // XDG_CONFIG_HOME: the greeter (greeter.qml) reads it from /var/lib/greeter/shared/config
+    // config.json was read (or created with defaults): before this, options holds the defaults
     property bool ready: false
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/settings/shell/config.json"
 
@@ -25,148 +25,148 @@ Singleton {
         id: file
         path: root.path
         watchChanges: true
-        // Varios cambios seguidos (un preset, Reset) van en una sola escritura, y el aviso de nuestra propia
-        // escritura no recarga: antes la recarga traía el archivo a medias y pisaba los valores ya puestos
+        // Several quick changes (a preset, Reset) go in a single write, and the notice from our own write
+        // doesn't reload: the reload used to bring a half-written file and clobber values already set
         onFileChanged: if (!saveTimer.running && !ownWrite.running) reload()
         onAdapterUpdated: saveTimer.restart()
         onLoaded: root.ready = true
-        // Falta (equipo nuevo, o se borró para volver a la base, aunque el shell esté abierto): no se reescribe lo que
-        // había en memoria, se parte de config.default.json
+        // Missing (new machine, or deleted to go back to the base, even with the shell open): what was in memory
+        // isn't rewritten, it starts from config.default.json
         onLoadFailed: error => { if (error === FileViewError.FileNotFound) seed.running = true; else root.ready = true; }
 
         JsonAdapter {
             id: adapter
 
             property JsonObject appearance: JsonObject {
-                // Tamaño de toda la interfaz. 1.0 es el tamaño base; en monitores 2K grandes se ve
-                // mejor más grande.
+                // Size of the whole UI. 1.0 is the base size; on large 2K monitors it looks
+                // better bigger.
                 property real scale: 1.2
-                // Esquinas del shell: "sharp" | "desktop" | "round"
+                // Shell corners: "sharp" | "desktop" | "round"
                 property string corners: "desktop"
-                // Opacidad de barra, sidebar y menús (0.5 – 1)
+                // Opacity of bar, sidebar and menus (0.5 – 1)
                 property real opacity: 0.95
-                // Esquinas redondeadas en los bordes de los monitores
+                // Rounded corners at the monitor edges
                 property bool screenCorners: false
-                // Blur de Hyprland detrás de barra, sidebar y popups
+                // Hyprland blur behind bar, sidebar and popups
                 property bool blur: true
-                // Claro de día y oscuro de noche: amanecer/atardecer del clima, o estas horas sin clima
+                // Light by day and dark at night: sunrise/sunset from the weather, or these hours without weather
                 property bool autoMode: false
                 property string lightFrom: "07:00"
                 property string darkFrom: "19:00"
                 property int screenCornerRadius: 18
                 property string font: "Google Sans Flex"
                 property string fontMono: "JetBrainsMono Nerd Font"
-                // Últimos temas usados, el más reciente primero (Appearance → Color muestra 5)
+                // Recently used themes, most recent first (Appearance → Color shows 5)
                 property list<string> recentThemes: []
-                // Cursor del mouse (Appearance → Cursor): tema instalado, tamaño y versión zurda (tema + "-Right")
+                // Mouse cursor (Appearance → Cursor): installed theme, size and left-handed version (theme + "-Right")
                 property JsonObject cursor: JsonObject {
                     property string theme: "Bibata-Modern-Classic"
                     property int size: 24
                     property bool leftHanded: false
-                    // Última variante usada en cada familia ({ "Bibata": "Bibata-Modern-Ice" }): al volver a esa familia
+                    // Last variant used in each family ({ "Bibata": "Bibata-Modern-Ice" }): going back to that family
                     property var lastVariants: ({})
                 }
             }
 
             property JsonObject bar: JsonObject {
-                // Módulos por zona, en orden. Quitar uno de la lista lo oculta.
+                // Modules per zone, in order. Removing one from the list hides it.
                 property list<string> left: ["start", "workspaces", "app"]
                 property list<string> center: ["resources", "clock", "media"]
-                // Centrado de la zona del medio: "group" (todo el grupo) o el módulo que queda fijo en el centro
+                // Centering of the middle zone: "group" (the whole group) or the module pinned to the center
                 property string centerAnchor: "group"
                 property list<string> right: ["tray", "updates", "status", "notifications"]
-                // Módulos apagados: siguen en su zona (conservan la posición) pero no se dibujan
+                // Disabled modules: they stay in their zone (keep their position) but aren't drawn
                 property list<string> hidden: []
                 property int height: 38
                 property int workspacesShown: 5
-                // Ícono de la app principal de cada workspace: "color" | "mono"
+                // Icon of each workspace's main app: "color" | "mono"
                 property string workspaceIcons: "color"
-                // Al mantener Super: "corner" = el ícono baja a la esquina y se ve el número; "hide" = solo el número
+                // Holding Super: "corner" = the icon drops to the corner and the number shows; "hide" = number only
                 property string superIcons: "corner"
-                // Al cambiar de workspace un come-puntos corre del anterior al nuevo (mockup 18, opción D)
+                // When switching workspaces a dot-eater runs from the previous one to the new one
                 property bool workspaceChomper: true
-                // "arch" | "spark" | "dot" | "grid" | ruta a una imagen
+                // "arch" | "spark" | "dot" | "grid" | path to an image
                 property string startIcon: "arch"
-                // Clic izquierdo / derecho del botón de inicio: "menu" | "launcher" | "overview" | "sidebar" | "none"
+                // Start button left / right click: "menu" | "launcher" | "overview" | "sidebar" | "none"
                 property string startLeft: "menu"
                 property string startRight: "launcher"
-                // Nombre de la app: "class" | "classTitle"
+                // App name: "class" | "classTitle"
                 property string appName: "classTitle"
                 property bool autoHide: false
                 // "chip" | "icon" | "off"
                 property string mediaMode: "chip"
                 property bool resourcesShowValues: true
-                // Mic y audio solo cuando están silenciados (false: siempre a la vista)
+                // Mic and audio only when muted (false: always visible)
                 property bool statusOnlyWhenMuted: true
                 // "hug" (esquinas invertidas) | "flat" | "floating"
                 property string style: "hug"
                 property int cornerRadius: 14
-                // Zonas de la barra donde un clic libre abre el sidebar y la rueda cambia el volumen:
-                // "left" (todo lo que no es centro ni derecha) | "center" | "right"
+                // Bar zones where a free click opens the sidebar and the wheel changes volume:
+                // "left" (everything that isn't center or right) | "center" | "right"
                 property list<string> sidebarZones: ["right"]
             }
 
             property JsonObject background: JsonObject {
-                // Carpeta de fondos; vacío = la del fondo actual
+                // Wallpaper folder; empty = the current wallpaper's
                 property string wallpaperDir: ""
-                // Imágenes/GIF del escritorio: [{ id, path, screen ("" principal | "all" | nombre),
+                // Desktop images/GIFs: [{ id, path, screen ("" main | "all" | name),
                 // positions { "DP-2": [x, y] }, scale, opacity }]
                 property var images: []
-                // Apagado: no se muestra ninguna. Al prenderlo sin imágenes se agrega la de Paths.defaultGif
+                // Off: none are shown. Turning it on with no images adds Paths.defaultGif
                 property bool showImages: false
                 property bool pauseImagesBehindWindows: true
                 property JsonObject clock: JsonObject {
                     property bool enable: true
-                    // "cookie" (reloj de agujas ondulado) | "digital" | "stacked" | "glass" | "words"
+                    // "cookie" (wavy analog clock) | "digital" | "stacked" | "glass" | "words"
                     property string style: "cookie"
                     property bool showSeconds: true
                     property bool showDate: true
                     property bool showWeather: true
-                    // Solo Glass: el próximo evento del calendario (hoy o mañana)
+                    // Glass only: the next calendar event (today or tomorrow)
                     property bool showEvent: true
-                    // Tamaño relativo (0.5–2)
+                    // Relative size (0.5–2)
                     property real size: 1
                     property int sides: 10
-                    // Monitor donde va: "" = el principal (primero de Display → Orden), "all" = en todos, o un nombre
+                    // Monitor it goes on: "" = the main one (first in Display → Order), "all" = every one, or a name
                     property string screen: ""
-                    // Posición por monitor { "DP-2": [x, y] }, se guarda al arrastrarlo. Sin entrada: x/y de abajo
-                    // (-1 = arriba a la derecha)
+                    // Position per monitor { "DP-2": [x, y] }, saved when dragged. Without an entry: x/y below
+                    // (-1 = top right)
                     property var positions: ({})
                     property real x: -1
                     property real y: -1
                 }
             }
 
-            // Settings → Lighting (services/Lighting.qml). Apagado hasta que se prenda: nada corre ni se toca
+            // Settings → Lighting (services/Lighting.qml). Off until turned on: nothing runs or gets touched
             property JsonObject lighting: JsonObject {
                 property bool enabled: false
-                // Lo que muestra todo, salvo los dispositivos con look propio. fx: static | breathing | cycle |
+                // What everything shows, except devices with their own look. fx: static | breathing | cycle |
                 // rainbow | wallpaper | temp | spectrum | off
                 property JsonObject scene: JsonObject {
                     property string fx: "wallpaper"
                     property string color: "#7aa2f7"
-                    // Segundo color de los efectos que lo usan ("" = automático, como antes) y 3.º/4.º de Gradient
+                    // Second color for the effects that use it ("" = automatic) and 3rd/4th for Gradient
                     property string color2: ""
                     property var stops: []
                     property int brightness: 80
                     property int speed: 45
                 }
-                // { link | board | ram: { follow, fx, color } }; sin entrada = sigue la escena
+                // { link | board | ram: { follow, fx, color } }; without an entry = follows the scene
                 property var devices: ({})
-                // Ventiladores por lado y dónde va cada uno de la cadena LINK: slots { "SERIAL:canal": "top-1" }
+                // Fans per side and where each one of the LINK chain goes: slots { "SERIAL:channel": "top-1" }
                 property var layout: ({ top: 3, front: 3, rear: 1, bottom: 0, side: 0, slots: {} })
-                // Velocidad de ventiladores y bomba LINK: Quiet | Balanced | Performance | Custom
+                // LINK fan and pump speed: Quiet | Balanced | Performance | Custom
                 property string fans: "Balanced"
-                // Curva de Custom sobre la temperatura del líquido: { fans: [[°C, %]…], pump: [[°C, %]…] }.
-                // Vacía = la de Balanced. lighting.py le aplica los mínimos de seguridad
+                // Custom curve over liquid temperature: { fans: [[°C, %]…], pump: [[°C, %]…] }.
+                // Empty = Balanced's. lighting.py applies the safety minimums to it
                 property var customCurve: ({})
-                // Alertas de temperatura (mockup 27 B). Cada nivel empieza cuando un sensor pasa su número durante
-                // `hold` segundos (0 = ese sensor no lo dispara). actions: fans | lights | notify | notifySound | log | shutdown
+                // Temperature alerts. Each level starts when a sensor passes its number for
+                // `hold` seconds (0 = that sensor doesn't trigger it). actions: fans | lights | notify | notifySound | log | shutdown
                 property JsonObject alerts: JsonObject {
                     property bool enabled: true
-                    property int hysteresis: 5          // termina cuando todo está este tanto por debajo
-                    property bool cumulative: true      // los niveles altos mantienen lo de los de abajo
-                    property bool fixReadings: true     // lecturas imposibles del hub → reiniciar OpenLinkHub
+                    property int hysteresis: 5          // ends when everything is this much below
+                    property bool cumulative: true      // higher levels keep what the lower ones do
+                    property bool fixReadings: true     // impossible hub readings → restart OpenLinkHub
                     property var levels: [
                         { name: "Warm", cpu: 90, gpu: 83, liquid: 45, hold: 30, actions: ["fans"] },
                         { name: "Hot", cpu: 96, gpu: 88, liquid: 52, hold: 30, actions: ["lights", "notify", "log"] },
@@ -174,23 +174,23 @@ Singleton {
                         { name: "Emergency", cpu: 105, gpu: 97, liquid: 62, hold: 5, actions: ["shutdown"] }
                     ]
                 }
-                // Pantalla del AIO. mode: liquid | cpu | gpu | both | clock | image | off
+                // AIO screen. mode: liquid | cpu | gpu | both | clock | image | off
                 property JsonObject lcd: JsonObject {
                     property string mode: "liquid"
                     property int rotation: 0
                     property int brightness: 70
                     property string image: ""
-                    // Encuadre de la imagen: { x, y, size, w, h } en píxeles del original (vacío = centro)
+                    // Image framing: { x, y, size, w, h } in original pixels (empty = center)
                     property var crop: ({})
-                    // Parte del GIF que se usa: { start, len } en segundos (vacío = todo)
+                    // Part of the GIF used: { start, len } in seconds (empty = all)
                     property var clip: ({})
-                    // Copia de lo que quedó en la pantalla (lighting.py le da un nombre nuevo en cada subida)
+                    // Copy of what ended up on the screen (lighting.py gives it a new name on each upload)
                     property string shown: ""
                 }
             }
 
-            // Tu foto (Settings → Lock & login): picture = copia redonda 512 × 512 que usa el shell (png o gif);
-            // source y crop = original y encuadre, para volver a ajustarla. gif: always | lock (solo se mueve al bloquear)
+            // Your picture (Settings → Lock & login): picture = round 512 × 512 copy the shell uses (png or gif);
+            // source and crop = original and framing, to adjust it again. gif: always | lock (only moves when locked)
             property JsonObject user: JsonObject {
                 property string picture: ""
                 property string source: ""
@@ -204,31 +204,31 @@ Singleton {
                 property bool blur: true
             }
 
-            // Overlay de widgets (Super+G). Dónde está cada widget va aparte, en ~/.local/state/shell/overlay.json
+            // Widget overlay (Super+G). Where each widget is goes apart, in ~/.local/state/shell/overlay.json
             property JsonObject overlay: JsonObject {
                 property bool darken: true
                 property bool zoomIn: true
-                // Opacidad de los widgets fijados que dejan pasar los clics, con el overlay cerrado
+                // Opacity of pinned click-through widgets, with the overlay closed
                 property real clickthroughOpacity: 0.8
-                // Código de mira estilo Valorant
+                // Valorant-style crosshair code
                 property string crosshair: "0;P;d;1;0l;10;0o;2;1b;0"
                 property string image: ""
                 property real imageScale: 0.5
             }
 
             property JsonObject launcher: JsonObject {
-                // Altura de la búsqueda: 0 = pegada bajo la barra, 1 = centrada en la pantalla
+                // Search height: 0 = right under the bar, 1 = centered on screen
                 property real position: 0.22
                 property string webSearch: "https://www.google.com/search?q="
                 property string terminal: "kitty"
                 property int maxResults: 8
             }
 
-            // Animaciones de Hyprland (Settings → Animations). Se escriben a
-            // ~/.local/state/shell/hypr-animations.lua, que hyprland.lua carga al final.
+            // Hyprland animations (Settings → Animations). Written to
+            // ~/.local/state/shell/hypr-animations.lua, which hyprland.lua loads last.
             property JsonObject animations: JsonObject {
                 property bool enabled: true
-                // Punto de partida; elegir uno reescribe las duraciones de abajo: calm | default | snappy | off
+                // Starting point; picking one rewrites the durations below: calm | default | snappy | off
                 property string preset: "default"
                 property string windowsIn: "popin"       // popin | slide | fade
                 property int windowsInMs: 300
@@ -239,26 +239,26 @@ Singleton {
                 property string workspaces: "slide"      // slide | slidevert | fade | slidefade
                 property int workspacesMs: 700
                 property string scratchpad: "top"        // top | fade
-                // Curva común de Hyprland y del shell: nombre del preset ("custom" si se editó a mano) y sus puntos
+                // Curve shared by Hyprland and the shell: preset name ("custom" if edited by hand) and its points
                 property string curve: "emphasizedDecel"
                 property list<real> curvePoints: [0.05, 0.7, 0.1, 1]
                 property bool dimInactive: true
                 property real dimStrength: 0.05
-                // Velocidad de paneles y menús del shell en % (0 = sin animación)
+                // Speed of the shell's panels and menus in % (0 = no animation)
                 property int panelsSpeed: 100
                 property bool reduceMotion: false
             }
 
             property JsonObject notifications: JsonObject {
-                // ms que se ve un popup normal (las críticas se quedan)
+                // ms a normal popup stays visible (critical ones stay)
                 property int timeout: 5000
-                // Popups a la vez en pantalla (1–5): con el máximo, la más vieja sale y queda solo en la lista
+                // Popups on screen at once (1–5): at the max, the oldest leaves and stays only in the list
                 property int maxPopups: 5
-                // Con No molestar igual aparecen: "urgent" | "alarms" (+ alarmas) | "apps" (+ las apps permitidas)
+                // Shown even with Do not disturb: "urgent" | "alarms" (+ alarms) | "apps" (+ allowed apps)
                 property string dndAllow: "apps"
-                // Lo que igual aparece con No molestar, ¿suena? (urgentes y alarmas suenan siempre)
+                // Does what still shows under Do not disturb make a sound? (urgent ones and alarms always do)
                 property bool dndSound: false
-                // Por app (clave = desktop entry o nombre): { popups, sound: "shell" | "none", dnd }; solo lo cambiado
+                // Per app (key = desktop entry or name): { popups, sound: "shell" | "none", dnd }; only what changed
                 property var apps: ({})
             }
 
@@ -271,21 +271,21 @@ Singleton {
                 property int refreshMinutes: 15
             }
 
-            // Explain (Super+Shift+E): modelo de Claude Code y días que se guardan las respuestas (0 = siempre)
+            // Explain (Super+Shift+E): Claude Code model and days answers are kept (0 = forever)
             property JsonObject translate: JsonObject {
                 property string model: "haiku"
-                // Cuenta de claude-swap (alias o email) con la que corre; vacío = el login activo
+                // claude-swap account (alias or email) it runs with; empty = the active login
                 property string account: ""
                 property int keepDays: 30
             }
 
             property JsonObject sound: JsonObject {
-                // Permitir volumen por encima de 100% (hasta 150%)
+                // Allow volume above 100% (up to 150%)
                 property bool overAmplify: false
-                // Cada salida recuerda su volumen y lo recupera al volver a ser la de por defecto
+                // Each output remembers its volume and restores it when it becomes the default again
                 property bool perDeviceVolume: false
                 property var deviceVolumes: ({})
-                // Sonidos del shell (Settings → Sound → System sounds)
+                // Shell sounds (Settings → Sound → System sounds)
                 property JsonObject system: JsonObject {
                     property bool enabled: true
                     property real volume: 0.6
@@ -304,56 +304,56 @@ Singleton {
             }
 
             property JsonObject camera: JsonObject {
-                // Cámaras apagadas (vendor:product): el shell las vuelve a apagar al iniciar sesión o al reconectarlas
+                // Turned-off cameras (vendor:product): the shell turns them off again at login or on reconnect
                 property var disabled: []
                 property bool showInBar: true
                 property bool notify: true
-                // fps fijos aunque haya poca luz (apaga exposure_dynamic_framerate de la cámara)
+                // Steady fps even in low light (turns off the camera's exposure_dynamic_framerate)
                 property bool steadyFps: false
-                // HDR de las cámaras que lo permiten (Razer Kiyo Pro): con HDR no pasan de 30 fps
+                // HDR on cameras that support it (Razer Kiyo Pro): with HDR they top out at 30 fps
                 property bool hdr: false
-                // Prueba en Settings
+                // Test in Settings
                 property int testHeight: 1080
                 property bool testMirror: true
-                // Usos recientes que se ven en Settings → Camera (5, 10 o 15)
+                // Recent uses shown in Settings → Camera (5, 10 or 15)
                 property int historyShown: 10
             }
 
             property JsonObject media: JsonObject {
-                // Reproductor del sidebar y de la ventana de la barra: "vinyl" | "spectrum" | "ambient"
+                // Sidebar and bar window player: "vinyl" | "spectrum" | "ambient"
                 property string sidebarStyle: "vinyl"
                 property string popupStyle: "spectrum"
-                // Barritas de cava en el chip de la barra (si no, solo el disco que gira)
+                // cava bars in the bar chip (otherwise only the spinning disc)
                 property bool chipSpectrum: true
             }
 
             property JsonObject sidebar: JsonObject {
-                // Botones rápidos del sidebar, en orden (catálogo en services/Toggles.qml)
+                // Sidebar quick buttons, in order (catalog in services/Toggles.qml)
                 property list<string> tiles: ["wifi", "bluetooth", "idle", "volume", "mic", "darkMode", "dnd", "recognize", "power", "gameMode"]
-                // Los que van anchos (media fila, con nombre y estado); el resto va chico (solo ícono)
+                // The wide ones (half row, with name and state); the rest are small (icon only)
                 property list<string> wide: ["wifi", "bluetooth", "power", "gameMode"]
-                // Temperatura de la luz nocturna (K)
+                // Night light temperature (K)
                 property int nightLightTemp: 4500
-                // Tarjeta de abajo (calendario/tareas/timer) chica: más lugar para las notificaciones
+                // Small bottom card (calendar/tasks/timer): more room for notifications
                 property bool bottomCompact: false
             }
 
             property JsonObject performance: JsonObject {
-                // Anillos de la barra (RAM siempre)
+                // Bar rings (RAM always)
                 property bool showCpu: true
                 property bool showGpu: true
                 property bool showSwap: false
-                // Velocidad de bajada y subida de la red
+                // Network down and up speed
                 property bool showNetwork: false
-                // Popup con temperaturas, discos y totales de red al pasar el mouse
+                // Popup with temperatures, disks and network totals on hover
                 property bool hoverDetails: true
-                // GPU que sigue el anillo de la barra: "auto" (la NVIDIA si hay) | "nvidia" | "amd"
+                // GPU the bar ring follows: "auto" (NVIDIA if present) | "nvidia" | "amd"
                 property string barGpu: "auto"
-                // Cómo se identifica cada anillo: "letter" (C, R, G adentro) | "icon" | "text" (CPU, RAM… al lado)
+                // How each ring is labeled: "letter" (C, R, G inside) | "icon" | "text" (CPU, RAM… beside it)
                 property string ringLabels: "letter"
-                // Anillos ocultos hasta que pasan su umbral de alerta
+                // Rings hidden until they pass their alert threshold
                 property bool onlyOnWarn: false
-                // % desde el que el anillo se pone rojo
+                // % from which the ring turns red
                 property int warnCpu: 85
                 property int warnRam: 85
                 property int warnGpu: 85
@@ -361,28 +361,28 @@ Singleton {
             }
 
             property JsonObject calendar: JsonObject {
-                // Eventos de las cuentas de Evolution (Google, etc.)
+                // Events from Evolution accounts (Google, etc.)
                 property bool notify: true
                 property int notifyMinutes: 10
                 property int syncMinutes: 10
-                // Festivos de festivos.com.co (la API key va en el keyring, no acá)
+                // Holidays from festivos.com.co (the API key goes in the keyring, not here)
                 property bool holidays: true
                 property string holidaysApiUrl: ""
                 property int holidaysRefreshDays: 1
             }
 
             property JsonObject updates: JsonObject {
-                // Avisar cuando el repo dotfiles tenga commits nuevos en GitHub (revisa cada 6 h)
+                // Notify when the dotfiles repo has new commits on GitHub (checks every 6 h)
                 property bool repoNotify: false
             }
-            // Settings → Disks: aviso cuando un disco empeora (services/DiskHealth.qml)
+            // Settings → Disks: notice when a disk gets worse (services/DiskHealth.qml)
             property JsonObject disks: JsonObject {
                 property bool warn: true
             }
             property JsonObject cleanup: JsonObject {
-                // Aviso cuando lo seguro pasa de 20 GB o el disco queda con menos del 15% libre (a lo sumo semanal)
+                // Notice when the safe items pass 20 GB or the disk has less than 15% free (at most weekly)
                 property bool remind: true
-                // off | weekly | monthly: limpia lo seguro que no pide contraseña al iniciar sesión, si toca
+                // off | weekly | monthly: cleans the safe items that need no password at login, when due
                 property string auto: "monthly"
             }
         }

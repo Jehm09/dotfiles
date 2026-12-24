@@ -4,8 +4,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Anillos de CPU, RAM, swap y GPU con su porcentaje, y la velocidad de la red. Al dejar el mouse
-// encima, un popup con temperaturas, discos y lo que va de red desde el arranque.
+// CPU, RAM, swap and GPU rings with their percentage, and network speed. On hover,
+// a popup with temperatures, disks and network totals since boot.
 Row {
     id: root
     spacing: Theme.s(10)
@@ -20,16 +20,16 @@ Row {
         property real value
         property int warn: 85
         property bool enabledRing: true
-        // "Solo en alerta": aparece al pasar su umbral y sigue unos segundos después de bajar, para no parpadear
+        // "Only on warning": shows when it passes its threshold and stays a few seconds after dropping, to avoid flicker
         readonly property bool hot: value * 100 >= warn
         onHotChanged: if (!hot) cooldown.restart()
         Timer { id: cooldown; interval: 8000 }
-        // Se calcula aparte de `visible`: si el módulo entero está oculto, `visible` de los hijos también da false
+        // Computed apart from `visible`: if the whole module is hidden, the children's `visible` is false too
         readonly property bool wanted: enabledRing && (!Config.options.performance.onlyOnWarn || hot || cooldown.running)
         visible: wanted
         spacing: Theme.s(5)
         anchors.verticalCenter: parent.verticalCenter
-        // Con letra o ícono, el anillo crece y lo lleva adentro (mockup 17, opción A)
+        // With a letter or icon, the ring grows and holds it inside
         readonly property string mode: Config.options.performance.ringLabels
         readonly property bool inside: mode === "letter" || mode === "icon"
         readonly property real size: Theme.s(inside ? 22 : 16)
@@ -54,10 +54,10 @@ Row {
             Label { visible: ring.mode === "letter"; anchors.centerIn: parent; text: ring.label[0]; font.pixelSize: Theme.s(10); font.weight: Font.Bold; color: ring.hot ? Theme.error : Theme.textHi }
         }
         property real animated: value
-        // Solo se anima si se ve y el cambio se nota: oculto ("Only on warning") o por 1-2% redibujaba las dos
-        // barras a 144-180 Hz durante 600 ms cada 2 s, para nada
+        // Only animates if visible and the change is noticeable: hidden ("Only on warning") or for 1-2% it redrew both
+        // bars at 144-180 Hz for 600 ms every 2 s, for nothing
         Behavior on animated { enabled: ring.visible && Math.abs(ring.value - ring.animated) >= 0.02; Anim { duration: 600 } }
-        // Identificador: texto (CPU/RAM…) o ícono, según Settings → Performance
+        // Label: text (CPU/RAM…) or icon, per Settings → Performance
         Label { visible: Config.options.performance.ringLabels === "text"; text: ring.label; color: Theme.textDim; font.pixelSize: Theme.s(11); anchors.verticalCenter: parent.verticalCenter }
         Label { visible: Config.options.bar.resourcesShowValues; text: Math.round(ring.value * 100) + "%"; anchors.verticalCenter: parent.verticalCenter }
     }
@@ -65,7 +65,7 @@ Row {
     readonly property var perf: Config.options.performance
 
     HoverHandler { id: hover; enabled: root.perf.hoverDetails; cursorShape: Qt.PointingHandCursor }
-    // Clic en los anillos: System monitor
+    // Click on the rings: System monitor
     TapHandler { onTapped: { details.open = false; GlobalState.openSettings("monitor"); } }
     Timer { interval: 400; running: hover.hovered; onTriggered: details.open = true }
     Connections { target: hover; function onHoveredChanged() { if (!hover.hovered) details.open = false; } }
@@ -144,7 +144,7 @@ Row {
     Ring { id: ramRing; label: "RAM"; icon: "memory_alt"; value: Resources.ram; warn: root.perf.warnRam }
     Ring { id: swapRing; label: "Swap"; icon: "swap_horiz"; value: Resources.swap; warn: root.perf.warnRam; enabledRing: root.perf.showSwap && Resources.swapTotal > 0 }
     Ring { id: gpuRing; label: "GPU"; icon: "developer_board"; value: Resources.gpu; warn: root.perf.warnGpu; enabledRing: Resources.gpuAvailable && root.perf.showGpu }
-    // Sin nada a la vista (todo bajo su umbral en modo "solo en alerta") no ocupa lugar en la barra
+    // With nothing visible (all under their threshold in "only on warning" mode) it takes no space on the bar
     readonly property bool shown: cpuRing.wanted || ramRing.wanted || swapRing.wanted || gpuRing.wanted || root.perf.showNetwork
     Row {
         id: netRow

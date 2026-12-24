@@ -3,7 +3,7 @@ import QtQuick.Effects
 import Quickshell.Widgets
 import qs.common
 
-// Ícono de una app. Si no hay ícono real (o la imagen falla) muestra un símbolo, nunca un ícono roto.
+// An app's icon. Without a real icon (or if the image fails) it shows a symbol, never a broken icon.
 Item {
     id: root
     property string source
@@ -24,7 +24,7 @@ Item {
         mipmap: true
         visible: root.hasImage && !root.monochrome
     }
-    // Pide el ícono al doble y lo reduce con mipmap: a tamaños raros (18 px) los temas dan el de 16 y se ve borroso
+    // Asks for the icon at double size and mipmaps it down: at odd sizes (18 px) themes give the 16 one and it looks blurry
     Binding { target: image.backer; property: "sourceSize"; value: Qt.size(root.size * 2, root.size * 2) }
     MultiEffect {
         anchors.fill: image

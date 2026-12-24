@@ -3,8 +3,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Ventana emergente de Settings: oscurece la ventana y muestra una tarjeta centrada con título, botón de
-// cerrar y contenido desplazable. Clic afuera o Esc la cierran.
+// Settings popup: dims the window and shows a centered card with a title, close button
+// and scrollable content. A click outside or Esc closes it.
 Item {
     id: root
     property bool open: false

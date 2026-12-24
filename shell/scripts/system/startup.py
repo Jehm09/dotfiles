@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""Tiempo de arranque para Settings → Performance → Startup.
+"""Boot time for Settings → Performance → Startup.
 
-  info                    (usuario) JSON: tramos del último arranque, servicios más lentos, últimos arranques,
-                          espera del menú de arranque (Limine o GRUB), Docker al arrancar y la espera del swap (y si
-                          la causa es un audio USB lento)
-  boot-timeout N          (root) espera del menú: Limine (timeout: en limine.conf, registrado y firmado de nuevo con
-                          limine-refresh) o GRUB (GRUB_TIMEOUT en /etc/default/grub y regenera grub.cfg)
-  docker on-demand|boot   (root) Docker al primer uso (docker.socket) o al arrancar
-  audio-fix on|off        (root) el audio USB de la placa se salta la prueba de formatos al conectarse (tardaba ~5.4 s y
-                          con él la detección de discos, incluido el swap)
+  info                    (user) JSON: phases of the last boot, slowest services, recent boots,
+                          boot menu timeout (Limine or GRUB), Docker at boot and the swap wait (and whether
+                          the cause is a slow USB audio device)
+  boot-timeout N          (root) menu timeout: Limine (timeout: in limine.conf, re-registered and re-signed with
+                          limine-refresh) or GRUB (GRUB_TIMEOUT in /etc/default/grub and regenerates grub.cfg)
+  docker on-demand|boot   (root) Docker on first use (docker.socket) or at boot
+  audio-fix on|off        (root) the board's USB audio skips the format probe on connect (it took ~5.4 s and
+                          held up disk detection with it, swap included)
 """
 import glob, json, os, re, subprocess, sys
 
 GRUB = "/etc/default/grub"
-# limine.conf del gestor y de la copia de respaldo (EFI/BOOT); limine-refresh registra su hash y firma (Secure Boot)
+# limine.conf of the manager and of the fallback copy (EFI/BOOT); limine-refresh registers its hash and signs it (Secure Boot)
 LIMINE_CONFS = ("/boot/EFI/limine/limine.conf", "/boot/EFI/BOOT/limine.conf")
 LIMINE_REFRESH = "/usr/local/sbin/limine-refresh"
-# Audio USB que frena el arranque: al conectarse, snd-usb-audio fija la frecuencia de cada formato (~80 ms cada uno) y
-# hasta que termina no sigue la detección de discos. El ALC4080 de la placa ASUS tiene ~60: 5.4 s → 1.0 s con
-# QUIRK_FLAG_SKIP_IFACE_SETUP (0x4000000), que deja esa prueba para cuando se empieza a reproducir.
+# USB audio that slows boot: on connect, snd-usb-audio sets the rate of each format (~80 ms each) and
+# disk detection waits until it's done. The ALC4080 on the ASUS board has ~60: 5.4 s → 1.0 s with
+# QUIRK_FLAG_SKIP_IFACE_SETUP (0x4000000), which defers that probe until playback starts.
 SLOW_AUDIO = {("0b05", "1b9b"): "the board's audio (ASUS ALC4080)"}
 AUDIO_CONF = "/etc/modprobe.d/shell-usb-audio.conf"
-AUDIO_TEXT = ("# Settings → Performance → Startup: el audio USB de la placa (ASUS ALC4080) tardaba ~5.4 s en conectarse y\n"
-              "# frenaba la detección de discos. 0x4000000 = QUIRK_FLAG_SKIP_IFACE_SETUP\n"
+AUDIO_TEXT = ("# Settings → Performance → Startup: the board's USB audio (ASUS ALC4080) took ~5.4 s to connect and\n"
+              "# held up disk detection. 0x4000000 = QUIRK_FLAG_SKIP_IFACE_SETUP\n"
               "options snd_usb_audio vid=0x0b05 pid=0x1b9b quirk_flags=0x4000000\n")
-# Pruebas anteriores (la webcam no era la causa): se borran al cambiar el arreglo
+# Earlier tests (the webcam wasn't the cause): deleted when the fix changes
 OLD_AUDIO_CONFS = ("/etc/modprobe.d/shell-webcam-audio.conf", "/etc/modprobe.d/shell-board-audio-test.conf")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "shell", "boot-times.json")
 PHASES = ("firmware", "loader", "kernel", "initrd", "userspace")
@@ -55,7 +55,7 @@ def monotonic(unit, prop):
 
 
 def slowest(limit=6):
-    """Servicios del arranque (no los de timers ni los que arrancaron después de llegar al escritorio)"""
+    """Boot services (not timer ones or those started after reaching the desktop)"""
     finish = out(["systemctl", "show", "-p", "FinishTimestampMonotonic", "--value"]).strip()
     finish = int(finish) / 1e6 if finish.isdigit() else 0
     timers = set(re.findall(r"(\S+\.service)", out(["systemctl", "list-timers", "--all", "--no-legend"])))
@@ -85,7 +85,7 @@ def journal_time(pattern):
 
 
 def swap_wait():
-    """Cuándo se activó el swap en disco (segundos desde que arrancó el sistema) y si fue justo tras un audio USB lento"""
+    """When disk swap was activated (seconds since boot) and whether it came right after a slow USB audio device"""
     chain = out(["systemd-analyze", "critical-chain", "swap.target", "--no-pager"])
     m = re.search(r"\.swap @([\dminsh.]+)", chain)
     if not m:
@@ -102,7 +102,7 @@ def swap_wait():
 
 
 def history(total):
-    """Últimos 10 arranques { boot_id: total }"""
+    """Last 10 boots { boot_id: total }"""
     boot = open("/proc/sys/kernel/random/boot_id").read().strip()
     try:
         data = json.load(open(STATE))
@@ -121,7 +121,7 @@ def limine_confs():
 
 
 def boot_menu():
-    """(nombre del gestor, segundos de espera) o (None, None) si no hay uno que sepamos cambiar"""
+    """(manager name, timeout seconds) or (None, None) if there's none we know how to change"""
     for name, files, pattern in (("Limine", limine_confs(), r"^timeout:\s*(\d+)\s*$"),
                                  ("GRUB", [GRUB] if os.path.exists(GRUB) else [], r"^GRUB_TIMEOUT=['\"]?(\d+)")):
         if files:
@@ -162,7 +162,7 @@ def cmd_boot_timeout(n):
                 else f"timeout: {n}\n" + text
             with open(conf, "w") as f:
                 f.write(text)
-        # Sin esto Limine (con Secure Boot) rechaza el config cambiado y no arranca
+        # Without this, Limine (with Secure Boot) rejects the changed config and doesn't boot
         subprocess.run([LIMINE_REFRESH], check=True)
         return
     text = open(GRUB).read()

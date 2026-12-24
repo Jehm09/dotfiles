@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Zed con un tema fijo del rice que tiene versión oficial en Zed (Catppuccin, Tokyo Night…).
+"""Zed with a fixed rice theme that has an official Zed version (Catppuccin, Tokyo Night…).
 
-matugen genera ~/.config/zed/themes/material-you.json desde la paleta del tema, pero el resaltado de código sale
-de los colores ANSI, que no son los del editor (en Tokyo Night el "verde" de la terminal es turquesa, y las
-keywords quedaban azules en vez de moradas). Si la extensión oficial está instalada, este script copia su estilo
-tal cual en la variante "Material You Dark/Light" correspondiente; si no, queda la generada. Con fondo de pantalla
-(sin tema fijo) no se llama.
+matugen generates ~/.config/zed/themes/material-you.json from the theme palette, but syntax highlighting comes
+from the ANSI colors, which aren't the editor's (in Tokyo Night the terminal "green" is turquoise, and
+keywords ended up blue instead of purple). If the official extension is installed, this script copies its style
+as-is into the matching "Material You Dark/Light" variant; otherwise the generated one stays. Not called with a
+wallpaper (no fixed theme).
 
-  zed_official.py --dark ID --light ID      ids de themes.json
+  zed_official.py --dark ID --light ID      themes.json ids
 """
 import argparse
 import glob
@@ -20,7 +20,7 @@ DATA = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share")
 ZED_THEME = os.path.join(CONFIG, "zed", "themes", "material-you.json")
 EXTENSIONS = os.path.join(DATA, "zed", "extensions", "installed")
 
-# id del rice -> nombre del tema oficial de Zed (el de su extensión: tokyo-night, tokyo-night-dark, catppuccin).
+# rice id -> official Zed theme name (from its extension: tokyo-night, tokyo-night-dark, catppuccin).
 OFFICIAL = {
     "tokyonight-night": "Tokyo Night",
     "tokyonight-storm": "Tokyo Night Storm",
@@ -69,7 +69,7 @@ def main():
         tmp = ZED_THEME + ".tmp"
         with open(tmp, "w") as f:
             json.dump(doc, f, indent=2)
-        os.replace(tmp, ZED_THEME)   # de una vez: Zed recarga el archivo al verlo cambiar
+        os.replace(tmp, ZED_THEME)   # all at once: Zed reloads the file when it changes
 
 
 if __name__ == "__main__":

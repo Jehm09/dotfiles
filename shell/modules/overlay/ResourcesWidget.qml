@@ -5,7 +5,7 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// CPU, RAM y swap: el uso actual y un gráfico de los últimos minutos.
+// CPU, RAM and swap: current usage and a graph of the last minutes.
 OverlayWidget {
     id: root
     widgetId: "resources"
@@ -56,7 +56,7 @@ OverlayWidget {
                 ctx.reset();
                 const n = Resources.historyLength, step = width / (n - 1), v = values;
                 if (v.length < 2) return;
-                // Alineado a la derecha: lo más nuevo en el borde
+                // Right-aligned: the newest at the edge
                 const x = i => width - (v.length - 1 - i) * step, y = val => height - Math.max(0, Math.min(1, val)) * (height - 4) - 2;
                 ctx.beginPath();
                 ctx.moveTo(x(0), height);

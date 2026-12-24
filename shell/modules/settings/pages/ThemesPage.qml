@@ -8,9 +8,9 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Temas (como en el Settings viejo): los colores salen del fondo (matugen) o de un tema fijo de
-// scripts/colors/themes/themes.json, uno oscuro y uno claro (Claro/Oscuro decide cuál se usa).
-// Arriba, el motor: de dónde salen los colores y a qué archivos se escriben.
+// Themes: colors come from the wallpaper (matugen) or from a fixed theme in
+// scripts/colors/themes/themes.json, a dark one and a light one (Light/Dark decides which is used).
+// On top, the engine: where colors come from and which files they're written to.
 Page {
     id: page
     title: "Themes"
@@ -20,11 +20,11 @@ Page {
     readonly property bool themeSource: palette.source === "theme"
     readonly property var themes: IiConfig.themes
     property var allTargets: []
-    // Con un tema fijo, VS Code y sus forks no se pintan (solo con los colores del fondo)
+    // With a fixed theme, VS Code and its forks aren't painted (only with the wallpaper colors)
     readonly property var targets: themeSource ? allTargets.filter(t => t.engine !== "wallpaper-only") : allTargets
     readonly property var activeTheme: themes.find(t => t.id === (Toggles.darkMode ? palette.theme?.dark : palette.theme?.light)) ?? null
 
-    // Agrupados por tono y, dentro de cada grupo, del más oscuro al más claro (los claros al revés)
+    // Grouped by hue and, within each group, from darkest to lightest (light ones reversed)
     function hueGroup(t) {
         const bg = Qt.color(t.bg), accent = Qt.color(t.primary);
         const key = bg.hslSaturation >= 0.2 ? bg : accent;
@@ -45,7 +45,7 @@ Page {
     readonly property var darkGroups: groupByHue(themes.filter(t => t.mode === "dark"), false)
     readonly property var lightGroups: groupByHue(themes.filter(t => t.mode === "light"), true)
 
-    // Elegir un tema lo deja como el de su modo y pasa a ese modo (tocar Latte → claro)
+    // Picking a theme makes it the one for its mode and switches to that mode (Latte → light)
     function selectTheme(t) { IiConfig.useTheme(t); targetsRefresh.restart(); }
     function selectWallpaper() { IiConfig.useWallpaperColors(); targetsRefresh.restart(); }
 
@@ -64,11 +64,11 @@ Page {
         command: ["python3", Paths.scripts + "/colors/theming_targets.py"]
         stdout: StdioCollector { onStreamFinished: { try { page.allTargets = JSON.parse(text).targets; } catch (e) {} } }
     }
-    // Al aplicar un tema o fondo los archivos se reescriben: releer para mostrar "just now"
+    // Applying a theme or wallpaper rewrites the files: re-read to show "just now"
     Connections { target: Theme; function onPrimaryChanged() { targetsRefresh.restart(); } }
     Timer { id: targetsRefresh; interval: 2500; onTriggered: targetsProc.running = true }
 
-    // ---------- motor ----------
+    // ---------- engine ----------
     component FlowNode: Rectangle {
         id: node
         property string label
@@ -84,7 +84,7 @@ Page {
             width: parent.width - Theme.s(16); horizontalAlignment: Text.AlignHCenter
             text: node.label; color: Theme.text; font.pixelSize: Theme.s(13); font.weight: node.highlighted ? Font.Medium : Font.Normal }
     }
-    // Tres puntos que se encienden en secuencia: los colores pasando de un paso al otro
+    // Three dots lighting up in sequence: the colors passing from one step to the next
     component FlowDots: Row {
         id: dots
         property int lit: 0
@@ -169,7 +169,7 @@ Page {
         }
     }
 
-    // ---------- temas ----------
+    // ---------- themes ----------
     component ThemeCard: Rectangle {
         id: card
         required property var theme
@@ -229,7 +229,7 @@ Page {
             color: Theme.textDim; font.pixelSize: Theme.s(12)
             text: "Pick one dark and one light theme: the Light/Dark toggle switches between them. From the search: /theme tokyo dark"
         }
-        // Colores del fondo (matugen / Material You)
+        // Wallpaper colors (matugen / Material You)
         ClippingRectangle {
             width: parent.width; height: Theme.s(66)
             radius: Theme.radiusControl
@@ -288,7 +288,7 @@ Page {
                 onMoved: v => IiConfig.write(".appearance.themeTransitionDuration", Math.round(v)) } }
     }
 
-    // Qué recibe los colores (antes en Advanced del Settings viejo); lo leen switchwall.sh y applycolor.sh
+    // What receives the colors; read by switchwall.sh and applycolor.sh
     readonly property var wt: IiConfig.data?.appearance?.wallpaperTheming ?? ({})
     readonly property var term: wt.terminalGenerationProps ?? ({})
     Section {

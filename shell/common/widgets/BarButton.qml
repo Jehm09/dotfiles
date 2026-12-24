@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// Contenedor clicable de la barra: capa de hover/pulsado y contenido en fila.
+// Clickable bar container: hover/press layer and content in a row.
 Rectangle {
     id: root
     default property alias content: row.data
@@ -10,7 +10,7 @@ Rectangle {
     property bool active: false
     property color baseColor: "transparent"
     readonly property alias hovered: mouse.containsMouse
-    // Para contenido con zonas propias (píldoras de StatusIcons): el MouseArea de arriba se queda con clic y hover
+    // For content with its own zones (StatusIcons pills): the MouseArea above keeps click and hover
     readonly property alias mouseX: mouse.mouseX
     readonly property alias mouseY: mouse.mouseY
     property string tooltip: ""

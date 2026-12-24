@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Miniatura del fondo actual para la vista previa de Settings → Quick. Los fondos escalados pesan 10+ MB
-# (4K+ en PNG) y decodificarlos enteros dejaba un instante en negro al abrir Settings.
-# $1 = imagen. Escribe preview.txt con dos líneas: la imagen y su miniatura.
+# Thumbnail of the current wallpaper for the Settings → Quick preview. Upscaled wallpapers weigh 10+ MB
+# (4K+ PNG) and decoding them in full left a black flash when opening Settings.
+# $1 = image. Writes preview.txt with two lines: the image and its thumbnail.
 img=$1
 [[ -f "$img" ]] || exit 0
 case "${img,,}" in *.mp4|*.webm|*.mkv|*.avi|*.mov|*.gif) exit 0 ;; esac
@@ -11,7 +11,7 @@ thumb="$dir/preview-$key.jpg"
 mkdir -p "$dir"
 if [[ ! -f "$thumb" ]]; then
     magick "$img[0]" -resize '960x540^' -quality 88 "$thumb.tmp.jpg" 2>/dev/null && mv -- "$thumb.tmp.jpg" "$thumb" || exit 1
-    # Solo se guarda la del fondo actual.
+    # Only the current wallpaper's one is kept.
     for old in "$dir"/preview-*.jpg; do
         [[ "$old" != "$thumb" ]] && rm -f -- "$old"
     done

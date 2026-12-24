@@ -1,8 +1,8 @@
 import QtQuick
 import qs.common
 
-// Slider horizontal de escritorio: riel delgado y perilla redonda. El valor lo muestra quien lo usa, al lado
-// (una burbuja encima quedaba recortada por lo que hay arriba).
+// Desktop horizontal slider: thin track and round knob. Whoever uses it shows the value beside it
+// (a bubble on top got clipped by whatever is above).
 Item {
     id: root
     property real value: 0            // 0–1
@@ -10,11 +10,11 @@ Item {
 
     implicitHeight: Theme.s(22)
     implicitWidth: Theme.s(160)
-    // Acotado: un valor fuera de rango (p. ej. 150 % al apagar la sobreamplificación) no saca la perilla del riel
+    // Clamped: an out-of-range value (e.g. 150 % when overamplification is turned off) doesn't push the knob off the track
     readonly property real shown: Math.max(0, Math.min(1, mouse.pressed ? dragValue : value))
     property real dragValue: value
     readonly property alias pressed: mouse.pressed
-    // Lo que se dibuja: sigue al mouse al arrastrar; si el valor cambia de otra forma (un preset, la rueda), se desliza
+    // What's drawn: follows the mouse while dragging; if the value changes another way (a preset, the wheel), it slides
     property real eased: shown
     Behavior on eased { enabled: !mouse.pressed && !Theme.reduceMotion; Anim { duration: 350 } }
 
@@ -44,7 +44,7 @@ Item {
     }
     MouseArea {
         id: mouse
-        preventStealing: true   // el arrastre sigue aunque el mouse se salga en vertical
+        preventStealing: true   // dragging continues even if the mouse leaves vertically
         anchors.fill: parent
         anchors.margins: -Theme.s(4)
         hoverEnabled: true

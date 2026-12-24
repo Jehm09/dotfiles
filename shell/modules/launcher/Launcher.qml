@@ -9,8 +9,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Búsqueda (soltar Super): barra de búsqueda arriba y, debajo, los workspaces si no se escribió nada
-// o los resultados si sí. Misma estructura que la de end-4, con la forma del resto del shell.
+// Search (tap Super): search bar on top and, below, the workspaces if nothing was typed
+// or the results otherwise. Same structure as end-4's, with the shape of the rest of the shell.
 Scope {
     FocusedScreen { id: fs; shown: Search.open; keep: true }
 
@@ -19,7 +19,7 @@ Scope {
 
         PanelWindow {
             id: win
-            // Abierto y ya creado (para que las animaciones de entrada corran al crearse)
+            // Open and already created (so entrance animations run on creation)
             property bool ready: false
             readonly property bool open: Search.open && ready
             Component.onCompleted: { ready = true; init(); }
@@ -30,9 +30,9 @@ Scope {
             WlrLayershell.namespace: "shell:launcher"
             WlrLayershell.keyboardFocus: Search.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             color: "transparent"
-            // Cerrado queda creado pero sin mapear (FocusedScreen.keep): se vuelve a mostrar sin rearmarse
+            // Closed it stays created but unmapped (FocusedScreen.keep): shown again without rebuilding
             visible: Search.open || content.opacity > 0 || veil.color.a > 0
-            // Cerrándose no atrapa clics: lo de abajo responde mientras se desvanece
+            // While closing it doesn't catch clicks: what's below responds while it fades
             mask: Search.open ? null : noInput
             Region { id: noInput }
 
@@ -50,7 +50,7 @@ Scope {
                 function onResultsChanged() { list.currentIndex = 0; }
             }
 
-            // Velo: oscurece un poco el escritorio; clic afuera cierra
+            // Scrim: darkens the desktop a bit; clicking outside closes
             Rectangle {
                 id: veil
                 anchors.fill: parent
@@ -62,19 +62,19 @@ Scope {
             Column {
                 id: content
                 anchors.horizontalCenter: parent.horizontalCenter
-                // Settings → Interface → Position: 0 bajo la barra … ~0.4 centrada
+                // Settings → Interface → Position: 0 under the bar … ~0.4 centered
                 y: Theme.s(Config.options.bar.height) + Theme.s(24)
                     + (win.height - Theme.s(Config.options.bar.height)) * Config.options.launcher.position * 0.6
                     + (win.open || Theme.reduceMotion ? 0 : -Theme.s(16))
                 spacing: Theme.s(10)
                 opacity: win.open ? 1 : 0
                 scale: win.open || Theme.reduceMotion ? 1 : 0.97
-                // Al cerrar, un poco más largo y con la curva de salida: en 120 ms se perdían cuadros y se sentía cortado
+                // On close, a bit longer and with the exit curve: at 120 ms frames were dropped and it felt cut
                 Behavior on opacity { NumberAnimation { duration: win.open ? 200 : 170; easing.type: win.open ? Easing.OutCubic : Easing.InOutQuad } }
                 Behavior on y { Anim { duration: win.open ? 300 : 200; easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
                 Behavior on scale { Anim { duration: win.open ? 300 : 200; easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
 
-                // ---------- barra de búsqueda ----------
+                // ---------- search bar ----------
                 Rectangle {
                     id: pill
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -146,7 +146,7 @@ Scope {
                         id: tools
                         anchors { right: parent.right; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                         spacing: Theme.s(2)
-                        // Borrar todo el historial: pide un segundo clic (se rearma a los 3 s)
+                        // Clear the whole history: asks for a second click (re-arms after 3 s)
                         BarButton {
                             id: wipeBtn
                             property bool armed: false
@@ -170,9 +170,9 @@ Scope {
                             id: recognizeBtn
                             implicitWidth: Theme.s(36); implicitHeight: Theme.s(36)
                             baseColor: Toggles.recognizing ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18) : "transparent"
-                            // Escuchando: dos ondas tipo sonar salen del centro mientras la nota late
+                            // Listening: two sonar-like waves leave the center while the note pulses
                             Item {
-                                parent: recognizeBtn   // fuera de la fila de contenido, centrado y debajo de la nota
+                                parent: recognizeBtn   // outside the content row, centered and below the note
                                 anchors.fill: parent
                                 z: -1
                                 visible: Toggles.recognizing
@@ -213,10 +213,10 @@ Scope {
                     }
                 }
 
-                // ---------- workspaces (sin texto) ----------
-                // Solo existe mientras la búsqueda está abierta: las vistas previas capturan las ventanas al crearse
+                // ---------- workspaces (no text) ----------
+                // Only exists while search is open: previews capture the windows on creation
                 Loader {
-                    // Sigue hasta que el launcher termina de irse (si no, desaparecía de golpe antes que la barra)
+                    // Stays until the launcher finishes leaving (otherwise it vanished abruptly before the bar)
                     active: Search.open || content.opacity > 0
                     visible: Search.query.length === 0
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -226,7 +226,7 @@ Scope {
                     }
                 }
 
-                // ---------- resultados ----------
+                // ---------- results ----------
                 Rectangle {
                     id: resultsCard
                     visible: Search.query.length > 0
@@ -255,8 +255,8 @@ Scope {
                         highlightMoveDuration: 140
                         highlightResizeDuration: 0
                         highlight: Rectangle { radius: Theme.radiusControl; color: Theme.layer3 }
-                        // Posición del mouse en pantalla: el hover elige solo si el mouse se movió de verdad. Con las
-                        // flechas la lista se desplaza bajo un cursor quieto, y Qt le da hover al de abajo
+                        // Mouse position on screen: hover only selects if the mouse really moved. With the
+                        // arrows the list scrolls under a still cursor, and Qt gives hover to the one below
                         property var lastMouse
                         function mouseMoved(g) {
                             const moved = !!lastMouse && (lastMouse.x !== g.x || lastMouse.y !== g.y);
@@ -274,7 +274,7 @@ Scope {
                 }
             }
 
-            // Ver una imagen del portapapeles: se cierra el launcher y se abre el visor (no guarda nada)
+            // View a clipboard image: the launcher closes and the viewer opens (saves nothing)
             function viewImage(path) { Search.open = false; ImageViewer.show(path); }
 
             function activate(i, alt) {
@@ -293,7 +293,7 @@ Scope {
                 signal activated()
                 signal viewRequested()
                 readonly property bool isImage: modelData.kind === "clipboard" && modelData.clip.image
-                property string decoded: ""          // ruta de la imagen ya decodificada (para el visor)
+                property string decoded: ""          // path of the already decoded image (for the viewer)
                 height: isImage ? Theme.s(76) : Theme.s(52)
 
                 Item {
@@ -329,7 +329,7 @@ Scope {
                         color: item.current ? Theme.textOnPrimaryContainer : Theme.textDim
                         size: Theme.s(20)
                     }
-                    // Miniatura de una imagen del portapapeles (se decodifica una vez a /tmp)
+                    // Thumbnail of a clipboard image (decoded once to /tmp)
                     ClippingRectangle {
                         id: thumb
                         anchors.fill: parent
@@ -391,7 +391,7 @@ Scope {
                     onPositionChanged: m => item.hovered(mapToGlobal(m.x, m.y))
                     onClicked: item.activated()
                 }
-                // Imagen del portapapeles: abrirla en grande para verla
+                // Clipboard image: open it large to view it
                 BarButton {
                     id: viewBtn
                     visible: item.isImage && item.decoded !== "" && (item.current || mouse.containsMouse || viewBtn.hovered)

@@ -1,14 +1,13 @@
-//! shellctl colors: cambia el fondo y/o los colores de todo (shell, Hyprland, GTK, Qt, terminal, Zed, VS Code).
-//! Es el camino habitual de scripts/colors/switchwall.sh hecho en un solo proceso: lee la config una vez,
-//! habla con Hyprland por el socket, calcula la paleta de la terminal acá mismo (antes ~60 ms de Python) y
-//! aplica el esquema de Qt ANTES de revelar la pantalla (antes kde-material-you-colors tardaba ~0,5 s y Qt
-//! cambiaba después de la animación). Lo poco común (fondos de video, acento con cuentagotas, sin imagen)
-//! lo sigue haciendo switchwall.sh: se le pasa la corrida tal cual.
+//! shellctl colors: changes the wallpaper and/or the colors of everything (shell, Hyprland, GTK, Qt, terminal, Zed, VS Code).
+//! It is the common path of scripts/colors/switchwall.sh in a single process: reads the config once,
+//! talks to Hyprland through the socket, computes the terminal palette in-process and applies the Qt
+//! scheme BEFORE revealing the screen. The rare cases (video wallpapers, eyedropper accent, no image)
+//! still go through switchwall.sh: the run is handed over as is.
 //!
-//!   shellctl colors [--image RUTA] [--mode dark|light] [--type scheme-…] [--output MONITOR] [--noswitch]
-//!   shellctl colors --prewarm RUTA      deja calculado lo caro de un fondo (miniatura, tipo de esquema)
+//!   shellctl colors [--image PATH] [--mode dark|light] [--type scheme-…] [--output MONITOR] [--noswitch]
+//!   shellctl colors --prewarm PATH      precomputes the expensive parts of a wallpaper (thumbnail, scheme type)
 //!
-//! Pasos con tiempos en $XDG_RUNTIME_DIR/switchwall-trace.log (scripts/colors/trace.sh los muestra).
+//! Step timings in $XDG_RUNTIME_DIR/switchwall-trace.log (scripts/colors/trace.sh shows them).
 
 use std::fs;
 use std::io::Write;
@@ -47,7 +46,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         let next = args.get(i + 1).cloned().unwrap_or_default();
         match args[i].as_str() {
             "--prewarm" => { prewarm(&ctx, &next); return Ok(()); }
-            // Depuración: la paleta de la terminal que saldría (semilla modo tipo [oscurecer]), sin aplicar nada
+            // Debug: the terminal palette it would produce (seed mode type [darken]), applying nothing
             "--print-terminal" => {
                 let (mode, typ) = (args.get(i + 2).cloned().unwrap_or_default(), args.get(i + 3).cloned().unwrap_or_default());
                 let p = TermProps { harmony: 0.6, threshold: 100.0, fg_boost: 0.35, darken: args.get(i + 4).and_then(|d| d.parse().ok()).unwrap_or(0.0) };
@@ -59,7 +58,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--type" => { typ = next; i += 1; }
             "--output" => { output = next; i += 1; }
             "--noswitch" => noswitch = true,
-            "--color" => return legacy(&ctx, args),     // acento: cuentagotas o hex, poco común
+            "--color" => return legacy(&ctx, args),     // accent: eyedropper or hex, rare
             a if image.is_empty() && !a.starts_with("--") => image = a.to_string(),
             _ => {}
         }
@@ -73,12 +72,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
         return legacy(&ctx, args);
     }
 
-    // Acento fijo (Settings → Colors): manda sobre el fondo hasta que se elige un fondo nuevo, que lo borra
+    // Fixed accent (Settings → Colors): wins over the wallpaper until a new wallpaper is picked, which clears it
     let saved_accent = str_at(&cfg, &["appearance", "palette", "accentColor"]).to_string();
     let accent = if noswitch && is_hex(&saved_accent) { saved_accent.clone() } else { String::new() };
     if !noswitch && !saved_accent.is_empty() { set(&mut cfg, &["appearance", "palette", "accentColor"], json!("")); }
 
-    // Tipo de esquema: el de Settings o, en "auto", el que corresponde a la imagen (cacheado por imagen)
+    // Scheme type: the one from Settings or, with "auto", the one that fits the image (cached per image)
     if typ.is_empty() { typ = str_at(&cfg, &["appearance", "palette", "type"]).to_string(); }
     if !SCHEME_TYPES.contains(&typ.as_str()) && typ != "auto" { typ = "auto".into(); }
     if typ == "auto" {
@@ -86,19 +85,19 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ctx.trace.mark(&format!("scheme type ({detected})"));
         typ = if SCHEME_TYPES.contains(&detected.as_str()) { detected } else { "scheme-tonal-spot".into() };
     }
-    // Fondo con versión -dark/-light al lado: se usa la del modo pedido
+    // Wallpaper with a -dark/-light version next to it: use the one for the requested mode
     if mode == "dark" || mode == "light" { image = mode_variant(&image, &mode); }
     if !noswitch { sys::spawn_detached(&ctx.colors.join("switchwall.sh").to_string_lossy(), &["--check-upscale", &image]); }
 
     switch(&ctx, &mut cfg, &image, mode, &typ, &accent, &output, noswitch)
 }
 
-// ---------------------------------------------------------------- el cambio
+// ---------------------------------------------------------------- the change
 
 #[allow(clippy::too_many_arguments)]
 fn switch(ctx: &Ctx, cfg: &mut Value, image: &str, mut mode: String, typ: &str, accent: &str, output: &str, noswitch: bool) -> Result<(), String> {
     let source_theme = str_at(cfg, &["appearance", "palette", "source"]) == "theme";
-    // Solo cambia el fondo (los colores son de un tema fijo): lo anima el propio fondo, sin congelar
+    // Only the wallpaper changes (colors come from a fixed theme): the wallpaper animates itself, no freeze
     let freeze = if noswitch || !accent.is_empty() || !source_theme { Freeze::start(ctx) } else {
         settle();
         None
@@ -116,7 +115,7 @@ fn switch(ctx: &Ctx, cfg: &mut Value, image: &str, mut mode: String, typ: &str, 
         mode = if out.contains("prefer-dark") { "dark".into() } else { "light".into() };
     }
     let dark = mode == "dark";
-    // GTK claro/oscuro: cambio visible, va cuando la captura ya tapa la pantalla
+    // GTK light/dark: a visible change, done once the capture covers the screen
     let wait = freeze.as_ref().map(|f| f.at);
     let gtk = std::thread::spawn(move || {
         wait_capture(wait);
@@ -137,7 +136,7 @@ fn switch(ctx: &Ctx, cfg: &mut Value, image: &str, mut mode: String, typ: &str, 
     if source_theme {
         apply_theme(ctx, cfg, &mode, term_dark, qt, terminal, term_alpha, wait)?;
     } else {
-        // Shell, Hyprland, GTK, Zed, Qt (plantillas de matugen)
+        // Shell, Hyprland, GTK, Zed, Qt (matugen templates)
         let src = if accent.is_empty() { colorgen_source(ctx, cfg, image, &monitors) } else { String::new() };
         ctx.trace.mark("colorgen image");
         let mut m = Command::new("matugen");
@@ -151,7 +150,7 @@ fn switch(ctx: &Ctx, cfg: &mut Value, image: &str, mut mode: String, typ: &str, 
         let _ = fs::write(ctx.generated.join("wallpaper/path.txt"), format!("{image}\n"));
         sys::spawn_detached(&ctx.colors.join("wallpaper_preview.sh").to_string_lossy(), &[image]);
 
-        // Terminal: de la misma semilla que el shell (su primary); antes generate_colors_material.py
+        // Terminal: from the same seed as the shell (its primary)
         let colors = read_json(&ctx.generated.join("colors.json"));
         let seed = if accent.is_empty() { str_at(&colors, &["primary"]).to_string() } else { accent.to_string() };
         let term = TermProps {
@@ -180,7 +179,7 @@ fn switch(ctx: &Ctx, cfg: &mut Value, image: &str, mut mode: String, typ: &str, 
     Ok(())
 }
 
-/// Tema fijo (Catppuccin, Tokyo Night…): themes/build_theme.py arma lo que matugen sacaría del fondo.
+/// Fixed theme (Catppuccin, Tokyo Night…): themes/build_theme.py builds what matugen would get from the wallpaper.
 #[allow(clippy::too_many_arguments)]
 fn apply_theme(ctx: &Ctx, cfg: &Value, mode: &str, term_dark: bool, qt: bool, terminal: bool, term_alpha: f64, wait: Option<Instant>) -> Result<(), String> {
     let tmp = ctx.generated.join("theme-matugen.json");
@@ -192,10 +191,10 @@ fn apply_theme(ctx: &Ctx, cfg: &Value, mode: &str, term_dark: bool, qt: bool, te
         .arg("--matugen").arg(&tmp).arg("--scss").arg(&scss_path)
         .args(["--image", str_at(cfg, &["background", "wallpaperPath"])]).arg("--kde-dir").arg(&kde_dir)
         .stdout(Stdio::null()).status().is_ok_and(|s| s.success());
-    if !ok { return Err("build_theme.py falló".into()); }
+    if !ok { return Err("build_theme.py failed".into()); }
     ctx.trace.mark("theme built");
     wait_capture(wait);
-    // matugen (plantillas) en paralelo con kitty y Qt
+    // matugen (templates) in parallel with kitty and Qt
     let mut m = Command::new("matugen");
     m.arg("-c").arg(ctx.shell.join("matugen/config.toml")).arg("json").arg(&tmp).args(["-m", mode]);
     let child = m.stdout(Stdio::null()).stderr(Stdio::null()).spawn();
@@ -204,23 +203,23 @@ fn apply_theme(ctx: &Ctx, cfg: &Value, mode: &str, term_dark: bool, qt: bool, te
     if qt { apply_kde(&kde_dir.join("ThemePreset.colors"), 0.0, &["AccentColor", "LastUsedCustomAccentColor", "accentColorFromWallpaper"]); }
     if let Ok(mut c) = child { let _ = c.wait(); }
     ctx.trace.mark("theme preset: matugen + kitty + qt");
-    // Zed: colores exactos del tema si tiene versión oficial (no es crítico: después de revelar)
+    // Zed: exact theme colors if it has an official version (not critical: after the reveal)
     sys::spawn_detached("python3", &[&ctx.colors.join("themes/zed_official.py").to_string_lossy(), "--dark",
         str_at(cfg, &["appearance", "palette", "theme", "dark"]), "--light", str_at(cfg, &["appearance", "palette", "theme", "light"])]);
     Ok(())
 }
 
-/// Lo que no hace este comando lo sigue haciendo switchwall.sh (SWITCHWALL_LEGACY evita que se llame de vuelta)
+/// What this command doesn't do is still done by switchwall.sh (SWITCHWALL_LEGACY avoids a call back)
 fn legacy(ctx: &Ctx, args: &[String]) -> Result<(), String> {
     use std::os::unix::process::CommandExt;
     let err = Command::new(ctx.colors.join("switchwall.sh")).args(args).env("SWITCHWALL_LEGACY", "1").exec();
     Err(format!("switchwall.sh: {err}"))
 }
 
-// ---------------------------------------------------------------- transición
+// ---------------------------------------------------------------- transition
 
-/// Congela la pantalla (el shell la tapa con una captura) y la revela al soltarse, salga como salga.
-/// Sin Hyprland (o sin shell) no hay nada que congelar: None, y tampoco se espera la captura.
+/// Freezes the screen (the shell covers it with a capture) and reveals it when dropped, however it ends.
+/// Without Hyprland (or the shell) there's nothing to freeze: None, and no waiting for the capture.
 struct Freeze { at: Instant }
 impl Freeze {
     fn start(ctx: &Ctx) -> Option<Self> {
@@ -232,29 +231,29 @@ impl Freeze {
 }
 impl Drop for Freeze {
     fn drop(&mut self) {
-        // Los colores ya están escritos: la barra los vuelve a leer si al arrancar no existían (equipo nuevo)
+        // Colors are already written: the bar re-reads them if they didn't exist at startup (new machine)
         let _ = hypr::dispatch("hl.dsp.global(\"quickshell:themeReload\")");
         let _ = hypr::dispatch("hl.dsp.global(\"quickshell:themeTransitionReveal\")");
         Trace::new().mark("reveal");
     }
 }
-/// Si viene de un selector que se está cerrando, que termine su animación antes de la captura
+/// If it comes from a picker that is closing, let its animation finish before the capture
 fn settle() {
     if let Some(s) = std::env::var("SWITCHWALL_SETTLE").ok().and_then(|v| v.parse::<f64>().ok()) {
         std::thread::sleep(std::time::Duration::from_secs_f64(s.max(0.0)));
     }
 }
-/// La captura tarda un par de cuadros en estar en pantalla: el primer cambio visible espera ~40 ms desde freeze
+/// The capture takes a couple of frames to be on screen: the first visible change waits ~40 ms after freeze
 fn wait_capture(at: Option<Instant>) {
     if let Some(left) = at.and_then(|a| std::time::Duration::from_millis(40).checked_sub(a.elapsed())) {
         std::thread::sleep(left);
     }
 }
 
-// ---------------------------------------------------------------- fondo y cachés
+// ---------------------------------------------------------------- wallpaper and caches
 
-/// Con --output: cada monitor queda fijado en el fondo que ya muestra y el elegido en el nuevo; sin --output se
-/// borran los fijados; con --noswitch (claro/oscuro) no se tocan.
+/// With --output: every monitor is pinned to the wallpaper it already shows and the chosen one to the new one;
+/// without --output the pins are cleared; with --noswitch (light/dark) they're left alone.
 fn set_wallpaper(cfg: &mut Value, path: &str, output: &str, keep: bool, monitors: &[Value]) {
     let own = at(cfg, &["background", "monitorWallpapers"]).and_then(Value::as_array).cloned().unwrap_or_default();
     let old = str_at(cfg, &["background", "wallpaperPath"]).to_string();
@@ -279,14 +278,14 @@ fn remove_video_restore() {
         "#!/bin/bash\n# The content of this script will be generated by switchwall.sh - Don't modify it by yourself.\n");
 }
 
-/// Clave de los cachés por imagen (la misma que usa switchwall.sh): sha1("ruta:mtime"), 16 caracteres
+/// Key for the per-image caches (same as switchwall.sh): sha1("path:mtime"), 16 characters
 fn image_key(img: &str) -> String {
     let mtime = fs::metadata(img).ok().and_then(|m| m.modified().ok())
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
     sha1_smol::Sha1::from(format!("{img}:{mtime}")).digest().to_string()[..16].to_string()
 }
 
-/// Copia de ≤512 px del fondo para sacar colores: matugen lee un PNG 4K en ~170 ms y la miniatura en ~27 ms
+/// ≤512 px copy of the wallpaper to pick colors from: matugen reads a 4K PNG in ~170 ms and the thumbnail in ~27 ms
 fn colorgen_image(ctx: &Ctx, img: &str) -> String {
     let dir = ctx.cache.join("colorgen");
     let thumb = dir.join(format!("{}.png", image_key(img)));
@@ -295,14 +294,14 @@ fn colorgen_image(ctx: &Ctx, img: &str) -> String {
         let ok = Command::new("magick").arg(img).args(["-resize", "512x512>"]).arg(&thumb)
             .stderr(Stdio::null()).status().is_ok_and(|s| s.success());
         if !ok { return img.to_string(); }
-        // Solo los últimos 60 fondos (~125 KB cada uno): los más viejos se recalculan si vuelven
+        // Only the last 60 wallpapers (~125 KB each): older ones are recomputed if they come back
         prune(&dir, 60);
         prune(&ctx.cache.join("scheme-type"), 60);
     }
     thumb.to_string_lossy().into_owned()
 }
 
-/// Con fondos distintos por monitor, los colores salen de una imagen con un trozo de cada uno (en orden)
+/// With different wallpapers per monitor, colors come from an image with a slice of each one (in order)
 fn colorgen_source(ctx: &Ctx, cfg: &Value, img: &str, monitors: &[Value]) -> String {
     let own = at(cfg, &["background", "monitorWallpapers"]).and_then(Value::as_array).cloned().unwrap_or_default();
     let global = str_at(cfg, &["background", "wallpaperPath"]);
@@ -332,7 +331,7 @@ fn colorgen_source(ctx: &Ctx, cfg: &Value, img: &str, monitors: &[Value]) -> Str
     out.to_string_lossy().into_owned()
 }
 
-/// Tipo de esquema para "auto" (~130 ms de Python analizando la imagen): una vez por imagen
+/// Scheme type for "auto" (~130 ms of Python analyzing the image): once per image
 fn scheme_type(ctx: &Ctx, cfg: &Value, img: &str) -> String {
     if str_at(cfg, &["appearance", "palette", "source"]) == "theme" { return "auto".into(); }
     let file = ctx.cache.join("scheme-type").join(image_key(img));
@@ -348,7 +347,7 @@ fn scheme_type(ctx: &Ctx, cfg: &Value, img: &str) -> String {
     detected
 }
 
-/// Lo caro de un fondo, por adelantado (el selector lo pide al pasar por encima): aplicarlo después es inmediato
+/// The expensive parts of a wallpaper, ahead of time (the picker asks on hover): applying it later is instant
 fn prewarm(ctx: &Ctx, img: &str) {
     if img.is_empty() || is_video(img) || !Path::new(img).is_file() { return; }
     let cfg = read_json(&ctx.config_file);
@@ -390,8 +389,8 @@ fn variant(typ: &str) -> Variant {
     }
 }
 
-/// material_colors.scss: los tokens Material del esquema de la terminal y term0..15 (la paleta base gruvbox
-/// armonizada con el color del shell). Mismo cálculo que generate_colors_material.py.
+/// material_colors.scss: the Material tokens of the terminal scheme and term0..15 (the base gruvbox palette
+/// harmonized with the shell color). Same math as generate_colors_material.py.
 fn terminal_scss(seed: &str, dark: bool, typ: &str, base: &Value, p: &TermProps) -> String {
     let rgb: Rgb = seed.parse().unwrap_or(Rgb::new(0x7a, 0xa2, 0xf7));
     let s = DynamicScheme::by_variant(rgb, &variant(typ), dark, Some(0.0));
@@ -430,7 +429,7 @@ fn terminal_scss(seed: &str, dark: bool, typ: &str, base: &Value, p: &TermProps)
     };
     let mut extra: Vec<(String, Rgb)> = success.iter().map(|(k, v)| (k.to_string(), v.parse::<Rgb>().unwrap())).collect();
 
-    // term0..15: la base armonizada hacia el color clave; fondo y texto, del esquema
+    // term0..15: the base harmonized toward the key color; background and text from the scheme
     let key = Hct::new(get(&tokens, "primary_paletteKeyColor"));
     let mut term: Vec<(String, Rgb)> = Vec::new();
     if let Some(src) = base.get(if dark { "dark" } else { "light" }).and_then(Value::as_object) {
@@ -444,7 +443,7 @@ fn terminal_scss(seed: &str, dark: bool, typ: &str, base: &Value, p: &TermProps)
             term.push((name.clone(), out));
         }
     }
-    // Superficies más oscuras en modo oscuro (Settings → darkModeSurfaces), como el shell
+    // Darker surfaces in dark mode (Settings → darkModeSurfaces), like the shell
     if dark && p.darken > 0.0 {
         let f = 1.0 + p.darken * 0.5;
         for (name, c) in tokens.iter_mut().chain(term.iter_mut()) {
@@ -476,14 +475,14 @@ fn darken_rgb(c: Rgb, f: f64) -> Rgb {
 }
 fn hex(c: Rgb) -> String { format!("#{:02x}{:02x}{:02x}", c.red, c.green, c.blue) }
 
-/// kitty: plantilla con los colores y SIGUSR1 a cada kitty (recarga su config)
+/// kitty: template with the colors and SIGUSR1 to each kitty (reloads its config)
 fn apply_kitty(ctx: &Ctx, scss: &str, alpha: f64) {
     let Ok(mut text) = fs::read_to_string(ctx.colors.join("terminal/kitty-theme.conf")) else { return };
     let mut vars: Vec<(String, String)> = scss.lines().filter_map(|l| {
         let (k, v) = l.split_once(':')?;
         Some((k.trim().to_string(), v.trim().trim_end_matches(';').trim().to_string()))
     }).collect();
-    // Fondo/texto: los temas fijos los mandan aparte ($termBg/$termFg); si no, term0/term7
+    // Background/text: fixed themes send them apart ($termBg/$termFg); otherwise term0/term7
     if !vars.iter().any(|(k, _)| k == "$termBg") {
         let find = |k: &str| vars.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
         if let (Some(bg), Some(fg)) = (find("$term0"), find("$term7")) {
@@ -499,9 +498,9 @@ fn apply_kitty(ctx: &Ctx, scss: &str, alpha: f64) {
     for pid in sys::pids_named("kitty") { sys::signal(pid, libc::SIGUSR1); }
 }
 
-// ---------------------------------------------------------------- GTK y Qt
+// ---------------------------------------------------------------- GTK and Qt
 
-/// Superficies de GTK más oscuras en modo oscuro (dentro del bloque prefers-color-scheme: dark)
+/// Darker GTK surfaces in dark mode (inside the prefers-color-scheme: dark block)
 fn darken_gtk(factor: f64) {
     let f = 1.0 + factor * 0.5;
     const VARS: [&str; 6] = ["window_bg_color", "headerbar_bg_color", "popover_bg_color", "view_bg_color", "card_bg_color", "sidebar_bg_color"];
@@ -524,8 +523,8 @@ fn darken_gtk(factor: f64) {
     }
 }
 
-/// Esquema KDE a kdeglobals + aviso a las apps Qt abiertas (lo mismo que plasma-apply-colorscheme, que vino con
-/// plasma-workspace y ya no se instala; ver kde/bin/plasma-apply-colorscheme). `darken` oscurece los fondos.
+/// KDE scheme into kdeglobals + a notice to open Qt apps (what plasma-apply-colorscheme did; it came with
+/// plasma-workspace, which is no longer installed; see kde/bin/plasma-apply-colorscheme). `darken` darkens backgrounds.
 fn apply_kde(scheme_path: &Path, darken: f64, drop_general: &[&str]) {
     let Ok(scheme_text) = fs::read_to_string(scheme_path) else { return };
     let mut scheme = Ini::parse(&scheme_text);
@@ -537,7 +536,7 @@ fn apply_kde(scheme_path: &Path, darken: f64, drop_general: &[&str]) {
                 if bg.contains(&k.as_str()) && is_hex(v) { *v = hex(darken_rgb(v.parse().unwrap(), f)).to_uppercase(); }
             }
         }
-        // Mismo .colors oscurecido, por si alguien lo vuelve a aplicar a mano
+        // The same darkened .colors, in case someone applies it again by hand
         let _ = fs::write(scheme_path, scheme.write());
     }
     let globals_path = PathBuf::from(sys::xdg("XDG_CONFIG_HOME", ".config")).join("kdeglobals");
@@ -555,7 +554,7 @@ fn apply_kde(scheme_path: &Path, darken: f64, drop_general: &[&str]) {
         "org.kde.KGlobalSettings.notifyChange", "int32:0", "int32:0"]).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
 }
 
-/// INI de KConfig mínimo: secciones y claves en orden, sin comentarios
+/// Minimal KConfig INI: sections and keys in order, no comments
 struct Ini(Vec<(String, Vec<(String, String)>)>);
 impl Ini {
     fn parse(text: &str) -> Self {
@@ -564,7 +563,7 @@ impl Ini {
             let l = line.trim();
             if l.is_empty() || l.starts_with('#') || l.starts_with(';') { continue; }
             if l.starts_with('[') && l.ends_with(']') {
-                // "[Colors:Header][Inactive]" es una sola sección
+                // "[Colors:Header][Inactive]" is a single section
                 out.push((l[1..l.len() - 1].to_string(), Vec::new()));
             } else if let Some((k, v)) = l.split_once('=') {
                 if out.is_empty() { out.push((String::new(), Vec::new())); }
@@ -599,7 +598,7 @@ impl Ini {
 
 impl Ctx {
     fn new() -> Self {
-        // SHELL_DIR la exporta hyprland.lua; si no, el binario vive en shell/tools/shellctl/target/release/
+        // hyprland.lua exports SHELL_DIR; otherwise the binary lives in shell/tools/shellctl/target/release/
         let shell = std::env::var("SHELL_DIR").ok().filter(|s| !s.is_empty()).map(PathBuf::from)
             .or_else(|| std::env::current_exe().ok().and_then(|e| e.ancestors().nth(5).map(Path::to_path_buf)))
             .unwrap_or_default();
@@ -614,7 +613,7 @@ impl Ctx {
     }
 }
 
-/// Tiempos de cada paso (mismo formato que switchwall.sh: "segundos.micro texto")
+/// Timing of each step (same format as switchwall.sh: "seconds.micro text")
 struct Trace { path: PathBuf }
 impl Trace {
     fn new() -> Self { Trace { path: PathBuf::from(format!("{}/switchwall-trace.log", sys::runtime_dir())) } }

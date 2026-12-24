@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Corre el shell nuevo para probarlo, sin tocar el actual (ii).
+# Runs the new shell to try it out, without touching the current one (ii).
 #
-#   ./dev            reemplaza al shell actual mientras corre (atajos incluidos); al salir (Ctrl+C) vuelve el de siempre
-#   ./dev alongside  lo corre junto al actual (dos barras; sin servidor de notificaciones)
-#   ./dev check      lo arranca unos segundos junto al actual y muestra solo errores y avisos
+#   ./dev            replaces the current shell while it runs (shortcuts included); on exit (Ctrl+C) the usual one comes back
+#   ./dev alongside  runs it next to the current one (two bars; no notification server)
+#   ./dev check      starts it for a few seconds next to the current one and shows only errors and warnings
 #
-# Quickshell recarga solo al guardar cualquier archivo, así que se puede editar con esto corriendo.
+# Quickshell reloads by itself when any file is saved, so you can edit with this running.
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CURRENT=ii
-# shellctl (tools/shellctl, Rust del paquete `rust` de pacman): cargo solo recompila si cambió algo
+# shellctl (tools/shellctl, Rust from the pacman `rust` package): cargo only rebuilds if something changed
 cargo build --release --quiet --manifest-path "$DIR/tools/shellctl/Cargo.toml" \
-    || { echo "No se pudo compilar shellctl (¿está instalado el paquete rust?)" >&2; exit 1; }
+    || { echo "Could not build shellctl (is the rust package installed?)" >&2; exit 1; }
 
-# Los atajos de Hyprland llaman al shell como `qs -c $qsConfig …` y a sus scripts como
-# ~/.config/quickshell/$qsConfig/scripts/…: mientras corre el nuevo, $qsConfig apunta a él
-# (un enlace temporal en ~/.config/quickshell) y al salir vuelve a ii.
+# Hyprland shortcuts call the shell as `qs -c $qsConfig …` and its scripts as
+# ~/.config/quickshell/$qsConfig/scripts/…: while the new one runs, $qsConfig points to it
+# (a temporary link in ~/.config/quickshell) and on exit it goes back to ii.
 LINK_NAME=shell-dev
 LINK="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/$LINK_NAME"
 made_link=0
@@ -27,16 +27,16 @@ start_current() {
     [[ $made_link == 1 ]] && rm -f "$LINK"
     if ! qs list --all 2>/dev/null | grep -q "quickshell/$CURRENT/shell.qml"; then
         setsid -f qs -c "$CURRENT" >/dev/null 2>&1
-        # Discord y otras apps de Electron no vuelven solas al tray del shell que vuelve
+        # Discord and other Electron apps don't return to the tray of the returning shell on their own
         setsid -f bash -c "sleep 3; exec '$DIR/tools/shellctl/target/release/shellctl' tray rescan" >/dev/null 2>&1
-        echo "Shell actual ($CURRENT) de vuelta."
+        echo "Current shell ($CURRENT) is back."
     fi
 }
 
 case "${1:-swap}" in
     swap)
         qs kill -c "$CURRENT" >/dev/null 2>&1 || true
-        # El kill no espera: si ii sigue vivo, se queda con el servidor de notificaciones
+        # kill doesn't wait: if ii is still alive, it keeps the notification server
         for _ in $(seq 30); do
             qs list --all 2>/dev/null | grep -q "quickshell/$CURRENT/shell.qml" || break
             sleep 0.1
@@ -52,16 +52,16 @@ case "${1:-swap}" in
     check)
         log=$(mktemp)
         SHELL_DEV_ALONGSIDE=1 timeout "${2:-14}" qs -p "$DIR" >"$log" 2>&1 &
-        # Abre el sidebar un momento para que también se carguen sus partes
+        # Opens the sidebar for a moment so its parts load too
         sleep 2; qs -p "$DIR" ipc call sidebar open >/dev/null 2>&1 || true
         sleep 2; qs -p "$DIR" ipc call sidebar close >/dev/null 2>&1 || true
-        # Y el resto de paneles (el bloqueo en vista previa: nunca bloquea la sesión)
+        # And the other panels (the lock in preview mode: it never locks the session)
         for panel in "lock preview:lock endPreview" "search open:search close" "session open:session close" "media open:media close" "settings open:settings close"; do
             qs -p "$DIR" ipc call ${panel%%:*} >/dev/null 2>&1 || true; sleep 1
             qs -p "$DIR" ipc call ${panel##*:} >/dev/null 2>&1 || true
         done
         wait || true
-        grep -E ' (WARN|ERROR|FATAL)|qml:|\.qml:[0-9]+' "$log" | grep -v 'Hyprland IPC' || echo "Sin errores ni avisos."
+        grep -E ' (WARN|ERROR|FATAL)|qml:|\.qml:[0-9]+' "$log" | grep -v 'Hyprland IPC' || echo "No errors or warnings."
         rm -f "$log"
         ;;
     *)

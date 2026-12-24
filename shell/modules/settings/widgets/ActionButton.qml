@@ -2,8 +2,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Botón con ícono y texto para acciones de una fila (Conectar, Olvidar…). `primary` lo resalta y
-// `spinning` cambia el ícono por un Spinner mientras la acción corre.
+// Button with icon and text for a row's actions (Connect, Forget…). `primary` highlights it and
+// `spinning` swaps the icon for a Spinner while the action runs.
 BarButton {
     id: root
     property string icon
@@ -12,7 +12,7 @@ BarButton {
     property bool primary: false
     implicitHeight: Theme.s(30)
     padding: Theme.s(text !== "" ? 12 : 7)
-    // Principal: color de acento (como Update); el resto, botón neutro
+    // Primary: accent color (like Update); the rest, a neutral button
     baseColor: primary ? Theme.primary : Theme.layer2
     opacity: enabled ? 1 : 0.5
     Behavior on opacity { NumberAnimation { duration: 150 } }

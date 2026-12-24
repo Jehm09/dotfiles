@@ -3,8 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
-// Orden de uso de las ventanas (la última enfocada primero). Sirve para mostrar en cada workspace
-// solo su app principal: la que se usó más recientemente ahí.
+// Window usage order (last focused first). Used to show only the main app of each
+// workspace: the one used most recently there.
 Singleton {
     id: root
     property list<string> order: []
@@ -12,11 +12,11 @@ Singleton {
     function rank(toplevel) {
         const i = order.indexOf(toplevel.address);
         if (i >= 0) return i;
-        // Antes de enfocarla en esta sesión: el orden que da Hyprland al arrancar
+        // Before it was focused this session: the order Hyprland gives at startup
         return 1000 + (toplevel.lastIpcObject?.focusHistoryID ?? 999);
     }
 
-    // App principal de un workspace: la más reciente de las que tiene
+    // Main app of a workspace: the most recent one it has
     function mainOn(wsId) {
         const wins = Hyprland.toplevels.values.filter(t => t.workspace?.id === wsId);
         if (wins.length === 0) return null;

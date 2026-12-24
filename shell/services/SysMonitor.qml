@@ -3,9 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Datos del System monitor (Settings). El muestreo (scripts/monitor/sample.py, una línea JSON por segundo)
-// corre solo mientras alguien mira (watchers > 0); el historial (hasta 15 min) vive en memoria y se borra
-// al cerrar la página.
+// System monitor data (Settings). Sampling (scripts/monitor/sample.py, one JSON line per second)
+// runs only while someone is looking (watchers > 0); the history (up to 15 min) lives in memory and is cleared
+// when the page closes.
 Singleton {
     id: root
     property int watchers: 0
@@ -13,12 +13,12 @@ Singleton {
     property bool paused: false
     readonly property int maxSamples: 900
 
-    property var last: null               // última muestra completa
-    property var procs: null              // { apps, all } (cada 3 s)
+    property var last: null               // last full sample
+    property var procs: null              // { apps, all } (every 3 s)
     property string cpuModel: ""
     property int cpuThreads: 0
-    property var ramModules: null         // { count, size, type, speed, base, profile } (una vez)
-    // Historiales (0–100 salvo los de bytes/s)
+    property var ramModules: null         // { count, size, type, speed, base, profile } (once)
+    // Histories (0–100 except the bytes/s ones)
     property var hCpu: []
     property var hSys: []
     property var hRam: []
@@ -65,7 +65,7 @@ Singleton {
 
     Process {
         running: root.active
-        command: ["python3", Quickshell.shellPath("scripts/monitor/sample.py")]
+        command: ["python3", "-B", Quickshell.shellPath("scripts/monitor/sample.py")]
         stdout: SplitParser {
             onRead: line => { try { root.ingest(JSON.parse(line)); } catch (e) {} }
         }

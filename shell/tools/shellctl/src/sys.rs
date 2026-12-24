@@ -1,5 +1,5 @@
-//! Lo del sistema que usan los demonios: rutas XDG, archivos vigilados (inotify), procesos por nombre,
-//! señales e instancia única.
+//! System helpers for the daemons: XDG paths, watched files (inotify), processes by name,
+//! signals and single instance.
 
 use std::collections::HashMap;
 use std::ffi::CString;
@@ -17,26 +17,26 @@ pub fn runtime_dir() -> String {
     std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| format!("/run/user/{}", unsafe { libc::getuid() }))
 }
 
-/// Escritura atómica: a un .tmp y después rename.
+/// Atomic write: to a .tmp, then rename.
 pub fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
     std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-// ---------- archivos vigilados ----------
+// ---------- watched files ----------
 
-/// Avisa por `tx` cada vez que se escribe, crea o reemplaza (rename) alguno de `files`. Se vigilan sus
-/// carpetas, porque los editores y `jq > tmp && mv` reemplazan el archivo en vez de escribirlo.
+/// Sends on `tx` whenever one of `files` is written, created or replaced (rename). Their folders are
+/// watched because editors and `jq > tmp && mv` replace the file instead of writing it.
 pub fn watch_files(files: Vec<PathBuf>, tx: Sender<PathBuf>) -> Result<(), String> {
     let fd = unsafe { libc::inotify_init1(libc::IN_CLOEXEC) };
-    if fd < 0 { return Err("inotify_init1 falló".into()); }
+    if fd < 0 { return Err("inotify_init1 failed".into()); }
     let mut dirs: HashMap<i32, PathBuf> = HashMap::new();
     for dir in files.iter().filter_map(|f| f.parent()) {
         if dirs.values().any(|d| d == dir) { continue; }
         let Ok(c) = CString::new(dir.as_os_str().as_encoded_bytes()) else { continue };
         let wd = unsafe { libc::inotify_add_watch(fd, c.as_ptr(), libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO | libc::IN_CREATE) };
-        if wd < 0 { eprintln!("shellctl: no se puede vigilar {}", dir.display()); continue; }
+        if wd < 0 { eprintln!("shellctl: cannot watch {}", dir.display()); continue; }
         dirs.insert(wd, dir.to_path_buf());
     }
     std::thread::spawn(move || {
@@ -61,7 +61,7 @@ pub fn watch_files(files: Vec<PathBuf>, tx: Sender<PathBuf>) -> Result<(), Strin
     Ok(())
 }
 
-// ---------- procesos ----------
+// ---------- processes ----------
 
 pub fn pids_named(name: &str) -> Vec<i32> {
     let Ok(entries) = std::fs::read_dir("/proc") else { return Vec::new() };
@@ -70,7 +70,7 @@ pub fn pids_named(name: &str) -> Vec<i32> {
         .collect()
 }
 
-/// Estado del proceso (R, S, T = detenido…), de /proc/<pid>/stat.
+/// Process state (R, S, T = stopped…), from /proc/<pid>/stat.
 pub fn proc_state(pid: i32) -> Option<char> {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     stat[stat.rfind(')')? + 1..].trim_start().chars().next()
@@ -78,12 +78,12 @@ pub fn proc_state(pid: i32) -> Option<char> {
 
 pub fn signal(pid: i32, sig: i32) { unsafe { libc::kill(pid, sig); } }
 
-// ---------- señales e instancia única ----------
+// ---------- signals and single instance ----------
 
 static STOP: AtomicBool = AtomicBool::new(false);
 extern "C" fn on_signal(_: libc::c_int) { STOP.store(true, Ordering::SeqCst); }
 
-/// SIGTERM/SIGINT/SIGHUP no matan al proceso: dejan `stop_requested()` en true para que limpie y salga.
+/// SIGTERM/SIGINT/SIGHUP don't kill the process: they set `stop_requested()` so it can clean up and exit.
 pub fn catch_stop_signals() {
     for sig in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
         unsafe { libc::signal(sig, on_signal as *const () as libc::sighandler_t); }
@@ -91,7 +91,7 @@ pub fn catch_stop_signals() {
 }
 pub fn stop_requested() -> bool { STOP.load(Ordering::SeqCst) }
 
-/// Archivo con el pid en XDG_RUNTIME_DIR. Devuelve None si ya corre otro shellctl con el mismo nombre.
+/// Pid file in XDG_RUNTIME_DIR. Returns None if another shellctl with the same name is already running.
 pub fn single_instance(name: &str) -> Option<PathBuf> {
     let path = PathBuf::from(format!("{}/shellctl-{name}.pid", runtime_dir()));
     let me = std::process::id() as i32;
@@ -103,7 +103,7 @@ pub fn single_instance(name: &str) -> Option<PathBuf> {
     Some(path)
 }
 
-/// Lanza un programa desligado de este proceso (sesión propia, sin terminal), como `setsid cmd &`.
+/// Runs a program detached from this process (own session, no terminal), like `setsid cmd &`.
 pub fn spawn_detached(program: &str, args: &[&str]) {
     use std::os::unix::process::CommandExt;
     let mut cmd = std::process::Command::new(program);

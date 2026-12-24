@@ -6,11 +6,11 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Barra superior: una por monitor. Los módulos de cada zona y su orden salen de la config.
-// Estilos (Settings → Bar → Look):
-//   hug      barra de borde a borde con esquinas invertidas abajo, como si se uniera a las ventanas
-//   flat     barra de borde a borde, recta
-//   floating isla separada de los bordes, con todas las esquinas redondeadas
+// Top bar: one per monitor. Each zone's modules and their order come from the config.
+// Styles (Settings → Bar → Look):
+//   hug      edge-to-edge bar with inverted corners below, as if it joined the windows
+//   flat     edge-to-edge bar, straight
+//   floating island detached from the edges, all corners rounded
 Variants {
     model: Quickshell.screens
 
@@ -27,10 +27,10 @@ Variants {
         readonly property int cornerR: style === "hug" ? Theme.s(cfg.cornerRadius) : 0
 
         implicitHeight: barH + gap + cornerR
-        // Dónde termina la barra: los tooltips (ToolTipLabel) cuelgan debajo de esto
+        // Where the bar ends: tooltips (ToolTipLabel) hang below this
         readonly property int tooltipBelow: gap + barH
-        // Auto-ocultar (Settings → Bar): no reserva lugar y se esconde arriba; aparece al llevar el mouse
-        // al borde, con el sidebar abierto o mientras se mantiene Super
+        // Auto-hide (Settings → Bar): reserves no space and hides at the top; shows when the mouse reaches
+        // the edge, with the sidebar open or while Super is held
         readonly property bool autoHide: cfg.autoHide
         readonly property bool revealed: !autoHide || hover.hovered || GlobalState.sidebarOpen || GlobalState.superHeld || hideLater.running
         exclusiveZone: autoHide ? 0 : barH + gap
@@ -40,7 +40,7 @@ Variants {
         color: "transparent"
         visible: GlobalState.barVisible
         WlrLayershell.namespace: "shell:bar"
-        // Las esquinas invertidas no reciben clics; escondida, solo una franja en el borde de arriba
+        // Inverted corners take no clicks; when hidden, only a strip at the top edge
         mask: Region { item: bar.revealed ? panel : edge }
         Item { id: edge; width: parent.width; height: Theme.s(3) }
         HoverHandler { id: hover; onHoveredChanged: if (!hovered) hideLater.restart() }
@@ -77,13 +77,13 @@ Variants {
                     required property string modelData
                     anchors.verticalCenter: parent?.verticalCenter
                     sourceComponent: bar.registry[modelData] ?? null
-                    // Un módulo sin nada que mostrar (`shown: false`) no ocupa lugar ni separación
+                    // A module with nothing to show (`shown: false`) takes no space or spacing
                     visible: item ? (item.shown ?? true) : false
                 }
             }
         }
 
-        // Esquina cóncava: el cuadrado de lado r menos el círculo con centro en su esquina opuesta
+        // Concave corner: the r-sided square minus the circle centered on its opposite corner
         component InvertedCorner: Shape {
             id: corner
             property bool mirrored: false
@@ -116,8 +116,8 @@ Variants {
             Rectangle { visible: bar.style === "flat"; anchors.bottom: parent.bottom; width: parent.width; height: Theme.s(1); color: Theme.line }
 
             Zone { id: leftZone; anchors.left: parent.left; anchors.leftMargin: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; modules: bar.cfg.left }
-            // centerAnchor: "group" = el grupo entero al centro; si es el nombre de un módulo, ese módulo queda
-            // fijo en el centro de la barra y los demás se acomodan a sus lados
+            // centerAnchor: "group" = the whole group centered; if it's a module name, that module stays
+            // pinned at the bar's center and the rest arrange around it
             Zone {
                 id: centerZone
                 anchors.verticalCenter: parent.verticalCenter
@@ -130,21 +130,21 @@ Variants {
             }
             Zone { id: rightZone; anchors.right: parent.right; anchors.rightMargin: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; modules: bar.cfg.right }
 
-            // Zonas del sidebar (Settings → Bar), una al lado de la otra: centro = sus módulos; derecha = desde
-            // el final del centro hasta el borde; izquierda = desde el borde hasta el centro. Si el centro
-            // crece, las otras dos se achican. Tramos en x: [desde, hasta]
+            // Sidebar zones (Settings → Bar), side by side: center = its modules; right = from the end of
+            // the center to the edge; left = from the edge to the center. If the center grows, the other
+            // two shrink. Spans in x: [from, to]
             readonly property real pad: Theme.s(4)
             readonly property var zoneSpans: {
                 const cx = centerZone.x - pad, cr = centerZone.x + centerZone.width + pad;
                 const spans = { left: [0, cx], center: [cx, cr], right: [cr, width] };
-                // La lista de la config no es un arreglo de JS (no tiene flatMap): se copia
+                // The config list isn't a JS array (no flatMap): copy it
                 return Array.from(bar.cfg.sidebarZones).map(z => spans[z]).filter(sp => sp && sp[1] - sp[0] > 1);
             }
             function inSidebarZone(x) { return zoneSpans.some(([a, b]) => x >= a && x < b); }
 
-            // Clic libre abre el sidebar y la rueda cambia el volumen. Van DEBAJO de los módulos: los botones
-            // conservan su clic y la rueda de los workspaces la suya; sobre íconos que no usan la rueda,
-            // el evento sigue de largo hasta acá.
+            // A free click opens the sidebar and the wheel changes volume. They go BELOW the modules: buttons
+            // keep their click and the workspaces keep their wheel; over icons that don't use the wheel,
+            // the event falls through to here.
             Repeater {
                 model: panel.zoneSpans
                 delegate: MouseArea {
@@ -153,12 +153,12 @@ Variants {
                     x: modelData[0]; width: modelData[1] - modelData[0]; height: parent.height
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: GlobalState.sidebarOpen = !GlobalState.sidebarOpen
-                    // De 2 en 2 y redondeado a par (si venía de 63 %, la primera vuelta lo deja en 64 / 62)
+                    // In steps of 2, rounded to even (from 63 %, the first step leaves it at 64 / 62)
                     onWheel: ev => { if (ev.angleDelta.y !== 0) Audio.setVolume(Math.round((Audio.volume + (ev.angleDelta.y > 0 ? 0.02 : -0.02)) * 50) / 50); }
                 }
             }
-            // La barra queda fuera del focus grab del sidebar: un clic fuera de sus zonas lo cierra igual que
-            // antes, y el clic sigue de largo hacia el módulo de abajo
+            // The bar is outside the sidebar's focus grab: a click outside its zones closes it as
+            // before, and the click goes on to the module below
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
@@ -168,7 +168,7 @@ Variants {
                     ev.accepted = false;
                 }
             }
-            // Vista previa de las zonas mientras se eligen en Settings → Bar
+            // Zone preview while choosing them in Settings → Bar
             Repeater {
                 model: panel.zoneSpans
                 delegate: Rectangle {

@@ -1,9 +1,9 @@
 .pragma library
 
-// Índice del buscador de Settings sacado del código de cada página: cada SettingRow (label, description) con el
-// título de la Section que lo contiene, y las Section sueltas. Así un ajuste nuevo se encuentra sin registrarlo.
+// Settings search index built from each page's code: every SettingRow (label, description) with the
+// title of the Section containing it, and standalone Sections. So a new setting is found without registering it.
 
-// Propiedades propias de un bloque `Tipo { … }` (sin lo que está dentro de llaves, corchetes o paréntesis)
+// Own properties of a `Type { … }` block (without what's inside braces, brackets or parentheses)
 function ownText(text, open) {
     let depth = 0, own = "", quote = null;
     for (let i = open; i < text.length; i++) {
@@ -28,8 +28,8 @@ function prop(own, name) {
     return m ? m[1].replace(/\\(.)/g, "$1") : "";
 }
 
-// [{ label, description, section }]; las secciones van con label vacío. Un GroupTitle (título chico que agrupa
-// secciones, p. ej. Startup) cuenta como sección para las filas que siguen y no están en una Section con título
+// [{ label, description, section }]; sections have an empty label. A GroupTitle (small title grouping
+// sections, e.g. Startup) counts as the section for the rows that follow and aren't in a titled Section
 function parse(text) {
     const sections = [], headings = [], rows = [];
     const re = /\b(SettingRow|Section|GroupTitle)\s*\{/g;
@@ -55,7 +55,7 @@ function parse(text) {
         .concat(rows.map(r => ({ label: r.label, description: r.description, section: sectionOf(r.pos) })));
 }
 
-// Distancia de edición con letras cambiadas de lugar (errores de tipeo: "spetrum", "brigthness")
+// Edit distance with swapped letters (typos: "spetrum", "brigthness")
 function lev(a, b) {
     const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
     for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -67,17 +67,17 @@ function lev(a, b) {
     return d[a.length][b.length];
 }
 
-// "Wi-Fi" → "wifi", "Auto-hide" → "autohide" (y "hide" igual calza por estar contenida)
+// "Wi-Fi" → "wifi", "Auto-hide" → "autohide" ("hide" still matches by being contained)
 const words = s => s.toLowerCase().replace(/-/g, "").split(/[^a-z0-9+%°]+/).filter(w => w);
 
-// Una palabra de la búsqueda calza con un texto si alguna palabra empieza con ella, la contiene (3+ letras) o
-// difiere en una letra (4+ letras)
+// A search word matches a text if some word starts with it, contains it (3+ letters) or
+// differs by one letter (4+ letters)
 function hits(token, list) {
     return list.some(w => w.startsWith(token) || (token.length >= 3 && w.includes(token))
         || (token.length >= 4 && (lev(token, w) <= 1 || lev(token, w.slice(0, token.length)) <= 1)));
 }
 
-// Puntaje de una entrada { name, place, extra }: 0 si alguna palabra no aparece; pesa más el nombre
+// Score of an entry { name, place, extra }: 0 if some word doesn't show up; the name weighs more
 function score(query, entry) {
     const tokens = words(query);
     if (!tokens.length) return 0;

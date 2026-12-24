@@ -1,7 +1,7 @@
 #!/bin/bash
-# shell-outputs on|off — las salidas que arrancan apagadas (video=<conector>:d en la línea del kernel, ver
-# cmd/lib/bootloader.sh): `on` las vuelve a detectar para esta sesión, `off` las apaga otra vez.
-# Lo corre shell-outputs.service (Settings → Display); el shell lo detiene antes de apagar o reiniciar.
+# shell-outputs on|off — outputs that boot turned off (video=<connector>:d on the kernel command line, see
+# cmd/lib/bootloader.sh): `on` detects them again for this session, `off` turns them off again.
+# Run by shell-outputs.service (Settings → Display); the shell stops it before shutdown or reboot.
 set -u
 state=detect
 [[ ${1:-on} == off ]] && state=off

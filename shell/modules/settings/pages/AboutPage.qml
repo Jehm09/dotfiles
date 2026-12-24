@@ -7,8 +7,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// About: resumen del equipo (distro, kernel, versiones y hardware) y créditos. Los datos los junta
-// scripts/system/about.py una vez al abrir la página.
+// About: summary of the machine (distro, kernel, versions and hardware) and credits. The data is gathered
+// by scripts/system/about.py once when the page opens.
 Page {
     id: page
     title: "About"
@@ -21,10 +21,10 @@ Page {
         stdout: StdioCollector { onStreamFinished: { try { page.info = JSON.parse(text); } catch (e) {} } }
     }
 
-    // MemTotal no incluye lo reservado por el firmware: se redondea al múltiplo de 2 GB (lo que dice la etiqueta)
+    // MemTotal excludes what the firmware reserves: round to a multiple of 2 GB (what the label says)
     function ramText(bytes) { return `${Math.ceil(bytes / 1073741824 / 2) * 2} GB`; }
     function sizeText(bytes) { return bytes >= 1099511627776 ? `${(bytes / 1099511627776).toFixed(1)} TB` : `${Math.round(bytes / 1073741824)} GB`; }
-    // ---------- cabecera ----------
+    // ---------- header ----------
     Rectangle {
         width: parent.width
         height: Theme.s(96)
@@ -47,7 +47,7 @@ Page {
         }
     }
 
-    // ---------- sistema ----------
+    // ---------- system ----------
     Section {
         icon: "terminal"; title: "System"
         SettingRow { divider: false; icon: "deployed_code"; label: "Distribution"; description: page.info ? `${page.info.versions.packages} packages (pacman)` : ""
@@ -99,7 +99,7 @@ Page {
         }
     }
 
-    // ---------- créditos ----------
+    // ---------- credits ----------
     Section {
         icon: "favorite"; title: "Credits"
         SettingRow {

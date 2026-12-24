@@ -3,8 +3,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Una imagen o GIF suelto en pantalla (enlace o archivo, en Settings → Interface → Overlay).
-// La rueda del mouse la agranda o achica.
+// A loose image or GIF on screen (a link or a file, in Settings → Interface → Overlay).
+// The mouse wheel makes it bigger or smaller.
 OverlayWidget {
     id: root
     widgetId: "floatingImage"
@@ -12,7 +12,7 @@ OverlayWidget {
     showClickable: false
     forceClickthrough: true
     fadeWhenClickthrough: false
-    // Vacío = la imagen por defecto del repo
+    // Empty = the repo's default image
     readonly property string source: Config.options.overlay.image || Paths.defaultGif
     readonly property real zoom: Config.options.overlay.imageScale
     minWidth: image.status === AnimatedImage.Ready ? Math.max(Theme.s(60), image.implicitWidth * zoom) : Theme.s(240)
@@ -26,7 +26,7 @@ OverlayWidget {
         source: !root.source ? "" : root.source.startsWith("/") ? "file://" + root.source : root.source
         playing: root.visible
         asynchronous: true
-        cache: false      // ver DesktopImages: con caché un GIF largo guarda todos sus cuadros en RAM
+        cache: false      // see DesktopImages: with cache a long GIF keeps all its frames in RAM
         smooth: true
         mipmap: true
     }

@@ -3,22 +3,22 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Cuentas de Claude Code que maneja claude-swap (cswap): verlas, ponerles alias y agregar otra.
-// Agregar usa `cswap login`: no abre el navegador, solo da el link (se abre donde esté esa cuenta) y espera el
-// código que muestra la página. La cuenta activa de Claude Code no cambia.
+// Claude Code accounts managed by claude-swap (cswap): list them, set aliases and add another one.
+// Adding uses `cswap login`: it doesn't open the browser, it only gives the link (open it wherever that account is)
+// and waits for the code the page shows. The active Claude Code account doesn't change.
 Singleton {
     id: root
 
-    // cswap se instala con uv en ~/.local/bin, fuera del PATH de la sesión de Hyprland
+    // cswap is installed with uv in ~/.local/bin, outside the Hyprland session PATH
     function cswap(args) { return ["sh", "-c", 'PATH="$HOME/.local/bin:$PATH" exec cswap "$@"', "cswap", ...args]; }
     function label(a) { return a.alias ? a.alias[0].toUpperCase() + a.alias.slice(1) : a.email; }
 
-    // ---------- lista ----------
+    // ---------- list ----------
     property var accounts: []
     property bool installed: true
     property bool loaded: false
     readonly property bool busy: listProc.running
-    // Uso (%) en el que `cswap auto` cambia de cuenta: su valor por defecto
+    // Usage (%) at which `cswap auto` switches accounts: its default
     readonly property int threshold: 90
     function refresh() { if (!listProc.running) listProc.running = true; }
     Process {
@@ -27,12 +27,12 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: {
             try { root.accounts = JSON.parse(text).accounts ?? []; root.installed = true; root.loaded = true; } catch (e) {}
         } }
-        // 127: sh no encontró cswap
+        // 127: sh didn't find cswap
         onExited: code => { if (code === 127) { root.installed = false; root.loaded = true; } }
     }
 
-    // ---------- cuenta activa (cswap switch: la que usan Claude Code, Zed y lo demás) ----------
-    property string switching: ""     // email de la que se está activando
+    // ---------- active account (cswap switch: the one Claude Code, Zed and the rest use) ----------
+    property string switching: ""     // email of the one being activated
     property string switchError: ""
     function activate(account) {
         if (switchProc.running || account.active) return;
@@ -69,8 +69,8 @@ Singleton {
         }
     }
 
-    // ---------- agregar ----------
-    // "" | starting (pidiendo el link) | link (esperando el código) | verifying | done | error
+    // ---------- add ----------
+    // "" | starting (asking for the link) | link (waiting for the code) | verifying | done | error
     property string loginState: ""
     property string loginLink: ""
     property string loginMessage: ""
@@ -89,7 +89,7 @@ Singleton {
         loginState = "verifying";
         loginProc.write(code + "\n");
     }
-    // SIGINT: cswap lo toma como cancelado y borra su carpeta temporal
+    // SIGINT: cswap takes it as cancelled and removes its temp folder
     function cancelLogin() {
         const was = loginState;
         loginState = "";
@@ -111,7 +111,7 @@ Singleton {
         stderr: SplitParser { onRead: line => root.loginLine(line) }
         onExited: code => {
             if (root.loginState === "") return;   // cancelado
-            // Lo último que dijo cswap: "Added Account 3: …", "… Nothing was changed", o el error
+            // The last thing cswap said: "Added Account 3: …", "… Nothing was changed", or the error
             const said = root.loginLines.filter(l => !/^Paste code here/.test(l) && !/^https:/.test(l));
             const result = said.find(l => /^(Added|Updated credentials)/.test(l));
             root.loginMessage = result ?? said[said.length - 1] ?? (code === 0 ? "Done" : `cswap exited with ${code}`);

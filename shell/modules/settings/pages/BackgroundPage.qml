@@ -8,18 +8,18 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Fondo de pantalla (de la carpeta del fondo actual, o la que se elija), el reloj y las imágenes/GIF del escritorio.
+// Wallpaper (from the current wallpaper's folder, or a chosen one), the clock and the desktop images/GIFs.
 Page {
     id: page
     title: "Background"
     description: "Pick a wallpaper; the colors of everything follow it."
     readonly property var clock: Config.options.background.clock
-    // Monitor al que se aplica el fondo elegido ("" = todos); Inicio lo fija al tocar un monitor.
-    // Los monitores de izquierda a derecha.
+    // Monitor the chosen wallpaper applies to ("" = all); Home sets it when a monitor is clicked.
+    // Monitors from left to right.
     readonly property string target: GlobalState.wallpaperTarget
     readonly property var screens: [...Quickshell.screens].sort((a, b) => a.x - b.x)
     function screenLabel(s) { return s.model || s.name; }
-    // Distintos por monitor: cada fondo marcado dice en cuál está
+    // Different per monitor: each marked wallpaper says which one it's on
     readonly property bool split: IiConfig.wallpapers.length > 1
 
     Section {
@@ -41,7 +41,7 @@ Page {
                         text: Config.options.background.wallpaperDir
                         onEditingFinished: Config.options.background.wallpaperDir = text.trim().replace(/^~/, Paths.home).replace(/\/$/, "")
                     }
-                    // Vacío: muestra la carpeta que se está usando
+                    // Empty: shows the folder in use
                     Label {
                         anchors { fill: dirInput }
                         visible: dirInput.text === "" && !dirInput.activeFocus
@@ -124,7 +124,7 @@ Page {
                 id: cell
                 required property string filePath
                 required property string fileName
-                // En qué monitores está este fondo (con uno elegido, solo ese cuenta)
+                // Which monitors this wallpaper is on (with one chosen, only that one counts)
                 readonly property var owners: page.screens.filter(s => (!page.target || s.name === page.target) && IiConfig.wallpaperFor(s.name) === filePath)
                 readonly property bool current: owners.length > 0
                 readonly property bool video: /\.(mp4|webm|mkv)$/i.test(fileName)
@@ -138,7 +138,7 @@ Page {
                     Image {
                         anchors.fill: parent
                         visible: !cell.video
-                        // Miniatura del caché (los originales pesan 10+ MB y dejaban la grilla vacía)
+                        // Thumbnail from the cache (originals are 10+ MB and left the grid empty)
                         source: thumbCache.source(cell.filePath)
                         sourceSize.width: thumbCache.fallback(cell.filePath) ? grid.cellWidth : 0
                         fillMode: Image.PreserveAspectCrop
@@ -211,7 +211,7 @@ Page {
         }
     }
 
-    // --- Imágenes del escritorio (modules/background/DesktopImages.qml) ---
+    // --- Desktop images (modules/background/DesktopImages.qml) ---
     readonly property var bg: Config.options.background
     function updateImage(id, changes) { bg.images = bg.images.map(i => i.id === id ? Object.assign({}, i, changes) : i); }
     function addImage(path) { bg.images = [...bg.images, { id: Date.now().toString(36), path, screen: "", positions: {}, scale: 1, opacity: 1 }]; }
@@ -248,7 +248,7 @@ Page {
             color: Theme.textDim
         }
         Repeater {
-            // Por id: mover un slider no recrea la fila mientras se arrastra
+            // By id: moving a slider doesn't recreate the row while dragging
             model: ScriptModel { values: page.bg.images.map(i => i.id) }
             Column {
                 id: imgRow
@@ -265,7 +265,7 @@ Page {
                         id: thumb
                         width: Theme.s(44); height: width; radius: Theme.s(8); color: Theme.layer2; clip: true
                         anchors.verticalCenter: parent.verticalCenter
-                        AnimatedImage { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; playing: false   // miniatura: el primer cuadro
+                        AnimatedImage { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; playing: false   // thumbnail: the first frame
                             source: imgFile.exists ? "file://" + imgRow.entry.path : "" }
                         Icon { anchors.centerIn: parent; visible: imgRow.missing; text: "broken_image"; size: Theme.s(20); color: Theme.error }
                     }

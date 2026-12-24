@@ -5,10 +5,10 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Settings → Cleanup: lo que mide y borra scripts/system/cleanup.py (tamaños, última limpieza y avance en
-// cleanup.json), el aviso cuando hay mucho para borrar y la limpieza automática de lo seguro que no pide
-// contraseña. La limpieza corre aparte del shell (setsid): sigue aunque se cierre Settings o se recargue.
-// Lo del sistema usa sudo con la contraseña escrita en la página (igual que Update), validada antes de lanzar.
+// Settings → Cleanup: what scripts/system/cleanup.py measures and deletes (sizes, last cleanup and progress in
+// cleanup.json), the notice when there's a lot to delete, and the automatic cleanup of the safe items that don't
+// need a password. Cleanup runs apart from the shell (setsid): it keeps going if Settings closes or reloads.
+// System items use sudo with the password typed in the page (same as Update), checked before launching.
 Singleton {
     id: root
 
@@ -26,16 +26,16 @@ Singleton {
     property bool lockAlive: false
     property bool starting: false
     property real launchedAt: 0
-    // El JSON dice "running" para siempre si el proceso murió a mitad: manda el lock
+    // The JSON says "running" forever if the process died midway: the lock wins
     readonly property bool running: starting || (run?.state === "running" && lockAlive)
     property bool hookInstalled: false
     readonly property bool hookBusy: hookProc.running
     property string hookError: ""
-    // Contraseña de sudo: idle | checking | wrong | failed (como Updates)
+    // sudo password: idle | checking | wrong | failed (like Updates)
     property string authState: "idle"
     signal launched()
 
-    // Grupos: safe (marcado por defecto), review (tú decides), no (no recomendado). Lo del sistema pide contraseña
+    // Groups: safe (checked by default), review (you decide), no (not recommended). System items need a password
     readonly property var rootIds: ["pkgcache", "coredumps", "journal", "orphans"]
     function group(id) {
         if (id === "mise" && items.mise?.active) return "review";
@@ -45,14 +45,14 @@ Singleton {
     readonly property var present: order.filter(id => items[id] !== undefined)
     readonly property var safeIds: present.filter(id => group(id) === "safe" && (items[id]?.size ?? 0) > 0)
     readonly property real safeTotal: safeIds.reduce((a, id) => a + items[id].size, 0)
-    // Lo automático: lo seguro que no necesita contraseña (paquetes y logs los cubren el hook y systemd)
+    // Automatic: the safe items that need no password (packages and logs are covered by the hook and systemd)
     readonly property var autoIds: safeIds.filter(id => !rootIds.includes(id))
 
     function size(n) {
         if (!(n > 0)) return "0 B";
         const units = ["B", "KB", "MB", "GB", "TB"];
         let i = 0;
-        // En base 1024 como df -h, du -h y paccache (lo que se ve en la terminal)
+        // Base 1024 like df -h, du -h and paccache (what you see in the terminal)
         while (n >= 1000 && i < units.length - 1) { n /= 1024; i++; }
         return (i < 2 || n >= 10 ? Math.round(n) : n.toFixed(1)) + " " + units[i];
     }
@@ -62,14 +62,14 @@ Singleton {
         measureProc.command = ["nice", "-n", "10", "ionice", "-c3", "python3", "-B", script, "measure", ...(ids ?? [])];
         measureProc.running = true;
     }
-    // Al abrir la página: se mide si no hay datos o tienen más de una hora
+    // When the page opens: measure if there's no data or it's over an hour old
     function measureIfStale() {
         if (!data?.measuredAt || Date.now() - data.measuredAt > 3600000) measure();
     }
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
-    property var pending: null   // { ids, orphans, passFile } mientras se valida la contraseña
+    property var pending: null   // { ids, orphans, passFile } while the password is being checked
     function resetAuth() { if (!authProc.running) authState = "idle"; }
-    // Con algo del sistema: sudo -k valida la contraseña y la deja en un archivo 0600 que el script lee y borra
+    // With system items: sudo -k checks the password and leaves it in a 0600 file the script reads and deletes
     function startClean(ids, orphans, pass) {
         if (running || authProc.running || ids.length === 0) return;
         if (!ids.some(id => rootIds.includes(id))) { clean(ids, orphans, "", ""); launched(); return; }
@@ -95,7 +95,7 @@ Singleton {
     function openLog() {
         if (run?.log) Quickshell.execDetached([Config.options.launcher.terminal, "--title", "Cleanup log", "less", "+G", run.log]);
     }
-    function load() {}   // shell.qml lo nombra al iniciar para que corran el aviso y la limpieza automática
+    function load() {}   // shell.qml calls it at startup so the notice and the automatic cleanup run
     function setHook(on, pass) {
         if (hookProc.running) return;
         hookError = "";
@@ -131,7 +131,7 @@ Singleton {
             }
         }
     }
-    // flock -n falla mientras una limpieza tiene el lock
+    // flock -n fails while a cleanup holds the lock
     Process {
         id: lockProc
         command: ["flock", "-n", root.lockFile, "true"]
@@ -146,7 +146,7 @@ Singleton {
         running: true
         onExited: code => root.hookInstalled = code === 0
     }
-    // La contraseña entra solo por stdin; exit 3 = incorrecta
+    // The password goes in through stdin only; exit 3 = wrong
     Process {
         id: hookProc
         onRunningChanged: {
@@ -175,10 +175,10 @@ Singleton {
             else root.authState = code === 3 ? "wrong" : "failed";
         }
     }
-    // Si el script no llegó a arrancar, el archivo con la contraseña no queda dando vueltas
+    // If the script never started, the password file doesn't stay around
     Timer { id: passFileCleanup; property string file; interval: 60000; onTriggered: Quickshell.execDetached(["rm", "-f", "--", file]) }
 
-    // ---- aviso y limpieza automática (al iniciar sesión y cada 6 h) ----
+    // ---- notice and automatic cleanup (at login and every 6 h) ----
     FileView {
         id: scheduleFile
         path: Paths.shellState + "/cleanup-schedule.json"
@@ -186,7 +186,7 @@ Singleton {
         atomicWrites: true
         printErrors: false
         onLoadFailed: writeAdapter()
-        // autoSince: la limpieza automática cuenta desde que se activó, no borra nada la primera vez
+        // autoSince: automatic cleanup counts from when it was enabled, it deletes nothing the first time
         JsonAdapter { id: schedule; property real autoSince: 0; property real lastChecked: 0; property real lastReminded: 0 }
     }
     readonly property int autoDays: cfg.auto === "weekly" ? 7 : cfg.auto === "monthly" ? 30 : 0

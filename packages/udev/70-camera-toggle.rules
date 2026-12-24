@@ -1,13 +1,13 @@
-# Settings → Camera: apagar/prender la cámara sin contraseña.
+# Settings → Camera: turn the camera off/on without a password.
 #
-# Apagarla = escribir 0 en `authorized` de sus interfaces USB de vídeo (clase 0e): el kernel las suelta y
-# desaparecen sus /dev/videoN, pero el resto del dispositivo (el micrófono) sigue. Por defecto solo root
-# puede escribir ese archivo; esto se lo deja al grupo video (el usuario ya está en él).
-# Al prenderla el kernel no le vuelve a enganchar el driver solo: también se deja escribir en
-# /sys/bus/usb/drivers/uvcvideo/bind (solo engancha interfaces de vídeo a uvcvideo).
-# Lo usa `shellctl camera set` (shell/tools/shellctl/src/camera.rs).
-# La instala `setup post` (paso hwfix) y `setup update`; "!= remove" para que el `udevadm trigger` (change)
-# de la instalación ya la aplique sin reiniciar.
+# Turning it off = writing 0 to `authorized` on its USB video interfaces (class 0e): the kernel releases them and
+# their /dev/videoN disappear, but the rest of the device (the microphone) stays. By default only root
+# can write that file; this hands it to the video group (the user is already in it).
+# When turning it on the kernel doesn't reattach the driver by itself: writing to
+# /sys/bus/usb/drivers/uvcvideo/bind is allowed too (it only attaches video interfaces to uvcvideo).
+# Used by `shellctl camera set` (shell/tools/shellctl/src/camera.rs).
+# Installed by `setup post` (hwfix step) and `setup update`; "!= remove" so the install's `udevadm trigger` (change)
+# applies it without rebooting.
 
 ACTION!="remove", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ATTR{bInterfaceClass}=="0e", RUN+="/usr/bin/chgrp video /sys%p/authorized", RUN+="/usr/bin/chmod g+w /sys%p/authorized"
 ACTION!="remove", SUBSYSTEM=="drivers", KERNEL=="uvcvideo", RUN+="/usr/bin/chgrp video /sys%p/bind", RUN+="/usr/bin/chmod g+w /sys%p/bind"

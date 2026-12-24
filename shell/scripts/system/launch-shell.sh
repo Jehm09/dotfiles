@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Lanza el shell (qs -p <esta carpeta del shell>). Lo usan autostart.lua, Ctrl+Super+R y `setup` al reiniciar la barra.
+# Launches the shell (qs -p <this shell folder>). Used by autostart.lua, Ctrl+Super+R and `setup` when restarting the bar.
 #
-# Si todas las pantallas conectadas están en la NVIDIA, solo carga el EGL de NVIDIA: si no, glvnd carga también Mesa
-# (la gráfica integrada AMD), que el shell nunca usa (~30 MB de RAM). Con alguna pantalla en otra gráfica (portátil,
-# un monitor en la salida de la placa) arranca como siempre. Las apps que abre el shell heredan la variable; con todas
-# las pantallas en la NVIDIA usarían esa igual.
+# If every connected screen is on the NVIDIA card, only NVIDIA's EGL is loaded: otherwise glvnd also loads Mesa
+# (the AMD iGPU), which the shell never uses (~30 MB of RAM). With any screen on another GPU (laptop,
+# a monitor on the board output) it starts as usual. Apps the shell opens inherit the variable; with every
+# screen on the NVIDIA card they'd use it anyway.
 #
-#   launch-shell.sh            arranca el shell
-#   launch-shell.sh --check    solo dice qué EGL usaría
+#   launch-shell.sh            starts the shell
+#   launch-shell.sh --check    only says which EGL it would use
 set -uo pipefail
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -34,6 +34,6 @@ if [[ ${1-} == --check ]]; then
     exit 0
 fi
 
-# Sin los mensajes de depuración de Quickshell (D-Bus de NetworkManager, Bluetooth, MPRIS): llenaban el log y
-# `qs log -f` se caía al leerlo. Los console.log del shell (qml) se quedan; tampoco los avisos de propiedades D-Bus.
+# Without Quickshell debug messages (NetworkManager D-Bus, Bluetooth, MPRIS): they filled the log and
+# `qs log -f` crashed reading it. The shell's console.log (qml) stays; D-Bus property warnings don't.
 exec qs -p "$dir" --log-rules '*.debug=false;qml.debug=true;quickshell.dbus.properties.warning=false' "$@"

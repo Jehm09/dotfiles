@@ -3,7 +3,7 @@ import qs.common
 import qs.services
 import qs.modules.media
 
-// Tarjeta de música (estilo en Settings → Interface → Music player); se pliega cuando no hay nada sonando.
+// Music card (style in Settings → Interface → Music player); folds when nothing is playing.
 Item {
     id: root
     readonly property bool show: !!Media.player

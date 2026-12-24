@@ -3,7 +3,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Lista vertical de opciones con radio (dispositivos de audio, monitores…).
+// Vertical list of radio options (audio devices, monitors…).
 Column {
     id: root
     property var options: []          // [{ value, label, sub?, icon? }]

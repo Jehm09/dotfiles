@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// Pestaña del selector para compartir: aparece subiendo un poco cuando se la elige.
+// Share picker tab: rises a bit when it's chosen.
 Item {
     id: root
     property bool current: false

@@ -1,8 +1,8 @@
 import QtQuick
 import qs.common
 
-// Ícono del clima (barra, calendario, relojes): el glifo de Material de contorno, como en el mockup 37 (Joe los
-// prefirió a los rellenos). El sol despejado va en amarillo; el resto, en el color que se pida.
+// Weather icon (bar, calendar, clocks): the outlined Material glyph (Joe preferred them to the
+// filled ones). Clear sun is yellow; the rest, whatever color is asked for.
 Item {
     id: root
     property string name: "cloud"

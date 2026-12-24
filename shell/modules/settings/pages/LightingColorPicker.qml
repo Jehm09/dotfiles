@@ -6,13 +6,13 @@ import qs.common.widgets
 import qs.services
 import "lightingfx.js" as Fx
 
-// Color de Lighting (mockup 15 A): del fondo (sigue al fondo), presets fijos o uno propio.
-// value: hex o "wp:0|1|2" (primario/secundario/terciario del fondo). showCurrent: tarjeta con el color elegido.
+// Lighting color: from the wallpaper (follows it), fixed presets or a custom one.
+// value: hex or "wp:0|1|2" (wallpaper primary/secondary/tertiary). showCurrent: card with the chosen color.
 Item {
     id: root
     property string value: "#ffffff"
     property bool showCurrent: true
-    // Color 2 de la escena: "Auto" (valor "") deja que cada efecto elija su segundo color como antes
+    // Scene color 2: "Auto" (value "") lets each effect pick its second color
     property bool allowAuto: false
     signal picked(string value)
 
@@ -31,7 +31,7 @@ Item {
         scale: swHover.hovered ? 1.08 : 1
         Behavior on scale { NumberAnimation { duration: 120 } }
         Behavior on color { ColorAnimation { duration: 250 } }
-        // Anillo de selección separado del color por un hueco, como en el mockup
+        // Selection ring separated from the color by a gap
         Rectangle {
             anchors.centerIn: parent
             width: parent.width + Theme.s(8); height: width; radius: width / 2
@@ -52,7 +52,7 @@ Item {
         Label { text: parent.hint; color: Theme.outline; font.pixelSize: Theme.s(11); leftPadding: Theme.s(4); anchors.verticalCenter: parent.verticalCenter }
     }
 
-    // ---------- el color elegido y de dónde sale ----------
+    // ---------- the chosen color and where it comes from ----------
     Rectangle {
         id: current
         visible: root.showCurrent
@@ -87,7 +87,7 @@ Item {
         }
     }
 
-    // ---------- grupos ----------
+    // ---------- groups ----------
     Column {
         id: groups
         anchors { left: current.visible ? current.right : parent.left; leftMargin: current.visible ? Theme.s(22) : 0; right: parent.right }
@@ -179,7 +179,7 @@ Item {
                     Icon { text: "auto_fix"; size: Theme.s(16); color: root.value === "" ? Theme.textOnPrimaryContainer : Theme.primary; anchors.verticalCenter: parent.verticalCenter }
                     Label { text: "Auto"; color: root.value === "" ? Theme.textOnPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
                 }
-                // Selector: saturación/brillo y tono
+                // Picker: saturation/brightness and hue
                 Rectangle {
                     id: wheel
                     property bool shown: false

@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Indicador flotante de volumen / micrófono / brillo. Salta solo cuando cambia algo (no al arrancar).
+// Floating volume / mic / brightness indicator. Shows only when something changes (not at startup).
 Singleton {
     id: root
     property bool visible: false
@@ -29,7 +29,7 @@ Singleton {
         function onSourceMutedChanged() { root.show("mic", Audio.micVolume, Audio.sourceMuted); }
     }
 
-    // Brillo: brightnessctl (portátil). En monitores de escritorio sin backlight no hace nada.
+    // Brightness: brightnessctl (laptops). Does nothing on desktop monitors without a backlight.
     Process {
         id: bright
         stdout: StdioCollector {

@@ -2,16 +2,16 @@ import QtQuick
 import Quickshell
 import qs.common
 
-// Etiqueta flotante sobre el elemento donde se declara. Se dibuja en la raíz de la ventana para que
-// ningún `clip` de los contenedores la corte (panel del sidebar, tarjeta de abajo), y se corre para
-// quedar entera dentro de la ventana; si no entra arriba, va debajo.
-// Se destruye junto con el elemento donde se declaró (ese sigue siendo su dueño, aunque se dibuje afuera).
-// En la barra (su ventana tiene `tooltipBelow`) va en un popup aparte, debajo de la barra: adentro no hay lugar.
+// Floating label over the item where it's declared. Drawn at the window root so no container
+// `clip` cuts it (sidebar panel, bottom card), and shifted to stay fully inside the window;
+// if it doesn't fit above, it goes below.
+// Destroyed along with the item where it was declared (that one stays its owner, even if drawn outside).
+// On the bar (its window has `tooltipBelow`) it goes in a separate popup below the bar: there's no room inside.
 Rectangle {
     id: root
     property alias text: label.text
     property bool shown: true
-    // Elemento al que acompaña: el padre visual donde se declaró
+    // Item it goes with: the visual parent where it was declared
     property Item anchorItem: null
     readonly property bool active: shown && !!anchorItem && anchorItem.visible
     readonly property var hostWindow: anchorItem?.QsWindow.window ?? null

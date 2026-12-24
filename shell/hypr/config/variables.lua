@@ -1,6 +1,6 @@
--- Apps y valores que usan los demás archivos (se cargan primero)
+-- Apps and values used by the other files (loaded first)
 
--- Llamadas al shell por IPC (qs -p <shell> ipc call <target> <función>)
+-- Shell calls over IPC (qs -p <shell> ipc call <target> <function>)
 shellIpc = "qs -p " .. SHELL_DIR .. " ipc call"
 
 -- Apps
@@ -14,7 +14,7 @@ codeEditor = SHELL_DIR .. "/scripts/apps/launch_first_available.sh 'zeditor' 'ze
 officeSoftware = SHELL_DIR .. "/scripts/apps/launch_first_available.sh 'wps' 'onlyoffice-desktopeditors' 'libreoffice'"
 textEditor = SHELL_DIR .. "/scripts/apps/launch_first_available.sh 'kate' 'gnome-text-editor' 'emacs'"
 volumeMixer = SHELL_DIR .. "/scripts/apps/launch_first_available.sh 'pavucontrol-qt' 'pavucontrol'"
--- Settings del shell: una sola ventana (si está en otro workspace la trae al actual)
+-- Shell Settings: a single window (if it's on another workspace, brings it to the current one)
 settingsApp = shellIpc .. " settings toggle"
 taskManager = SHELL_DIR .. "/scripts/apps/launch_first_available.sh 'command -v btop && kitty -1 fish -c btop' 'gnome-system-monitor' 'plasma-systemmonitor --page-name Processes'"
 

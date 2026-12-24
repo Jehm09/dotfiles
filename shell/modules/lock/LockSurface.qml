@@ -8,17 +8,17 @@ import qs.common.widgets
 import qs.services
 import qs.modules.background
 
-// Lo que se ve en cada monitor bloqueado (y en la pantalla de inicio, greeter.qml): fondo desenfocado, reloj,
-// campo de contraseña y apagado.
-// Arranca igual que el escritorio (fondo nítido, reloj en su lugar) y de ahí desenfoca y lleva el reloj al centro.
+// What each locked monitor shows (and the login screen, greeter.qml): blurred wallpaper, clock,
+// password field and power.
+// Starts like the desktop (sharp wallpaper, clock in place) and from there blurs and moves the clock to the center.
 Item {
     id: root
     required property var lock
     property var screen
     readonly property bool isMain: screen?.name === Screens.mainName
 
-    // Entrada: el fondo se acerca y desenfoca, el reloj va al centro y el resto sube con un fundido.
-    // Al desbloquear (lock.leaving) lo mismo al revés y más rápido; el greeter no tiene `leaving`
+    // Entrance: the wallpaper zooms in and blurs, the clock goes to the center and the rest rises with a fade.
+    // On unlock (lock.leaving) the same in reverse and faster; the greeter has no `leaving`
     property real appear: 0
     readonly property bool leaving: root.lock.leaving ?? false
     Component.onCompleted: appear = 1
@@ -37,13 +37,13 @@ Item {
         function onFailCountChanged() { shake.restart(); }
     }
 
-    // --- fondo ---
+    // --- wallpaper ---
     Image {
         id: wall
         anchors.fill: parent
         source: { const p = IiConfig.displayFor(root.screen?.name ?? ""); return p ? "file://" + p : ""; }
         fillMode: Image.PreserveAspectCrop
-        // Sin carga asíncrona: el primer cuadro ya tiene que ser el escritorio, si no se ve un destello
+        // No async loading: the first frame must already be the desktop, otherwise there's a flash
         asynchronous: false
         sourceSize: Qt.size(root.width, root.height)
         visible: false
@@ -67,10 +67,10 @@ Item {
         }
     }
 
-    // Clic en cualquier lado = devolver el foco al campo
+    // Click anywhere = give focus back to the field
     MouseArea { anchors.fill: parent; onClicked: input.forceActiveFocus() }
 
-    // --- arriba: estado ---
+    // --- top: status ---
     Row {
         anchors { top: parent.top; right: parent.right; margins: Theme.s(24) }
         spacing: Theme.s(14)
@@ -85,8 +85,8 @@ Item {
         Icon { text: "lock"; fill: true; color: Theme.textDim }
     }
 
-    // --- centro: reloj, el mismo widget del escritorio. Si en este monitor está en el escritorio, sale
-    // de ahí; si no, aparece ya centrado ---
+    // --- center: clock, the same desktop widget. If it's on this monitor's desktop, it starts
+    // from there; otherwise it appears already centered ---
     ClockFace {
         id: face
         screenName: root.screen?.name ?? ""
@@ -100,7 +100,7 @@ Item {
         opacity: slides ? 1 : root.appear
     }
 
-    // --- contraseña ---
+    // --- password ---
     Item {
         id: passwordBox
         anchors.horizontalCenter: parent.horizontalCenter
@@ -165,8 +165,8 @@ Item {
                 color: Theme.textDim
             }
 
-            // Puntos de la contraseña: entran con un pequeño rebote. Un ListModel y no `model: length`,
-            // que recrearía todos los puntos (y los haría parpadear) con cada letra
+            // Password dots: enter with a small bounce. A ListModel and not `model: length`,
+            // which would recreate every dot (and make them blink) with each letter
             ListModel { id: dots }
             Connections {
                 target: root.lock
@@ -228,7 +228,7 @@ Item {
         }
     }
 
-    // --- abajo: música ---
+    // --- bottom: music ---
     Rectangle {
         visible: !!Media.player && root.isMain
         anchors { bottom: parent.bottom; bottomMargin: Theme.s(28); horizontalCenter: parent.horizontalCenter }
@@ -255,7 +255,7 @@ Item {
         }
     }
 
-    // --- abajo a la derecha: apagado ---
+    // --- bottom right: power ---
     Row {
         anchors { bottom: parent.bottom; right: parent.right; margins: Theme.s(24) }
         spacing: Theme.s(6)

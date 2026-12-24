@@ -2,8 +2,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Encuadre redondo sobre una imagen (pantalla del cooler, foto de usuario): el círculo se arrastra, el zoom
-// (slider o rueda) lo achica. `crop` queda en píxeles del original: { x, y, size, w, h }.
+// Round framing over an image (cooler screen, user picture): the circle is dragged, zoom
+// (slider or wheel) makes it smaller. `crop` is in original pixels: { x, y, size, w, h }.
 Rectangle {
     id: stage
     property string path
@@ -11,17 +11,17 @@ Rectangle {
     property real srcH: 0
     property bool busy: false
     property real zoom: 1
-    property real cxN: 0.5              // centro del círculo, en fracción del original
+    property real cxN: 0.5              // circle center, as a fraction of the original
     property real cyN: 0.5
 
-    // Lado del cuadrado (px del original) y centro, sin salirse de la imagen
+    // Square side (original px) and center, without leaving the image
     readonly property real side: Math.min(srcW, srcH) / zoom
     readonly property real cx: Math.max(side / 2, Math.min(srcW - side / 2, cxN * srcW))
     readonly property real cy: Math.max(side / 2, Math.min(srcH - side / 2, cyN * srcH))
     readonly property var crop: srcW ? { x: Math.round(cx - side / 2), y: Math.round(cy - side / 2), size: Math.round(side), w: srcW, h: srcH } : ({})
 
     function reset() { zoom = 1; cxN = 0.5; cyN = 0.5; }
-    // Vuelve a un encuadre guardado si es de la misma imagen (mismo tamaño)
+    // Goes back to a saved framing if it's the same image (same size)
     function restore(c) {
         if (!c || !(c.size > 0) || c.w !== srcW || c.h !== srcH) return;
         zoom = Math.min(srcW, srcH) / c.size;
@@ -35,7 +35,7 @@ Rectangle {
         anchors.centerIn: parent
         width: stage.srcW * stage.k; height: stage.srcH * stage.k
         AnimatedImage { anchors.fill: parent; source: stage.path ? "file://" + stage.path : ""; playing: false; cache: false; asynchronous: true }
-        // Afuera del círculo, oscurecido: un borde enorme alrededor
+        // Outside the circle, darkened: a huge border around it
         Rectangle {
             readonly property real d: stage.side * stage.k
             readonly property real b: Theme.s(1400)

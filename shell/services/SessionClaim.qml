@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// El shell es el agente polkit y el servidor de notificaciones: cierra los de otros escritorios que los tengan
-// tomados (scripts/session/claim-session.sh) y avisa para registrarse de nuevo. En modo "alongside" no hace nada.
+// The shell is the polkit agent and the notification server: closes other desktops' ones holding them
+// (scripts/session/claim-session.sh) and asks them to register again. In "alongside" mode it does nothing.
 Singleton {
     id: root
     readonly property bool enabled: Quickshell.env("SHELL_DEV_ALONGSIDE") !== "1"

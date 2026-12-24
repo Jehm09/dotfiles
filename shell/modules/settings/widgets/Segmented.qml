@@ -3,12 +3,12 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Selector de opciones en línea. options: [{ value, label, icon?, hint? }] o lista de strings (hint: atajo, p. ej. "1").
+// Inline option picker. options: [{ value, label, icon?, hint? }] or a list of strings (hint: shortcut, e.g. "1").
 Rectangle {
     id: root
     property var options: []
     property var value
-    property bool fill: false     // opciones del mismo ancho, ocupando todo el ancho dado
+    property bool fill: false     // equal-width options, filling the whole given width
     signal picked(var value)
 
     readonly property var items: options.map(o => typeof o === "object" ? o : { value: o, label: o })
@@ -21,7 +21,7 @@ Rectangle {
 
     Rectangle {
         id: knob
-        // rep.count: re-evaluar cuando ya existen los delegados (itemAt no avisa)
+        // rep.count: re-evaluate once the delegates exist (itemAt doesn't notify)
         readonly property Item target: rep.count, rep.itemAt(root.items.findIndex(i => i.value === root.value))
         visible: !!target
         x: target ? row.x + target.x : 0

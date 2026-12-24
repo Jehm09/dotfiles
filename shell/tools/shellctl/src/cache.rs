@@ -1,11 +1,11 @@
-//! `shellctl cache-clean [--apply] [--daily]`: mantiene chicos los cachés que crecen sin límite.
+//! `shellctl cache-clean [--apply] [--daily]`: keeps caches that grow without limit small.
 //!
-//! - Miniaturas (`~/.cache/thumbnails`, compartidas con los gestores de archivos): borra las de archivos que ya no
-//!   existen y, si pasan de 200 MB, las menos usadas primero. Las de discos sin montar no se tocan.
-//! - Reportes de fallos de Quickshell (`~/.cache/quickshell/crashes`): quedan los 5 más nuevos y de menos de 14 días.
+//! - Thumbnails (`~/.cache/thumbnails`, shared with file managers): deletes those of files that no longer
+//!   exist and, above 200 MB, the least used first. Thumbnails of unmounted disks are left alone.
+//! - Quickshell crash reports (`~/.cache/quickshell/crashes`): keeps the 5 newest, under 14 days old.
 //!
-//! Por defecto solo muestra qué borraría; `--apply` borra. `--daily` (lo usa el shell al arrancar) no hace nada si
-//! ya corrió en las últimas 24 h.
+//! By default it only shows what it would delete; `--apply` deletes. `--daily` (used by the shell at startup)
+//! does nothing if it already ran in the last 24 h.
 
 use crate::sys;
 use std::fs;
@@ -55,10 +55,10 @@ fn age(path: &Path) -> Option<Duration> {
     SystemTime::now().duration_since(fs::metadata(path).ok()?.modified().ok()?).ok()
 }
 
-/// (huérfanas, las que sobran del tope) con su tamaño
+/// (orphaned, over the cap) with their size
 fn thumbnails(root: &Path) -> (Vec<(PathBuf, u64)>, Vec<(PathBuf, u64)>) {
     let mut orphans = Vec::new();
-    let mut kept = Vec::new(); // (ruta, tamaño, último uso)
+    let mut kept = Vec::new(); // (path, size, last use)
     for dir in fs::read_dir(root).into_iter().flatten().flatten() {
         for entry in fs::read_dir(dir.path()).into_iter().flatten().flatten() {
             let path = entry.path();
@@ -70,7 +70,7 @@ fn thumbnails(root: &Path) -> (Vec<(PathBuf, u64)>, Vec<(PathBuf, u64)>) {
             }
         }
     }
-    // Si se pasa del tope, se van las menos usadas
+    // Over the cap: the least used go first
     kept.sort_by_key(|k| std::cmp::Reverse(k.2));
     let mut total = 0;
     let over = kept.into_iter().filter_map(|(path, len, _)| {
@@ -80,7 +80,7 @@ fn thumbnails(root: &Path) -> (Vec<(PathBuf, u64)>, Vec<(PathBuf, u64)>) {
     (orphans, over)
 }
 
-/// El archivo original de una miniatura (PNG con el texto `Thumb::URI` = file:///…), si es local
+/// A thumbnail's original file (PNG with the `Thumb::URI` = file:///… text), if it is local
 fn thumb_source(png: &Path) -> Option<PathBuf> {
     let mut head = vec![0; 4096];
     let n = std::io::Read::read(&mut fs::File::open(png).ok()?, &mut head).ok()?;
@@ -110,14 +110,14 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// Un disco externo sin montar: lo más profundo que existe de la ruta es la carpeta de montajes
+/// An unmounted external disk: the deepest existing part of the path is the mounts folder
 fn on_unmounted_disk(path: &Path) -> bool {
     let user_media = format!("/run/media/{}", std::env::var("USER").unwrap_or_default());
     let deepest = path.ancestors().find(|a| a.exists()).unwrap_or(Path::new("/"));
     [Path::new("/mnt"), Path::new("/media"), Path::new(&user_media)].contains(&deepest)
 }
 
-/// Reportes que sobran: más allá de los CRASHES_KEEP más nuevos o más viejos que CRASHES_MAX_AGE
+/// Excess reports: beyond the CRASHES_KEEP newest, or older than CRASHES_MAX_AGE
 fn crash_reports(root: &Path) -> Vec<(PathBuf, u64)> {
     let mut dirs: Vec<(PathBuf, SystemTime)> = fs::read_dir(root).into_iter().flatten().flatten()
         .filter_map(|e| Some((e.path(), e.metadata().ok().filter(|m| m.is_dir())?.modified().ok()?)))

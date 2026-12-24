@@ -3,8 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
-// Ventanas propias del shell (Settings, Calendar): encontrarlas en Hyprland y traerlas al workspace
-// actual si ya estaban abiertas en otro (como en end-4).
+// The shell's own windows (Settings, Calendar): find them in Hyprland and bring them to the current
+// workspace if they were already open on another.
 Singleton {
     function toplevel(title) { return Hyprland.toplevels.values.find(t => t.title === title) ?? null; }
     function addr(t) { return t.address.startsWith("0x") ? t.address : "0x" + t.address; }

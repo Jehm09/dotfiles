@@ -6,9 +6,9 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Disks: arriba la salud de cada disco (DiskHealthSection.qml). Abajo Cleanup: mide lo que se acumula
-// (cachés de paquetes, compilaciones, Docker, volcados…), marca qué tan seguro es
-// borrar cada cosa y lo borra mostrando antes exactamente qué. Mide y borra scripts/system/cleanup.py (services/Cleanup.qml).
+// Disks: on top each disk's health (DiskHealthSection.qml). Below, Cleanup: measures what piles up
+// (package caches, builds, Docker, dumps…), marks how safe each thing is to delete
+// and deletes it showing exactly what first. scripts/system/cleanup.py measures and deletes (services/Cleanup.qml).
 Page {
     id: page
     title: "Disks"
@@ -50,7 +50,7 @@ Page {
         return "";
     }
     function browserNames(list) { return list.map(b => ({ brave: "Brave", chrome: "Chrome", chromium: "Chromium", firefox: "Firefox" })[b] ?? b).join(", "); }
-    // Línea de cada cosa en el diálogo de confirmación
+    // Line for each thing in the confirmation dialog
     function what(id) {
         const it = items[id] ?? {};
         switch (id) {
@@ -70,7 +70,7 @@ Page {
         return "";
     }
 
-    // Selección: lo seguro marcado por defecto; los huérfanos desmarcados en la lista se conservan
+    // Selection: safe items checked by default; orphans unchecked in the list are kept
     property var picked: ({})
     property var keepOrphans: []
     property bool showOrphans: false
@@ -87,7 +87,7 @@ Page {
 
     Component.onCompleted: Cleanup.measureIfStale()
 
-    // El campo se vacía apenas se envía; el diálogo se cierra cuando la limpieza arranca
+    // The field clears as soon as it's sent; the dialog closes when the cleanup starts
     function submitClean() {
         if (Cleanup.authState === "checking") return;
         if (needsPassword && cleanPass.text.length === 0) { cleanPass.input.forceActiveFocus(); return; }
@@ -103,7 +103,7 @@ Page {
         hookPass.text = "";
         Cleanup.setHook(!Cleanup.hookInstalled, pw);
     }
-    // Cuando el hook cambió (o falló con otra cosa que la contraseña), se cierra la fila
+    // When the hook changed (or failed with something other than the password), the row closes
     Connections { target: Cleanup; function onHookInstalledChanged() { page.hookAsking = false; } }
 
     component CheckMark: Rectangle {
@@ -123,7 +123,7 @@ Page {
     DiskHealthSection {}
     GroupTitle { text: "Cleanup" }
 
-    // ---- disco y botón ----
+    // ---- disk and button ----
     Rectangle {
         visible: !Cleanup.running
         width: parent.width
@@ -169,7 +169,7 @@ Page {
         }
     }
 
-    // ---- limpiando: pasos como el update de paquetes ----
+    // ---- cleaning: steps like the package update ----
     Rectangle {
         id: progress
         visible: Cleanup.running
@@ -203,7 +203,7 @@ Page {
         }
     }
 
-    // ---- lo que se puede borrar, por grupo ----
+    // ---- what can be deleted, by group ----
     Repeater {
         model: page.groups
         delegate: Column {
@@ -229,7 +229,7 @@ Page {
                     border.width: 1; border.color: Theme.line
                     opacity: empty ? 0.55 : 1
                     HoverHandler { id: hover }
-                    // Debajo de todo: los clics en la lista de huérfanos no marcan/desmarcan la tarjeta
+                    // Below everything: clicks on the orphan list don't check/uncheck the card
                     MouseArea { anchors.fill: parent; enabled: !card.empty && !Cleanup.running; cursorShape: Qt.PointingHandCursor; onClicked: page.toggle(card.id) }
 
                     CheckMark { id: check; x: Theme.s(14); y: Theme.s(10) + Theme.s(9); checked: page.isChecked(card.id) }
@@ -255,7 +255,7 @@ Page {
                             wrapMode: Text.WordWrap; elide: Text.ElideNone
                             text: page.describe(card.id); color: Theme.textDim; font.pixelSize: Theme.s(11.5)
                         }
-                        // Huérfanos: la lista, para desmarcar los que se quieran conservar
+                        // Orphans: the list, to uncheck the ones to keep
                         Label {
                             visible: card.id === "orphans" && page.orphanPackages.length > 0
                             text: page.showOrphans ? "Hide the list" : "See the list"
@@ -308,7 +308,7 @@ Page {
         color: Theme.textDim
     }
 
-    // ---- mantenerlo limpio ----
+    // ---- keep it clean ----
     GroupTitle { text: "Keep it clean" }
     Section {
         SettingRow { divider: false; label: "Remind me"; description: "A notification when 20 GB or more can go, or when the disk is under 15% free"
@@ -321,7 +321,7 @@ Page {
             description: "So it never grows again (keeps 2 versions). A pacman hook: adding or removing it asks for your password"
             Switch { checked: Cleanup.hookInstalled !== page.hookAsking; enabled: !Cleanup.hookBusy
                 onToggled: { page.hookAsking = !page.hookAsking; Cleanup.hookError = ""; if (page.hookAsking) hookPass.input.forceActiveFocus(); } } }
-        // Contraseña para el hook, en la misma página (como Update)
+        // Password for the hook, on the same page (like Update)
         Row {
             visible: page.hookAsking
             leftPadding: Theme.s(0); bottomPadding: Theme.s(10)
@@ -358,7 +358,7 @@ Page {
         }
     }
 
-    // ---- confirmación con la lista exacta ----
+    // ---- confirmation with the exact list ----
     Modal {
         id: confirm
         title: `Clean ${Cleanup.size(page.chosenTotal)}?`
@@ -387,7 +387,7 @@ Page {
                 }
             }
         }
-        // Contraseña de sudo solo si hay algo del sistema (como Update): se valida antes de lanzar
+        // sudo password only if there's something system-wide (like Update): checked before launching
         Column {
             visible: page.needsPassword
             width: parent.width; topPadding: Theme.s(12)

@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Slider con su valor al lado. value/from/to en unidades reales; suffix para mostrar ("%", "px"…).
+// Slider with its value beside it. value/from/to in real units; suffix for display ("%", "px"…).
 Row {
     id: root
     property real value
@@ -12,13 +12,13 @@ Row {
     property string suffix: ""
     property real displayFactor: 1
     property int decimals: 0
-    // false: solo avisa al soltar (mientras se arrastra cambia el número). Para lo que mueve el propio slider,
-    // como la escala de la interfaz: en vivo, todo se agranda bajo el mouse y no se puede ajustar
+    // false: only reports on release (while dragging the number changes). For things the slider itself moves,
+    // like the UI scale: live, everything grows under the mouse and it can't be adjusted
     property bool live: true
     property real pending: value
     signal moved(real value)
     spacing: Theme.s(10)
-    // El número cuenta hasta el valor nuevo al mismo ritmo que se desliza la perilla
+    // The number counts to the new value at the same pace the knob slides
     property real shownValue: value
     Behavior on shownValue { enabled: !slider.pressed && !Theme.reduceMotion; Anim { duration: 350 } }
 
@@ -30,14 +30,14 @@ Row {
         onMoved: v => {
             let x = root.from + v * (root.to - root.from);
             if (root.stepSize > 0) x = Math.round(x / root.stepSize) * root.stepSize;
-            // Sin `live`: arrastrando solo cambia el número y se aplica al soltar; la rueda (sin presionar), al toque.
-            // (No resetear `pending` en pressedChanged: llega DESPUÉS del clic y se perdía el valor clicado)
+            // Without `live`: dragging only changes the number and applies on release; the wheel (not pressed), right away.
+            // (Don't reset `pending` in pressedChanged: it arrives AFTER the click and the clicked value was lost)
             if (root.live || !slider.pressed) root.moved(x);
             else root.pending = x;
         }
         onPressedChanged: if (!pressed && !root.live && root.pending !== root.value) root.moved(root.pending)
     }
-    // Ancho fijo para que los sliders queden alineados entre filas; crece si el texto no entra ("1500 ms")
+    // Fixed width so sliders line up across rows; grows if the text doesn't fit ("1500 ms")
     Label {
         width: Math.max(Theme.s(64), implicitWidth)
         anchors.verticalCenter: parent.verticalCenter

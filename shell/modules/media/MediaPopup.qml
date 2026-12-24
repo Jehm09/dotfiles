@@ -9,7 +9,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Controles de música (Super+M): una tarjeta por reproductor, arriba al centro bajo la barra.
+// Music controls (Super+M): one card per player, top center under the bar.
 Scope {
     FocusedScreen { id: fs; shown: GlobalState.mediaOpen }
 
@@ -18,7 +18,7 @@ Scope {
 
         PanelWindow {
             id: win
-            // Abierto y ya creado (para que las animaciones de entrada corran al crearse)
+            // Open and already created (so entrance animations run on creation)
             property bool ready: false
             readonly property bool open: GlobalState.mediaOpen && ready
             Component.onCompleted: ready = true
@@ -72,7 +72,7 @@ Scope {
                 }
 
                 Repeater {
-                    // Sin los reproductores vacíos (pestañas de navegador sin nada)
+                    // Without empty players (browser tabs with nothing)
                     model: Mpris.players.values.filter(p => p.trackTitle)
                     delegate: Rectangle {
                         id: card
@@ -86,13 +86,13 @@ Scope {
                         border.color: p === Media.player ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.4) : Theme.line
                         clip: true
 
-                        // Fondo: la carátula muy difuminada
+                        // Background: the cover art heavily blurred
                         Image {
                             anchors.fill: parent
                             source: card.p.trackArtUrl ?? ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            sourceSize.width: 256   // una carátula de YouTube viene a 1280 px; de fondo tenue no hace falta más
+                            sourceSize.width: 256   // a YouTube cover comes at 1280 px; a dim background needs no more
                             opacity: 0.12
                         }
 
@@ -114,7 +114,7 @@ Scope {
                             LiveBadge { visible: Media.isLive(card.p); small: true }
                         }
 
-                        // Progreso (clic para saltar)
+                        // Progress (click to seek)
                         Item {
                             id: progress
                             anchors { left: art.right; leftMargin: Theme.s(14); right: parent.right; rightMargin: Theme.s(14) }

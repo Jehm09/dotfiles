@@ -4,9 +4,9 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Salud de los discos (Settings → Disks). La lee como root un timer del sistema (scripts/system/disk_health.py,
-// diario y al arrancar) y deja /var/lib/shell/disk-health.json; acá solo se lee ese archivo y se avisa si un disco
-// empeora. Nada corre de fondo en la sesión.
+// Disk health (Settings → Disks). A system timer reads it as root (scripts/system/disk_health.py, daily
+// and at boot) and writes /var/lib/shell/disk-health.json; here that file is only read, with a notice when a
+// disk gets worse. Nothing runs in the background in the session.
 Singleton {
     id: root
     readonly property string script: Paths.scripts + "/system/disk_health.py"
@@ -26,7 +26,7 @@ Singleton {
 
     function roleOf(drive) { return roles[drive.serial]?.role ?? ""; }
     function nameOf(drive) { return roles[drive.serial]?.name ?? drive.device.replace("/dev/", ""); }
-    function load() {}   // shell.qml lo nombra al iniciar para que el aviso funcione sin abrir Settings
+    function load() {}   // shell.qml calls it at startup so the notice works without opening Settings
 
     function checkNow() {
         if (!installed || checking) return;
@@ -36,7 +36,7 @@ Singleton {
     }
     function refreshRoles() { rolesProc.running = true; }
 
-    // on: instala el servicio (y smartmontools si falta); la contraseña entra solo por stdin; exit 3 = incorrecta
+    // on: installs the service (and smartmontools if missing); the password goes in through stdin only; exit 3 = wrong
     property string installPass: ""
     function setInstalled(on, pass) {
         if (installProc.running) return;
@@ -63,7 +63,7 @@ Singleton {
         }
     }
 
-    // Último estado avisado por disco: solo se avisa cuando empeora
+    // Last notified state per disk: only notify when it gets worse
     property var notified: ({})
     FileView {
         id: notifiedView
@@ -79,7 +79,7 @@ Singleton {
             next[d.serial] = d.state;
             if (Config.options.disks.warn && rank[d.state] > rank[notified[d.serial] ?? "ok"]) worse.push(d);
         }
-        // Un solo aviso: el peor disco (y cuántos más hay)
+        // A single notice: the worst disk (and how many more there are)
         worse.sort((a, b) => rank[b.state] - rank[a.state]);
         const d = worse[0];
         if (d) {
@@ -130,6 +130,6 @@ Singleton {
         }
     }
     Timer { id: checkTimeout; interval: 60000; onTriggered: root.checking = false }
-    // El archivo puede no existir todavía (primera lectura): mientras tanto se vuelve a mirar
+    // The file may not exist yet (first read): keep checking meanwhile
     Timer { interval: 3000; repeat: true; running: root.checking; onTriggered: dataView.reload() }
 }

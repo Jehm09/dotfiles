@@ -24,7 +24,6 @@ for path in "${AGENT_PATHS[@]}"; do
     fi
 done
 
-# If we got here, none of the paths worked
 echo "GeoClue agent not found in known paths."
 echo "Please install GeoClue or update the script with the correct path."
 exit 1

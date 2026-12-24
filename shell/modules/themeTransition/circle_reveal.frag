@@ -1,6 +1,6 @@
 #version 440
-// Revelado circular: la captura congelada se ve fuera del círculo y desaparece dentro, con un borde
-// suavizado de `feather` px. Compilado a circle_reveal.frag.qsb con:
+// Circular reveal: the frozen capture shows outside the circle and vanishes inside, with an edge
+// softened by `feather` px. Compiled to circle_reveal.frag.qsb with:
 //   /usr/lib/qt6/bin/qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o circle_reveal.frag.qsb circle_reveal.frag
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;

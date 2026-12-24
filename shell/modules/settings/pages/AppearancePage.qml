@@ -8,8 +8,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Apariencia: de dónde salen los colores, forma (esquinas, transparencia) y tipografía.
-// La lista completa de temas está en Themes; acá solo los más usados.
+// Appearance: where colors come from, shape (corners, transparency) and typography.
+// The full theme list is in Themes; here only the most used ones.
 Page {
     id: page
     title: "Appearance"
@@ -18,7 +18,7 @@ Page {
     readonly property var palette: IiConfig.palette
     readonly property bool themeSource: palette.source === "theme"
 
-    // Los últimos 5 temas usados; si todavía son menos, se completa con los elegidos y algunos conocidos
+    // The last 5 themes used; if there are fewer yet, filled with the chosen ones and a few known ones
     readonly property var quickThemes: {
         const ids = [...ap.recentThemes, palette.theme?.dark, palette.theme?.light, "tokyonight-dark", "catppuccin-mocha", "gruvbox-dark", "nord-nord"];
         const seen = new Set();
@@ -26,12 +26,12 @@ Page {
     }
     function isActive(t) { return themeSource && (t.mode === "dark" ? palette.theme?.dark : palette.theme?.light) === t.id && Toggles.darkMode === (t.mode === "dark"); }
 
-    // Cursor (mockup 20, A2): una tarjeta por familia y sus colores/estilos en "Variant" (scripts/cursor/cursors.py)
+    // Cursor: one card per family and its colors/styles in "Variant" (scripts/cursor/cursors.py)
     readonly property var cur: ap.cursor
     property var cursorFamilies: []
     readonly property var curFamily: cursorFamilies.find(f => f.variants.some(v => v.name === cur.theme)) ?? null
     readonly property var curVariant: curFamily?.variants.find(v => v.name === cur.theme) ?? null
-    // Lo que muestra la tarjeta: la variante elegida, o la última usada en esa familia, o la primera
+    // What the card shows: the chosen variant, or the last one used in that family, or the first
     function shownVariant(f) {
         return f.family === curFamily?.family ? curVariant : f.variants.find(v => v.name === cur.lastVariants?.[f.family]) ?? f.variants[0];
     }
@@ -61,7 +61,7 @@ Page {
             topPadding: Theme.s(14); bottomPadding: Theme.s(12)
             spacing: Theme.s(10)
 
-            // Colores del fondo
+            // Wallpaper colors
             ColorCard {
                 label: "From wallpaper"
                 selected: !page.themeSource
@@ -141,7 +141,7 @@ Page {
                         radius: Theme.radiusControl
                         color: selected ? Theme.primaryContainer : rcArea.containsMouse ? Theme.layer3 : Theme.layer2
                         border.width: 1; border.color: selected ? Theme.primary : Theme.line
-                        // Muestra de la esquina superior izquierda
+                        // Top-left corner sample
                         Rectangle {
                             x: Theme.s(22); y: Theme.s(12)
                             width: Theme.s(44); height: Theme.s(28)
@@ -214,7 +214,7 @@ Page {
                     id: themeCard
                     required property var modelData
                     readonly property var shown: page.shownVariant(modelData)
-                    // Por nombre: el Repeater entrega copias, no los mismos objetos
+                    // By name: the Repeater hands out copies, not the same objects
                     readonly property bool selected: modelData.family === page.curFamily?.family
                     width: (cursorGrid.width - cursorGrid.spacing * 3) / 4
                     height: cardCol.implicitHeight + Theme.s(18)
@@ -270,7 +270,7 @@ Page {
             Flow {
                 id: chips
                 spacing: Theme.s(6)
-                // Hasta ~470 px y después baja de renglón (Bibata: 2 renglones de 3)
+                // Up to ~470 px, then wraps (Bibata: 2 rows of 3)
                 readonly property real natural: {
                     let w = 0;
                     for (const c of children) if (c.width > 0) w += c.width + spacing;
@@ -325,7 +325,7 @@ Page {
                     spacing: Theme.s(18)
                     Repeater {
                         model: page.curVariant?.previews ?? []
-                        // Tamaño real: el del cursor (px de pantalla), no escalado con la interfaz
+                        // Real size: the cursor's (screen px), not scaled with the UI
                         Image {
                             required property string modelData
                             width: page.cur.size; height: width

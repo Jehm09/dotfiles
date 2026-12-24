@@ -1,8 +1,8 @@
 import QtQuick
 import qs.common
 
-// Ícono del botón de inicio (Settings → Bar → Start button): logo de Arch, imagen propia o un símbolo.
-// Lo usan la barra y la tecla Super en Keybinds, así siempre coinciden.
+// Start button icon (Settings → Bar → Start button): Arch logo, a custom image or a symbol.
+// Used by the bar and by the Super key in Keybinds, so they always match.
 Item {
     id: root
     property real size: Theme.s(17)

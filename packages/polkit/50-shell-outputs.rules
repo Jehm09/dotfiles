@@ -1,5 +1,5 @@
-// Settings → Display: conectar o desconectar las pantallas que arrancan apagadas sin pedir contraseña.
-// Solo ese servicio, solo start/stop y solo para usuarios de wheel en la sesión activa.
+// Settings → Display: connect or disconnect the screens that boot turned off without asking for a password.
+// Only that service, only start/stop and only for wheel users in the active session.
 polkit.addRule(function (action, subject) {
     if (action.id === "org.freedesktop.systemd1.manage-units" &&
         action.lookup("unit") === "shell-outputs.service" &&

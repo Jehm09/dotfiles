@@ -3,16 +3,16 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Página de detalle del sidebar (Wi-Fi, Bluetooth, sonido): volver, título, acceso a su página de Settings,
-// interruptor y una lista.
+// Sidebar detail page (Wi-Fi, Bluetooth, sound): back, title, shortcut to its Settings page,
+// switch and a list.
 Item {
     id: root
     property string title
     property bool enabledState: false
     property bool busy: false
     property bool showBack: true
-    property string settingsPage: ""      // clave de la página de Settings que abre el engranaje
-    property bool refreshable: false      // botón de refrescar (gira mientras `busy`)
+    property string settingsPage: ""      // key of the Settings page the gear opens
+    property bool refreshable: false      // refresh button (spins while `busy`)
     default property alias content: body.data
     signal back()
     signal toggleEnabled()

@@ -4,7 +4,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Tareas: escribir y Enter para agregar; clic en el círculo marca hecha; la X la borra.
+// Tasks: type and Enter to add; click the circle to mark it done; the X deletes it.
 Item {
     id: root
 

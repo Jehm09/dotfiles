@@ -11,24 +11,24 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Selector para compartir pantalla (Discord, Meet, OBS…), en lugar de hyprland-share-picker. xdph lanza
-// `shellctl share-picker` (hypr/xdph.conf), que deja en un JSON lo que se puede compartir y llama a open();
-// la elección vuelve a shellctl por el archivo `response` ("r/screen:DP-1"…; vacío = cancelar).
+// Screen share picker (Discord, Meet, OBS…), instead of hyprland-share-picker. xdph runs
+// `shellctl share-picker` (hypr/xdph.conf), which leaves what can be shared in a JSON and calls open();
+// the choice goes back to shellctl through the `response` file ("r/screen:DP-1"…; empty = cancel).
 Scope {
     id: root
     readonly property string dir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-share"
     property var request: null
-    property bool drawing: false          // dibujando la región: la ventana se esconde mientras tanto
+    property bool drawing: false          // drawing the region: the window hides meanwhile
     readonly property bool open: request !== null && !drawing
     property string tab: "screens"
     property bool remember: false
     property string screenSel: ""
     property string windowSel: ""
     property string workspaceSel: ""
-    property var region: null             // { output, x, y, w, h } lógicos, relativos al monitor
+    property var region: null             // { output, x, y, w, h } logical, relative to the monitor
 
     readonly property var outputs: [...(request?.outputs ?? [])].sort((a, b) => a.x - b.x || a.y - b.y)
-    // Workspaces normales en orden (1, 2, 3…); los especiales (minimized, hidden…) no se ofrecen
+    // Regular workspaces in order (1, 2, 3…); special ones (minimized, hidden…) aren't offered
     readonly property var workspaces: (request?.workspaces ?? [])
         .map(w => Object.assign({ num: Hyprland.workspaces.values.find(h => h.name === w.name)?.id ?? (/^\d+$/.test(w.name) ? Number(w.name) : -1) }, w))
         .filter(w => w.num > 0 && !w.name.startsWith("special:"))
@@ -57,7 +57,7 @@ Scope {
     function cancel() { respond(""); }
     function drawRegion() { drawing = true; RegionTools.startAfterClose("share"); }
 
-    // Recargado a medio elegir: shellctl sigue esperando una respuesta que ya no va a llegar
+    // Reloaded mid-choice: shellctl keeps waiting for an answer that won't come anymore
     Component.onCompleted: Quickshell.execDetached(["sh", "-c", "[ -e \"$1/request.json\" ] && printf '' > \"$1/response\"", "_", dir])
 
     FileView {
@@ -81,7 +81,7 @@ Scope {
         function onActiveChanged() { if (!RegionTools.active) root.drawing = false; }
     }
 
-    // Windows de Hyprland para las vistas previas: xdph da la dirección en hex sin 0x
+    // Hyprland windows for the previews: xdph gives the address in hex without 0x
     function toplevel(address) {
         return address ? Hyprland.toplevels.values.find(t => t.address.replace(/^0x/, "") === address) ?? null : null;
     }
@@ -148,7 +148,7 @@ Scope {
                     id: dlgCol
                     width: parent.width
 
-                    // ---------- encabezado ----------
+                    // ---------- header ----------
                     Item {
                         width: parent.width
                         height: Theme.s(38) + Theme.s(30)
@@ -174,7 +174,7 @@ Scope {
                         }
                     }
 
-                    // ---------- pestañas ----------
+                    // ---------- tabs ----------
                     Item {
                         width: parent.width; height: tabs.height
                         Segmented {
@@ -192,7 +192,7 @@ Scope {
                         }
                     }
 
-                    // ---------- contenido ----------
+                    // ---------- content ----------
                     Item {
                         id: body
                         width: parent.width
@@ -200,7 +200,7 @@ Scope {
                         clip: true
                         readonly property real innerW: width - Theme.s(40)
 
-                        // Pantallas: como están en el escritorio (Arrange), numeradas como Display → Orden
+                        // Screens: as they sit on the desktop (Arrange), numbered like Display → Order
                         SharePane {
                             current: root.tab === "screens"
                             x: Theme.s(20); y: Theme.s(16)
@@ -299,7 +299,7 @@ Scope {
                                                 onClicked: root.screenSel = scr.modelData.name
                                             }
                                         }
-                                        // Pie del monitor
+                                        // Monitor stand
                                         Rectangle {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             y: screenRow.tallest + Theme.s(2)
@@ -324,7 +324,7 @@ Scope {
                             }
                         }
 
-                        // Ventanas: agrupadas por workspace
+                        // Windows: grouped by workspace
                         SharePane {
                             current: root.tab === "windows"
                             x: Theme.s(20)
@@ -337,7 +337,7 @@ Scope {
                                     id: winCol
                                     y: Theme.s(16)
                                     width: parent.width
-                                    // Grupos { label, items } por workspace; las que Hyprland no ubica, al final
+                                    // Groups { label, items } per workspace; the ones Hyprland doesn't place, at the end
                                     readonly property var groups: {
                                         const map = new Map();
                                         for (const w of root.request?.windows ?? []) {
@@ -409,7 +409,7 @@ Scope {
                             }
                         }
 
-                        // Workspaces: vista previa como el Overview (fondo del monitor + ventanas)
+                        // Workspaces: preview like the Overview (monitor wallpaper + windows)
                         SharePane {
                             current: root.tab === "workspaces"
                             x: Theme.s(20)
@@ -458,7 +458,7 @@ Scope {
                                                     id: wsWin
                                                     required property HyprlandToplevel modelData
                                                     readonly property var ipc: modelData.lastIpcObject ?? ({})
-                                                    // Centrado como el fondo (PreserveAspectCrop)
+                                                    // Centered like the wallpaper (PreserveAspectCrop)
                                                     x: ((ipc.at?.[0] ?? 0) - wsc.out.x) * wsc.k + (parent.width - wsc.out.w * wsc.k) / 2
                                                     y: ((ipc.at?.[1] ?? 0) - wsc.out.y) * wsc.k + (parent.height - wsc.out.h * wsc.k) / 2
                                                     width: Math.max(Theme.s(8), (ipc.size?.[0] ?? 0) * wsc.k)
@@ -482,7 +482,7 @@ Scope {
                             }
                         }
 
-                        // Región: se dibuja con el mismo selector de las capturas (Super+Shift+S)
+                        // Region: drawn with the same selector as screenshots (Super+Shift+S)
                         SharePane {
                             current: root.tab === "region"
                             x: Theme.s(20); y: Theme.s(16)
@@ -506,7 +506,7 @@ Scope {
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                     }
-                                    // La región elegida sobre su monitor (o un ejemplo si todavía no hay)
+                                    // The chosen region over its monitor (or an example if there's none yet)
                                     Item {
                                         id: rect
                                         readonly property real k: art.out ? Math.max(art.width / art.out.w, art.height / art.out.h) : 0
@@ -563,7 +563,7 @@ Scope {
                         }
                     }
 
-                    // ---------- pie ----------
+                    // ---------- footer ----------
                     Rectangle { width: parent.width; height: 1; color: Theme.line }
                     Item {
                         width: parent.width

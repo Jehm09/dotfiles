@@ -5,8 +5,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Capturas y grabación: región o pantalla entera, el audio de todas las grabaciones y la carpeta.
-// Grabando, en vez de los botones, el tiempo y uno para detener.
+// Screenshots and recording: region or whole screen, audio for all recordings and the folder.
+// While recording, the time and a stop button instead of the buttons.
 OverlayWidget {
     id: root
     widgetId: "recorder"
@@ -16,7 +16,7 @@ OverlayWidget {
     readonly property string audio: IiConfig.data?.screenRecord?.audio ?? "system"
     readonly property string savePath: IiConfig.data?.screenRecord?.savePath || Paths.home + "/Videos"
 
-    // Primero se cierra el overlay, para que no salga en la captura
+    // Close the overlay first, so it isn't in the capture
     function run(action) {
         OverlayState.open = false;
         switch (action) {
@@ -73,7 +73,7 @@ OverlayWidget {
             }
         }
 
-        // Audio de todas las grabaciones (botones y atajos); no se cambia en plena grabación
+        // Audio for all recordings (buttons and shortcuts); not changed mid-recording
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.s(4)

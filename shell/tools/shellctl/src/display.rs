@@ -1,17 +1,16 @@
-//! `shellctl display …`: aplica Settings → Display (display.* del config.json compartido) a Hyprland.
-//! Reemplaza a scripts/display/*.sh y lib/env.sh.
+//! `shellctl display …`: applies Settings → Display (display.* in the shared config.json) to Hyprland.
 //!
-//!   watch                       demonio: aplica solo lo que cambió cada vez que se guarda el config.json
-//!   apply-monitors [--dry-run]  modos, posiciones, escala, HDR y FreeSync → monitors.lua + Hyprland
+//!   watch                       daemon: applies only what changed every time config.json is saved
+//!   apply-monitors [--dry-run]  modes, positions, scale, HDR and FreeSync → monitors.lua + Hyprland
 //!   apply-workspaces [--reset-focus] [--dry-run]
-//!                               workspaces fijos por monitor → workspaces.lua + Hyprland
-//!   primary                     primario de XWayland = primero de display.order (Steam/juegos X11 abren ahí)
-//!   sync-greeter                display.order → /etc/greetd/greeter-output (el greeter no puede leer $HOME)
+//!                               fixed workspaces per monitor → workspaces.lua + Hyprland
+//!   primary                     XWayland primary = first of display.order (Steam/X11 games open there)
+//!   sync-greeter                display.order → /etc/greetd/greeter-output (the greeter can't read $HOME)
 //!
-//! Los monitores se identifican por la descripción del EDID (`desc:`), no por el conector: DP-3 y compañía
-//! cambian al actualizar el driver o mover el cable. Ver monitors.rs.
-//! monitors.lua y workspaces.lua (en ~/.config/hypr, propios de cada equipo) guardan la última config para
-//! que Hyprland la cargue al arrancar, sin pasar por el modo "preferred" (eso hacía parpadear la pantalla).
+//! Monitors are identified by their EDID description (`desc:`), not by connector: DP-3 and friends
+//! change when the driver updates or a cable moves. See monitors.rs.
+//! monitors.lua and workspaces.lua (in ~/.config/hypr, per machine) keep the last config so Hyprland
+//! loads it at startup without going through "preferred" mode (that made the screen flicker).
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -37,11 +36,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("apply-workspaces") => apply_workspaces(&out, flag("--reset-focus")),
         Some("primary") => set_primary(),
         Some("sync-greeter") => { sync_greeter(&monitors::load_config()?); Ok(()) }
-        _ => Err("uso: shellctl display watch | apply-monitors | apply-workspaces [--reset-focus] | primary | sync-greeter  [--dry-run]".into()),
+        _ => Err("usage: shellctl display watch | apply-monitors | apply-workspaces [--reset-focus] | primary | sync-greeter  [--dry-run]".into()),
     }
 }
 
-/// Con --dry-run muestra lo que haría en vez de escribir archivos o mandarlo a Hyprland.
+/// With --dry-run it prints what it would do instead of writing files or sending it to Hyprland.
 struct Out { dry_run: bool }
 impl Out {
     fn write(&self, path: &Path, text: &str) -> Result<(), String> {
@@ -60,29 +59,29 @@ fn live_monitors() -> Vec<Value> {
 }
 
 fn num(v: &Value, key: &str, default: f64) -> f64 { v.get(key).and_then(Value::as_f64).unwrap_or(default) }
-/// Como lo escribiría jq: 144 y no 144.0, 143.998 tal cual
+/// The way jq would write it: 144 and not 144.0, 143.998 as is
 fn fmt(x: f64) -> String { if x.fract() == 0.0 && x.abs() < 1e15 { format!("{}", x as i64) } else { format!("{x}") } }
 
-// ---------- monitores ----------
+// ---------- monitors ----------
 
 struct Rec { sel: String, name: String, w: f64, h: f64, hz: f64, x: f64, y: f64, scale: f64, on: bool, hdr: bool, sdrb: f64, sdrs: f64 }
 
 impl Rec {
-    /// Sin resolución guardada (solo se cambió la escala) va "preferred": "0x0@0" Hyprland lo rechaza en
-    /// silencio y con él se perdía también la escala.
+    /// With no saved resolution (only the scale changed) use "preferred": Hyprland silently rejects "0x0@0"
+    /// and the scale was lost with it.
     fn mode(&self) -> String {
         if self.w == 0.0 || self.h == 0.0 { "preferred".into() } else { format!("{}x{}@{}", fmt(self.w), fmt(self.h), fmt(self.hz)) }
     }
-    /// HDR: cm "hdr" + 10 bits y brillo/saturación del contenido normal. Apagado no se escribe nada.
+    /// HDR: cm "hdr" + 10 bit and brightness/saturation for regular content. Off writes nothing.
     fn hdr_fields(&self) -> String {
         if self.hdr { format!(r#", cm = "hdr", bitdepth = 10, sdrbrightness = {}, sdrsaturation = {}"#, fmt(self.sdrb), fmt(self.sdrs)) } else { String::new() }
     }
     fn position(&self) -> String { format!("{}x{}", fmt(self.x), fmt(self.y)) }
 }
 
-/// Regla del monitor único: si queda una sola pantalla encendida va a 0,0 aunque tenga otra posición
-/// guardada (una pantalla sola lejos del origen deja ventanas y juegos en coordenadas que no se ven).
-/// El JSON conserva la posición real: vuelve sola al prender la segunda.
+/// Single monitor rule: if only one screen is on it goes to 0,0 even if it has another saved
+/// position (a lone screen far from the origin leaves windows and games at coordinates you can't see).
+/// The JSON keeps the real position: it comes back when the second one is turned on.
 fn records(config: &Value, live: &[Value]) -> Vec<Rec> {
     let entries = monitors::entries(config);
     let on_count = entries.iter().filter(|e| monitors::enabled(e) && monitors::live_of(e, live).is_some()).count();
@@ -130,8 +129,8 @@ fn apply_monitors(out: &Out) -> Result<(), String> {
     out.write(&machine_dir().join("monitors.lua"), &lua)?;
     if !out.dry_run { sync_greeter(&config); }
 
-    // Solo lo que difiere de lo actual, en tres pasadas: apagar, reubicar los que ya estaban prendidos y
-    // recién entonces prender los nuevos. Así al salir del modo monitor único nunca quedan superpuestos.
+    // Only what differs from the current state, in three passes: turn off, move the ones already on, and
+    // only then turn on the new ones. That way leaving single-monitor mode never overlaps them.
     let live_on = |name: &str| live.iter().any(|m| str_of(m, "name") == name && !m.get("disabled").and_then(Value::as_bool).unwrap_or(false));
     for phase in ["disable", "move", "enable"] {
         for r in &recs {
@@ -144,25 +143,25 @@ fn apply_monitors(out: &Out) -> Result<(), String> {
             }
         }
     }
-    // FreeSync es global (Hyprland 0.57 ignora el vrr por monitor) y no hace modeset: va siempre
+    // FreeSync is global (Hyprland 0.57 ignores per-monitor vrr) and doesn't modeset: always sent
     out.eval(&format!("hl.config({{ misc = {{ vrr = {vrr} }} }})"));
     Ok(())
 }
 
 // ---------- workspaces ----------
 
-/// Cada monitor (en el orden de Settings) tiene fijos sus `perMonitor` workspaces: 1-5 el primero, 6-10 el
-/// segundo… Las ventanas de workspaces que quedan fuera (se bajó perMonitor, se apagó o reordenó un
-/// monitor) van al 1, y esos workspaces dejan de ser persistentes. Con --reset-focus cada monitor vuelve
-/// a su primer workspace y el foco queda en el monitor que lo tenía.
+/// Each monitor (in Settings order) owns its `perMonitor` workspaces: 1-5 the first, 6-10 the
+/// second… Windows on workspaces left outside (perMonitor lowered, a monitor turned off or reordered)
+/// go to 1, and those workspaces stop being persistent. With --reset-focus each monitor goes back
+/// to its first workspace and focus stays on the monitor that had it.
 fn apply_workspaces(out: &Out, reset_focus: bool) -> Result<(), String> {
     const FALLBACK: i64 = 1;
     let config = monitors::load_config()?;
     let size = config.pointer("/display/workspaces/perMonitor").and_then(Value::as_i64).unwrap_or(5).max(1);
     let live = live_monitors();
     let placed = monitors::ordered(&config, &live);
-    if placed.is_empty() { return Err("no hay monitores habilitados".into()); }
-    // Antes de tocar reglas: al cambiarlas un workspace puede viajar de monitor y arrastrar el foco
+    if placed.is_empty() { return Err("no enabled monitors".into()); }
+    // Before touching rules: changing them can move a workspace to another monitor and drag focus along
     let focused_monitor = hypr::json("activeworkspace").ok().and_then(|w| w.get("monitor").and_then(Value::as_str).map(str::to_string));
 
     let ws_of = |m: usize, s: i64| m as i64 * size + s;
@@ -204,12 +203,12 @@ fn apply_workspaces(out: &Out, reset_focus: bool) -> Result<(), String> {
     Ok(())
 }
 
-// ---------- XWayland y greeter ----------
+// ---------- XWayland and greeter ----------
 
 fn set_primary() -> Result<(), String> {
     let config = monitors::load_config()?;
     let mut output = String::new();
-    // Tras un hotplug XWayland tarda un instante en publicar la salida nueva
+    // After a hotplug XWayland takes a moment to publish the new output
     for _ in 0..5 {
         output = monitors::ordered_names(&config, &live_monitors()).into_iter().next().unwrap_or_default();
         let ok = !output.is_empty() && std::process::Command::new("xrandr").args(["--output", &output, "--primary"])
@@ -217,11 +216,11 @@ fn set_primary() -> Result<(), String> {
         if ok { return Ok(()); }
         std::thread::sleep(Duration::from_millis(500));
     }
-    Err(format!("no se pudo marcar '{output}' como primario de XWayland"))
+    Err(format!("could not set '{output}' as the XWayland primary"))
 }
 
-/// Solo escribe si el archivo es tuyo: `setup greeter apply` te lo cede cuando el greeter sigue el orden,
-/// y lo deja de root cuando hay un GREETER_OUTPUT fijo.
+/// Only writes if the file is yours: `setup greeter apply` hands it over when the greeter follows the order,
+/// and leaves it owned by root when GREETER_OUTPUT is pinned.
 fn sync_greeter(config: &Value) {
     const FILE: &str = "/etc/greetd/greeter-output";
     let Ok(c) = std::ffi::CString::new(FILE) else { return };
@@ -240,7 +239,7 @@ fn sync_greeter(config: &Value) {
 
 // ---------- watch ----------
 
-/// Las partes del config.json que importan, por separado, para saber qué aplicar.
+/// The parts of config.json that matter, kept apart to know what to apply.
 #[derive(PartialEq)]
 struct Snapshot { monitors: String, order: String, enabled: String, per_monitor: i64, workspaces: String }
 
@@ -263,7 +262,7 @@ fn watch() -> Result<(), String> {
     let out = Out { dry_run: false };
     let report = |r: Result<(), String>| if let Err(e) = r { eprintln!("shellctl: {e}"); };
 
-    // Equipo recién instalado: los .lua no existen hasta el primer cambio en Settings → Display
+    // Fresh install: the .lua files don't exist until the first change in Settings → Display
     if !machine_dir().join("monitors.lua").exists() { report(apply_monitors(&out)); }
     if !machine_dir().join("workspaces.lua").exists() { report(apply_workspaces(&out, false)); }
 
@@ -281,9 +280,9 @@ fn watch() -> Result<(), String> {
 
         if cur.monitors != old.monitors {
             report(apply_monitors(&out));
-            report(set_primary());   // el primario sigue a display.order
+            report(set_primary());   // the primary follows display.order
         }
-        // Si cambia qué workspace va en qué monitor, cada monitor vuelve a su primer slot
+        // If which workspace goes on which monitor changes, each monitor goes back to its first slot
         let reassigned = cur.per_monitor != old.per_monitor || cur.enabled != old.enabled || cur.order != old.order;
         if cur.workspaces != old.workspaces || cur.enabled != old.enabled || cur.order != old.order {
             report(apply_workspaces(&out, reassigned));

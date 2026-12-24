@@ -19,7 +19,7 @@ if command -v sbctl >/dev/null && [[ "$(sbctl status --json 2>/dev/null)" =~ \"i
 fi
 
 for dir in "$ESP/EFI/limine" "$ESP/EFI/BOOT"; do
-    # EFI/BOOT sin limine.conf es otro gestor (GRUB de respaldo): no se toca
+    # EFI/BOOT without limine.conf is another boot manager (fallback GRUB): left alone
     [[ -f "$dir/limine.conf" ]] || continue
     install -m0755 "$SRC" "$dir/BOOTX64.EFI"
     limine enroll-config --quiet "$dir/BOOTX64.EFI" "$(b2sum "$dir/limine.conf" | cut -d' ' -f1)"

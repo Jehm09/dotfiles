@@ -2,15 +2,15 @@ import QtQuick
 import qs.common
 import "lightingfx.js" as Fx
 
-// Aro de un ventilador o de la bomba LINK en la vista previa de Lighting: cada LED con el color que le da
-// OpenLinkHub (Fx.ring). preview: el CasePreview (look, tiempo, velocidad, brillo).
+// Ring of a LINK fan or pump in the Lighting preview: each LED with the color
+// OpenLinkHub gives it (Fx.ring). preview: the CasePreview (look, time, speed, brightness).
 Rectangle {
     id: ringItem
     required property Item preview
     property real thickness
     property bool hub: true
-    property int fan: 0                 // qué ventilador es (Color warp le da a cada uno su color)
-    property string slot: ""            // dónde está (Split y Fade across)
+    property int fan: 0                 // which fan it is (Color warp gives each its color)
+    property string slot: ""            // where it is (Split and Fade across)
     readonly property var look: Object.assign({}, ringItem.preview.link, Fx.place(ringItem.slot, ringItem.preview.layout),
         { level: ringItem.preview.level })
     readonly property int leds: 24

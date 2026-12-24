@@ -3,8 +3,8 @@ import Quickshell
 import qs.common
 import qs.common.widgets
 
-// Ícono de una app que mandó notificaciones (entrada de Notifs.apps): el de su .desktop, el que manda en
-// cada aviso o, si no hay, su inicial.
+// Icon of an app that sent notifications (an entry of Notifs.apps): its .desktop one, the one sent with
+// each notification or, if none, its initial.
 Rectangle {
     id: root
     property var app: ({})

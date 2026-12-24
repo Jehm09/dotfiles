@@ -3,12 +3,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
-// Ventanas minimizadas: se guardan en un workspace especial oculto y vuelven a donde estaban.
-// Mismo nombre de atajo global que el shell actual, así Super+H sigue igual.
+// Minimized windows: kept in a hidden special workspace and sent back where they were.
+// Same global shortcut name as before, so Super+H stays the same.
 Singleton {
     id: root
     readonly property string park: "special:minimized"
-    property var origin: ({})   // dirección → workspace de donde salió
+    property var origin: ({})   // address → workspace it came from
     readonly property var windows: Hyprland.toplevels.values.filter(t => t.workspace?.name === root.park)
 
     function minimize(toplevel) {

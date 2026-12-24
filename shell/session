@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Sesión de Hyprland con el shell propio y su árbol de hypr/ (sin tocar ~/.config/hypr ni el shell de end-4).
-#   ./session           desde una TTY (Ctrl+Alt+F3, login, ./session): sesión completa
-#   ./session --nested  dentro del Hyprland actual, como ventana (sin servidor de notificaciones:
-#                       ya lo tiene el shell actual en el mismo D-Bus)
+# Hyprland session with the own shell and its hypr/ tree (without touching ~/.config/hypr or the end-4 shell).
+#   ./session           from a TTY (Ctrl+Alt+F3, login, ./session): full session
+#   ./session --nested  inside the current Hyprland, as a window (no notification server:
+#                       the current shell already has it on the same D-Bus)
 set -euo pipefail
 DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 export SHELL_DIR="$DIR" SHELL_HYPR_DIR="$DIR/hypr"
-# shellctl (tools/shellctl, Rust del paquete `rust` de pacman): cargo solo recompila si cambió algo
+# shellctl (tools/shellctl, Rust from the pacman `rust` package): cargo only rebuilds if something changed
 cargo build --release --quiet --manifest-path "$DIR/tools/shellctl/Cargo.toml" \
-    || { echo "No se pudo compilar shellctl (¿está instalado el paquete rust?)" >&2; exit 1; }
+    || { echo "Could not build shellctl (is the rust package installed?)" >&2; exit 1; }
 
 if [[ "${1:-}" == "--nested" ]]; then
     export SHELL_DEV_ALONGSIDE=1
@@ -16,7 +16,7 @@ if [[ "${1:-}" == "--nested" ]]; then
 fi
 
 if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
-    echo "Ya hay una sesión gráfica: usa --nested o córrelo desde una TTY." >&2
+    echo "A graphical session is already running: use --nested or run it from a TTY." >&2
     exit 1
 fi
 exec start-hyprland -- -c "$SHELL_HYPR_DIR/hyprland.lua"

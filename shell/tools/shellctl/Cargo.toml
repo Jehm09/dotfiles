@@ -2,7 +2,7 @@
 name = "shellctl"
 version = "0.1.0"
 edition = "2024"
-description = "Comandos rápidos del shell (workspaces, monitores, idle) hablando directo con Hyprland"
+description = "Fast shell commands (workspaces, monitors, idle) talking directly to Hyprland"
 publish = false
 
 [dependencies]
@@ -10,6 +10,8 @@ serde_json = { version = "1", features = ["preserve_order"] }
 material-colors = { version = "0.5", default-features = false, features = ["std"] }
 sha1_smol = "1"
 libc = "0.2"
+# D-Bus for bt-player (blocking API: one thread per signal, no async runtime of its own)
+zbus = "5"
 
 [profile.release]
 opt-level = 3

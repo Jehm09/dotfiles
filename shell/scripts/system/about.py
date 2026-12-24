@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Datos del equipo para la página About: sistema, versiones y hardware. Imprime un JSON y sale.
-Todo se lee sin root (/proc, /sys, /etc/os-release, lspci, hyprctl)."""
+"""Machine info for the About page: system, versions and hardware. Prints a JSON and exits.
+Everything is read without root (/proc, /sys, /etc/os-release, lspci, hyprctl)."""
 import json
 import os
 import re
@@ -58,7 +58,7 @@ def gpus():
         parts = re.findall(r'"([^"]*)"', line)
         if len(parts) >= 3 and re.search(r"VGA|3D|Display", parts[0]):
             vendor, name = parts[1], parts[2]
-            name = re.sub(r"^.*\[(.+)\]$", r"\1", name)          # "AD104 [GeForce RTX 4070 Ti]" → lo de los corchetes
+            name = re.sub(r"^.*\[(.+)\]$", r"\1", name)          # "AD104 [GeForce RTX 4070 Ti]" → what's in brackets
             short = "NVIDIA" if "NVIDIA" in vendor else "AMD" if "AMD" in vendor or "ATI" in vendor else "Intel" if "Intel" in vendor else vendor
             out.append({"name": f"{short} {name}", "vendor": vendor})
     driver = read("/sys/module/nvidia/version")

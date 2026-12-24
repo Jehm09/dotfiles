@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Settings → Cleanup: mide y limpia cachés y restos que llenan el disco.
+"""Settings → Cleanup: measures and cleans caches and leftovers that fill the disk.
 
-  cleanup.py measure [ids…]                 mide (todo o esos ids) y lo guarda en el archivo de estado
-  cleanup.py clean ids… [--orphans a,b]     muestra exactamente qué borraría (dry-run, por defecto)
+  cleanup.py measure [ids…]                 measures (everything or those ids) and saves it to the state file
+  cleanup.py clean ids… [--orphans a,b]     shows exactly what it would delete (dry-run, the default)
   cleanup.py clean ids… --yes [--notify] [--sudo-pass-file F]
-                                            lo borra; lo del sistema pasa por un solo sudo con la contraseña de F
-  cleanup.py root ids… --yes                (lo llama clean vía sudo) la parte que necesita root
-  sudo cleanup.py hook on|off               hook de pacman que recorta la caché de paquetes tras cada update
+                                            deletes it; system items go through a single sudo with the password from F
+  cleanup.py root ids… --yes                (called by clean through sudo) the part that needs root
+  sudo cleanup.py hook on|off               pacman hook that trims the package cache after each update
 
-El estado (tamaños, última limpieza y avance de la corrida) va a $XDG_STATE_HOME/shell/cleanup.json, que el
-shell lee (services/Cleanup.qml). Solo borra rutas fijas de este archivo: nada que venga de argumentos.
+State (sizes, last cleanup and run progress) goes to $XDG_STATE_HOME/shell/cleanup.json, which the
+shell reads (services/Cleanup.qml). Only deletes paths fixed in this file: nothing from arguments.
 """
 import argparse
 import concurrent.futures as cf
@@ -43,7 +43,7 @@ LABELS = {"pkgcache": "Package cache", "paru": "AUR builds (paru)", "yay": "AUR 
 
 
 def user_paths(item):
-    """Carpetas cuyo contenido se vacía (la carpeta en sí queda)."""
+    """Folders whose content is emptied (the folder itself stays)."""
     if item == "paru":
         return [f"{CACHE}/paru/clone"]
     if item == "yay":
@@ -62,12 +62,12 @@ def user_paths(item):
     return []
 
 
-# Lo que se conserva dentro de una carpeta que se vacía: yay guarda ahí el registro de sus paquetes -git
+# What's kept inside a folder being emptied: yay stores the record of its -git packages there
 KEEP = {"vcs.json"}
 
 
 def contents(path):
-    """Lo que se borraría de path: todo menos lo de KEEP."""
+    """What would be deleted from path: everything except KEEP."""
     try:
         return [e.path for e in os.scandir(path) if e.name not in KEEP]
     except OSError:
@@ -88,7 +88,7 @@ def dev_parts():
             ("npm", f"{HOME}/.npm/_cacache")]
 
 
-# ---------- medir ----------
+# ---------- measure ----------
 
 def du(paths):
     paths = [p for p in paths if os.path.lexists(p)]
@@ -132,7 +132,7 @@ def measure_pkgcache():
 
 
 def measure_journal():
-    # --vacuum-time borra los archivos ya cerrados cuyas entradas son todas más viejas que el límite
+    # --vacuum-time deletes closed files whose entries are all older than the limit
     limit = time.time() - JOURNAL_KEEP_DAYS * 86400
     size = count = 0
     try:
@@ -184,7 +184,7 @@ def measure_orphans():
 
 
 def mise_active():
-    # Si fish (o un config.toml de mise) todavía lo usa, sus instalaciones no son restos
+    # If fish (or a mise config.toml) still uses it, its installs aren't leftovers
     if os.path.exists(f"{HOME}/.config/mise/config.toml"):
         return True
     fish = f"{HOME}/.config/fish"
@@ -215,7 +215,7 @@ def measure_item(item):
         return measure_orphans()
     paths = [p for p in user_paths(item) if os.path.isdir(p)]
     if not paths:
-        return None  # no aplica en este equipo (sin yay, sin Steam…)
+        return None  # doesn't apply on this machine (no yay, no Steam…)
     found = [c for p in paths for c in contents(p)]
     result = {"size": du(found), "count": len(found)}
     if item == "mise":
@@ -248,7 +248,7 @@ def measure(ids):
     return {k: v for k, v in results.items() if v is not None}, [k for k, v in results.items() if v is None]
 
 
-# ---------- estado ----------
+# ---------- state ----------
 
 def load_state():
     try:
@@ -300,10 +300,10 @@ def cmd_measure(args):
     print(json.dumps(state))
 
 
-# ---------- limpiar ----------
+# ---------- clean ----------
 
 def empty_dir(path, log):
-    """Borra el contenido de path (no la carpeta). Los archivos de solo lectura (caché de módulos de Go) también."""
+    """Deletes the content of path (not the folder). Read-only files (Go module cache) too."""
     def force(func, p, _exc):
         os.chmod(os.path.dirname(p), 0o700)
         if os.path.isdir(p) and not os.path.islink(p):
@@ -322,7 +322,7 @@ def empty_dir(path, log):
 
 
 def plan(ids, orphans):
-    """Lo que se borraría, para el dry-run."""
+    """What would be deleted, for the dry-run."""
     lines = []
     for item in ids:
         if item == "pkgcache":
@@ -375,7 +375,7 @@ def cmd_clean(args):
         return
     password = ""
     if args.sudo_pass_file:
-        # La deja el shell (0600 en $XDG_RUNTIME_DIR) y se borra apenas se lee
+        # Left by the shell (0600 in $XDG_RUNTIME_DIR) and deleted as soon as it's read
         try:
             with open(args.sudo_pass_file) as f:
                 password = f.read()
@@ -383,7 +383,7 @@ def cmd_clean(args):
         except OSError:
             pass
     lock_or_exit()
-    # Tamaños de recién, no los de la última medición: "Freed" sale de la diferencia
+    # Fresh sizes, not the last measurement's: "Freed" comes from the difference
     items, gone = measure(ids)
     state = load_state()
     store_measure(state, items, gone)
@@ -400,7 +400,7 @@ def cmd_clean(args):
     if root_ids and not password:
         skipped = root_ids
     elif root_ids:
-        # Una sola contraseña para todo lo del sistema (la validó el shell); el helper avisa cada paso por stdout
+        # A single password for all system items (validated by the shell); the helper reports each step on stdout
         cmd = ["sudo", "-k", "-S", "-p", "", "--", sys.executable, "-B", os.path.abspath(__file__), "root", *root_ids, "--yes"]
         if "orphans" in root_ids:
             cmd += ["--orphans", ",".join(orphans)]
@@ -423,7 +423,7 @@ def cmd_clean(args):
         write_run(state, step=ids.index(item))
         try:
             clean_user(item, log)
-        except Exception as e:  # sigue con lo demás
+        except Exception as e:  # keep going with the rest
             failed[item] = str(e)
             print(f"failed {item}: {e}", file=log, flush=True)
 
@@ -467,7 +467,7 @@ def cmd_root(args):
                         os.unlink(e.path)
                 code = 0
             elif item == "orphans":
-                # Solo los que siguen siendo huérfanos ahora (la lista pudo cambiar desde que se midió)
+                # Only those still orphaned now (the list may have changed since it was measured)
                 now = set(subprocess.run(["pacman", "-Qdtq"], capture_output=True, text=True).stdout.split())
                 chosen = [o for o in (args.orphans or "").split(",") if o in now]
                 code = subprocess.run(["pacman", "-Rns", "--noconfirm", *chosen], stdout=sys.stderr).returncode if chosen else 0
@@ -478,7 +478,7 @@ def cmd_root(args):
 
 
 HOOK = "/etc/pacman.d/hooks/shell-paccache.hook"
-HOOK_TEXT = f"""# Instalado desde Settings → Cleanup ("Trim the package cache after every update")
+HOOK_TEXT = f"""# Installed from Settings → Cleanup ("Trim the package cache after every update")
 [Trigger]
 Operation = Upgrade
 Operation = Install
@@ -506,7 +506,7 @@ def cmd_hook(args):
 
 
 def fmt(n):
-    # Igual que el shell: base 1024 (como df -h y paccache) con nombres cortos
+    # Same as the shell: base 1024 (like df -h and paccache) with short names
     for unit in ("B", "KB", "MB", "GB", "TB"):
         if n < 1000 or unit == "TB":
             return f"{n:.0f} {unit}" if unit in ("B", "KB") or n >= 10 else f"{n:.1f} {unit}"

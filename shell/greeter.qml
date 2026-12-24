@@ -1,9 +1,9 @@
 //@ pragma UseQApplication
 //@ pragma Env QS_NO_RELOAD_POPUP=1
-// Pantalla de inicio (greetd) igual al bloqueo: usa la misma LockSurface, pero autentica contra greetd.
-// La lanza /etc/greetd/hyprland-greeter-config.lua como usuario `greeter` cuando Settings → Lock screen →
-// Login screen = Shell, con XDG_CONFIG_HOME/XDG_STATE_HOME en /var/lib/greeter/shared (ahí deja
-// scripts/greeter/sync-greeter.sh la config, los colores y los fondos). Fuera de greetd es una vista previa.
+// Login screen (greetd) identical to the lock: uses the same LockSurface, but authenticates against greetd.
+// Launched by /etc/greetd/hyprland-greeter-config.lua as the `greeter` user when Settings → Lock screen →
+// Login screen = Shell, with XDG_CONFIG_HOME/XDG_STATE_HOME in /var/lib/greeter/shared (where
+// scripts/greeter/sync-greeter.sh leaves the config, colors and wallpapers). Outside greetd it's a preview.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -15,7 +15,7 @@ import qs.modules.lock
 ShellRoot {
     id: root
 
-    // Lo mismo que Lock.qml le da a LockSurface
+    // Same as what Lock.qml gives LockSurface
     QtObject {
         id: greeter
         readonly property string user: IiConfig.data?.lock?.login?.user || Quickshell.env("GREETER_USER") || ""
@@ -53,10 +53,10 @@ ShellRoot {
         function onLaunched() { Qt.quit(); }
     }
 
-    // Vista previa (fuera de greetd): se cierra sola
+    // Preview (outside greetd): closes by itself
     Timer { running: !Greetd.available; interval: 60000; onTriggered: Qt.quit() }
 
-    // Monitor con el campo de contraseña: el que indica el Lua del greeter (GREETER_MAIN); si no, el primero
+    // Monitor with the password field: the one set by the greeter Lua (GREETER_MAIN); otherwise the first
     readonly property ShellScreen mainScreen: Quickshell.screens.find(s => s.name === Quickshell.env("GREETER_MAIN")) ?? Quickshell.screens[0]
 
     Variants {
@@ -73,7 +73,7 @@ ShellRoot {
             WlrLayershell.keyboardFocus: isMain ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             color: Theme.bg
 
-            // Salida de emergencia: sale con error y el Lua del greeter cae a sysc-greet
+            // Emergency exit: exits with an error and the greeter Lua falls back to sysc-greet
             Shortcut { sequence: "Ctrl+Shift+Escape"; context: Qt.ApplicationShortcut; onActivated: Qt.exit(1) }
 
             LockSurface {

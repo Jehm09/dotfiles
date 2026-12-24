@@ -95,18 +95,18 @@ Pick one:" \
             echo ""
             echo -e "${_CLR_BOLD}  Arch Linux Setup${_CLR_RST}"
             echo ""
-            echo "    1)  update    Actualizar / mantener (el del día a día)"
-            echo "    2)  post      Configurar el sistema (abre el menú de pasos)"
-            echo "    3)  tools     Herramientas sueltas"
-            echo "    4)  install   Instalar Arch desde la ISO  (root, una sola vez)"
+            echo "    1)  update    Update / maintain (the day-to-day one)"
+            echo "    2)  post      Configure the system (opens the step menu)"
+            echo "    3)  tools     Standalone tools"
+            echo "    4)  install   Install Arch from the ISO  (root, one-off)"
             echo ""
-            echo "    0)  Salir"
+            echo "    0)  Exit"
             echo ""
-            read -rp "  Opción: " _opt
+            read -rp "  Option: " _opt
             case "$_opt" in
                 1) choice=update ;; 2) choice=post ;; 3) choice=tools ;; 4) choice=install ;;
                 0|"") exit 0 ;;
-                *) error "Opción inválida: $_opt"; exit 1 ;;
+                *) error "Invalid option: $_opt"; exit 1 ;;
             esac
         fi
         echo ""
@@ -147,17 +147,17 @@ _show_update_menu() {
             mapfile -t jobs <<<"$_chosen"
         else
             echo ""
-            echo -e "${_CLR_BOLD}  Actualizar / mantener${_CLR_RST}"
+            echo -e "${_CLR_BOLD}  Update / maintain${_CLR_RST}"
             echo ""
-            echo "    1) check      Qué está desactualizado (no cambia nada)"
-            echo "    2) all        Todo, en el orden correcto"
-            echo "    3) system     Repos oficiales + AUR"
-            echo "    4) pkgs       Reinstalar desde packages/*.conf"
-            echo "    5) dotfiles   Re-enlazar ~/.config"
+            echo "    1) check      What is stale (changes nothing)"
+            echo "    2) all        Everything, in the right order"
+            echo "    3) system     Official repos + AUR"
+            echo "    4) pkgs       Reinstall from packages/*.conf"
+            echo "    5) dotfiles   Re-link ~/.config"
             echo ""
-            echo "    0) Volver"
+            echo "    0) Back"
             echo ""
-            read -rp "  Opción(es), separadas por espacio (ej: 3 5): " -a _picks
+            read -rp "  Option(s), space separated (e.g. 3 5): " -a _picks
             [[ ${#_picks[@]} -eq 0 ]] && return 1
             local _p
             for _p in "${_picks[@]}"; do
@@ -165,7 +165,7 @@ _show_update_menu() {
                     1) jobs+=(check) ;; 2) jobs+=(all) ;; 3) jobs+=(system) ;;
                     4) jobs+=(pkgs) ;; 5) jobs+=(dotfiles) ;;
                     0) return 1 ;;
-                    *) error "Opción inválida: $_p"; exit 1 ;;
+                    *) error "Invalid option: $_p"; exit 1 ;;
                 esac
             done
         fi
@@ -216,8 +216,8 @@ _show_tools_menu() {
         else
             echo "    1) greeter status   2) greeter greetd   3) greeter apply"
             echo "    4) grub             5) dotfiles         6) limine status"
-            echo "    0) volver"
-            read -rp "  Opción: " _o
+            echo "    0) back"
+            read -rp "  Option: " _o
             case "$_o" in
                 1) tool=greeter-status ;; 2) tool=greeter-greetd ;; 3) tool=greeter-apply ;;
                 4) tool=grub ;; 5) tool=dotfiles ;; 6) tool=limine ;;

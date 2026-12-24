@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import qs.common
 
-// Salida y entrada por defecto, y las apps que están sonando.
+// Default output and input, and the apps that are playing.
 Singleton {
     id: root
     readonly property var sink: Pipewire.defaultAudioSink
@@ -13,11 +13,10 @@ Singleton {
     readonly property bool sourceMuted: source?.audio?.muted ?? false
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property real micVolume: source?.audio?.volume ?? 0
-    // Streams de reproducción de apps (no dispositivos)
-    // Apps que suenan. Ojo: en Quickshell un stream de reproducción tiene isSink = true (va hacia un sink);
-    // los de grabación (y el medidor del mic del propio shell) tienen false. Los effect_* son nuestros filtros.
-    // Los sonidos del shell (pw-play, rol Notification) duran un instante: en el mixer aparecían y desaparecían
-    // con cada tick; van como una fila fija "System sounds" en Settings → Sound
+    // Apps playing sound (streams, not devices). Note: in Quickshell a playback stream has isSink = true (it goes to a sink);
+    // capture streams (and the shell's own mic meter) have false. effect_* are our filters.
+    // Shell sounds (pw-play, Notification role) last an instant: in the mixer they popped in and out
+    // on every tick; they show as a fixed "System sounds" row in Settings → Sound
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && n.audio && n.isSink && !(n.name ?? "").startsWith("effect_") && !isSystemSound(n))
     function isSystemSound(n) {
         const p = n.properties ?? {};
@@ -26,7 +25,7 @@ Singleton {
     }
 
     readonly property real maxVolume: Config.options.sound.overAmplify ? 1.5 : 1
-    // Al apagar la sobreamplificación, lo que estaba por encima de 100 % baja a 100 %
+    // When overamplification is turned off, anything above 100 % drops to 100 %
     onMaxVolumeChanged: if (sink?.audio && sink.audio.volume > maxVolume) sink.audio.volume = maxVolume
     function setVolume(v) { if (sink?.audio) { sink.audio.muted = false; sink.audio.volume = Math.max(0, Math.min(maxVolume, v)); } }
     function setMicVolume(v) { if (source?.audio) { source.audio.muted = false; source.audio.volume = Math.max(0, Math.min(1, v)); } }
@@ -37,13 +36,13 @@ Singleton {
 
     PwObjectTracker { objects: [root.sink, root.source, ...root.streams] }
 
-    // Volumen por dispositivo (Settings → Sound): se guarda un momento después de cambiarlo y se
-    // recupera cuando esa salida vuelve a ser la de por defecto
+    // Per-device volume (Settings → Sound): saved a moment after it changes and
+    // restored when that output becomes the default again
     readonly property var cfg: Config.options.sound
     readonly property string sinkName: sink?.name ?? ""
     onSinkNameChanged: restoreLater.restart()
-    // Bluetooth: volumen fijo con el que arranca cada salida al conectarse (Settings → Bluetooth). Es el mismo
-    // dato del shell viejo (audio.bluetoothDefaultVolumes de su config). El nodo es bluez_output.AA_BB_….N
+    // Bluetooth: fixed volume each output starts with when it connects (Settings → Bluetooth).
+    // The node is bluez_output.AA_BB_….N
     function bluetoothAddress(node) {
         const m = /^bluez_output\.([0-9A-Fa-f]{2}(?:_[0-9A-Fa-f]{2}){5})/.exec(node?.name ?? "");
         return m ? m[1].replace(/_/g, ":").toUpperCase() : "";
@@ -55,12 +54,12 @@ Singleton {
         const others = (IiConfig.data?.audio?.bluetoothDefaultVolumes ?? []).filter(e => e.address !== address);
         IiConfig.write(".audio.bluetoothDefaultVolumes", volume < 0 ? others : [...others, { address, volume }]);
     }
-    // Cada conexión crea un nodo nuevo: el volumen fijo va solo la primera vez que se ve (y no al arrancar el shell)
+    // Every connection creates a new node: the fixed volume only applies the first time it's seen (not at shell startup)
     property var seenSinkIds: ({})
     property bool startupSettle: true
 
-    // Audífonos Bluetooth: al conectarse pasan a ser la salida. WirePlumber vuelve siempre a la última elegida
-    // (el AUX), así que sin esto seguían sonando por ahí; al desconectarlos regresa sola a la anterior
+    // Bluetooth headphones become the output when they connect. WirePlumber always goes back to the last chosen one
+    // (the AUX), so without this they kept playing there; on disconnect it falls back to the previous one by itself
     readonly property var bluetoothSinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && (n.name ?? "").startsWith("bluez_output."))
     property var bluetoothSeen: ({})
     property bool bluetoothReady: false
@@ -71,7 +70,7 @@ Singleton {
         bluetoothSeen = now;
         if (bluetoothReady && fresh.length) Pipewire.preferredDefaultAudioSink = fresh[fresh.length - 1];
     }
-    // Los que ya estaban conectados al arrancar el shell no cambian la salida
+    // Those already connected at shell startup don't change the output
     Timer { running: true; interval: 3000; onTriggered: root.bluetoothReady = true }
 
     Timer {

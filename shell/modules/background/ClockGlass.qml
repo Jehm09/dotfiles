@@ -4,16 +4,16 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Reloj "Glass": tarjeta de vidrio esmerilado con hora, fecha, cuánto va del día, clima y el próximo evento.
-// backdrop: lo que hay detrás (el fondo del escritorio) para desenfocarlo; sin él, solo el vidrio translúcido.
-// Los cambios se animan como en el mockup 36.
+// "Glass" clock: frosted glass card with time, date, how much of the day has passed, weather and the next event.
+// backdrop: what's behind it (the desktop wallpaper) to blur it; without it, only the translucent glass.
+// Changes are animated.
 Item {
     id: root
     required property var cfg
     required property date now
     property real k: 1
     property Item backdrop: null
-    // Cambia cuando el reloj se mueve: vuelve a calcular qué parte del fondo queda detrás
+    // Changes when the clock moves: recompute which part of the wallpaper is behind
     property var moveKey
 
     readonly property real pad: Theme.s(22 * k)
@@ -70,7 +70,7 @@ Item {
             color: Theme.textHi; pixelSize: Theme.s(76 * root.k); weight: Font.Light; letterSpacing: -Theme.s(2 * root.k)
         }
         SwapText { visible: root.cfg.showDate; text: Qt.locale().toString(root.now, "dddd, d MMMM"); color: Theme.text; pixelSize: Theme.s(17 * root.k) }
-        // Cuánto va del día
+        // How much of the day has passed
         Item { width: 1; height: Theme.s(8 * root.k) }
         Rectangle {
             width: parent.width; height: Theme.s(5 * root.k); radius: height / 2

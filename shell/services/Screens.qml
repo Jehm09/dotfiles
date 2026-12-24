@@ -3,12 +3,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
-// Monitor principal: el primero de Display → Orden (por descripción EDID, igual que los scripts de
-// pantallas); si no hay orden, el primero que reporte Quickshell. Todo tolera la lista vacía (recargas).
+// Main monitor: the first in Display → Order (by EDID description, like the display scripts);
+// without an order, the first one Quickshell reports. Everything tolerates an empty list (reloads).
 Singleton {
     id: root
-    // Binding directo y `var`: al recargar la config el motor viejo la reevalúa a medio desarmar y una
-    // función tipada `: string` dejaba "Unable to assign [undefined] to QString" en el log.
+    // Direct binding and `var`: on config reload the old engine re-evaluates it half torn down and a
+    // function typed `: string` left "Unable to assign [undefined] to QString" in the log.
     readonly property var mainName: {
         const screens = Quickshell.screens ?? [];
         const monitors = Hyprland.monitors?.values ?? [];
@@ -18,18 +18,18 @@ Singleton {
         }
         return screens[0]?.name ?? "";
     }
-    // `var`, no ShellScreen: al recargar, el motor viejo las reevalúa a medio desarmar y daba undefined
+    // `var`, not ShellScreen: on reload the old engine re-evaluates them half torn down and gave undefined
     readonly property var main: Quickshell.screens.find(s => s.name === mainName) ?? Quickshell.screens[0] ?? null
     readonly property var focused: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? main
-    // Monitores (lastIpcObject) en el orden de Display → Orden: el 1 es el principal. Settings (Home) y el selector
-    // para compartir los numeran así aunque los dibujen como están en el escritorio
+    // Monitors (lastIpcObject) in Display → Order: 1 is the main one. Settings (Home) and the share picker
+    // number them that way even when drawn as they sit on the desktop
     readonly property var ordered: {
         const all = (Hyprland.monitors?.values ?? []).map(m => m.lastIpcObject).filter(m => m && m.width);
         const order = Array.from(IiConfig.displayOrder ?? []);
         const rank = m => { const i = order.indexOf(m.description); return i < 0 ? order.length + m.x / 1e5 : i; };
         return all.sort((a, b) => rank(a) - rank(b));
     }
-    // Se compara por nombre: lastIpcObject da un objeto nuevo en cada lectura (indexOf daba -1 → "0")
+    // Compared by name: lastIpcObject gives a new object on every read (indexOf gave -1 → "0")
     function numberOf(name) { return ordered.findIndex(m => m.name === name) + 1; }
 
     Component.onCompleted: Hyprland.refreshMonitors()

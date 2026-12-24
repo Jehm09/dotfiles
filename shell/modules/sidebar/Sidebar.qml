@@ -6,8 +6,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Sidebar derecho (Super+N, o clic en los estados/notificaciones de la barra). Entra deslizándose
-// desde el borde; clic afuera o Esc lo cierran. Al cerrarse vuelve a su estado inicial.
+// Right sidebar (Super+N, or a click on the bar's states/notifications). Slides in
+// from the edge; a click outside or Esc closes it. On close it goes back to its initial state.
 Scope {
     FocusedScreen { id: fs; shown: GlobalState.sidebarOpen }
 
@@ -27,7 +27,7 @@ Scope {
             WlrLayershell.namespace: "shell:sidebar"
             WlrLayershell.keyboardFocus: GlobalState.sidebarOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             color: "transparent"
-            // Debajo de la barra
+            // Below the bar
             margins.top: Theme.s(Config.options.bar.height)
 
             property string page: ""        // "" | "wifi" | "bluetooth" | "output" | "input"
@@ -61,7 +61,7 @@ Scope {
                 focus: win.open
                 Keys.onEscapePressed: { if (win.page) win.page = ""; else GlobalState.sidebarOpen = false; }
 
-                // --- página principal ---
+                // --- main page ---
                 Item {
                     id: main
                     anchors { fill: parent; margins: Theme.s(12) }
@@ -93,7 +93,7 @@ Scope {
                             Row {
                                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                 spacing: Theme.s(2)
-                                // Editar los botones rápidos (orden, cuáles, chicos o anchos)
+                                // Edit the quick buttons (order, which ones, small or wide)
                                 BarButton { implicitWidth: Theme.s(30); implicitHeight: Theme.s(30); Icon { text: "edit"; color: Theme.textDim }
                                     onClicked: { GlobalState.sidebarOpen = false; GlobalState.openSettings("quick"); } }
                                 BarButton { implicitWidth: Theme.s(30); implicitHeight: Theme.s(30); Icon { text: "restart_alt"; color: Theme.textDim } onClicked: Quickshell.reload(true) }
@@ -138,7 +138,7 @@ Scope {
                     BottomCard { id: calendar; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } }
                 }
 
-                // --- páginas de detalle ---
+                // --- detail pages ---
                 WifiPage {
                     y: Theme.s(12); width: parent.width - Theme.s(24); height: parent.height - Theme.s(24)
                     x: win.page === "wifi" ? Theme.s(12) : parent.width

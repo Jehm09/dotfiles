@@ -5,13 +5,13 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Eventos de los calendarios de Evolution (solo lectura). Las cuentas se agregan en Evolution;
-// scripts/calendar/calendar_sync.py vuelca sus eventos a accounts.json y events.json. Este servicio
-// los lee, resincroniza cada `calendar.syncMinutes` y avisa `calendar.notifyMinutes` antes de cada evento.
+// Events from Evolution's calendars (read-only). Accounts are added in Evolution;
+// scripts/calendar/calendar_sync.py dumps their events to accounts.json and events.json. This service
+// reads them, resyncs every `calendar.syncMinutes` and notifies `calendar.notifyMinutes` before each event.
 Singleton {
     id: root
 
-    // Con ./dev alongside ii sigue sincronizando y avisando: no duplicar
+    // With ./dev alongside, ii keeps syncing and notifying: don't duplicate
     readonly property bool owner: Quickshell.env("SHELL_DEV_ALONGSIDE") !== "1"
     readonly property var options: Config.options.calendar
 
@@ -30,13 +30,13 @@ Singleton {
     }
     readonly property var visibleEvents: events.filter(ev => calendars[`${ev.account}|${ev.calendar}`]?.enabled)
 
-    // "YYYY-MM-DD" → eventos del día (todo el día primero, luego por hora); los de varios días en cada uno
+    // "YYYY-MM-DD" → that day's events (all-day first, then by time); multi-day events on each day
     readonly property var byDate: {
         const result = {};
         for (const ev of visibleEvents) {
             const start = startOf(ev), end = endOf(ev);
             const day = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-            // Fin exclusivo: un evento que termina a las 00:00 no ocupa el día siguiente
+            // Exclusive end: an event ending at 00:00 doesn't take the next day
             for (let i = 0; i < 62 && (day < end || i === 0); i++) {
                 const key = isoDate(day);
                 (result[key] = result[key] ?? []).push(ev);
@@ -49,7 +49,7 @@ Singleton {
     }
 
     function isoDate(d) { return Qt.formatDate(d, "yyyy-MM-dd"); }
-    // Los de todo el día vienen como "YYYY-MM-DD" (hora local); los demás en UTC con Z
+    // All-day ones come as "YYYY-MM-DD" (local time); the rest in UTC with Z
     function parse(value, allDay) {
         if (!allDay) return new Date(value);
         const [y, m, d] = value.split("-").map(Number);
@@ -66,24 +66,24 @@ Singleton {
         return `${Qt.formatTime(startOf(ev), "hh:mm")} – ${Qt.formatTime(endOf(ev), "hh:mm")}`;
     }
 
-    // Próximos (incluye los que están en curso), hasta `days` días
+    // Upcoming (including ongoing ones), up to `days` days
     function upcoming(limit, days) {
         const now = new Date(), horizon = new Date(now.getTime() + (days ?? 14) * 86400000);
         return visibleEvents.filter(ev => endOf(ev) > now && startOf(ev) < horizon)
             .sort((a, b) => startOf(a) - startOf(b)).slice(0, limit ?? 5);
     }
 
-    // Ventana de calendario (modules/calendar), en un día dado
+    // Calendar window (modules/calendar), on a given day
     function openWindow(day) { GlobalState.openCalendar(day ?? ""); }
 
-    // refresh: además de la caché de Evolution, le pide que consulte al servidor
+    // refresh: besides Evolution's cache, ask it to query the server
     function sync(refresh) {
         if (syncProc.running) return;
         syncProc.command = ["python3", Paths.scripts + "/calendar/calendar_sync.py", "--dir", Paths.calendarDir, "sync", ...(refresh ? ["--refresh"] : [])];
         syncProc.running = true;
     }
     function reload() { accountsFile.reload(); eventsFile.reload(); }
-    // Otros comandos del script (set-calendar …); accounts.json cambia y los FileView lo releen solos
+    // Other script commands (set-calendar …); accounts.json changes and the FileViews reload by themselves
     function run(args) {
         Quickshell.execDetached(["python3", Paths.scripts + "/calendar/calendar_sync.py", "--dir", Paths.calendarDir, ...args]);
     }
@@ -109,13 +109,13 @@ Singleton {
     }
     Process {
         id: syncProc
-        // El FileView no ve archivos que no existían al arrancar (primera cuenta): releer al terminar
+        // FileView doesn't see files that didn't exist at startup (first account): reload when done
         onExited: root.reload()
         stderr: StdioCollector { onStreamFinished: if (text.trim()) console.warn("[CalendarEvents] sync:", text.trim()) }
     }
 
-    // ---------- sincronización y avisos ----------
-    // Los avisos los da el shell: se apagan los de Evolution, que si no llegan duplicados
+    // ---------- sync and notifications ----------
+    // The shell sends the reminders: Evolution's are turned off, otherwise they arrive twice
     Component.onCompleted: if (owner) Quickshell.execDetached(["bash", "-c",
         "command -v gsettings >/dev/null || exit 0; s=org.gnome.evolution-data-server.calendar; " +
         "gsettings set $s notify-enable-display false 2>/dev/null; gsettings set $s notify-enable-audio false 2>/dev/null"])
@@ -127,12 +127,12 @@ Singleton {
         interval: Math.max(5, root.options.syncMinutes) * 60000
         onTriggered: {
             root.sync(true);
-            // Evolution lo lanza al abrirse y queda vivo (~300 MB) aunque sus avisos estén apagados
+            // Evolution starts it when opened and it stays alive (~300 MB) even with its reminders off
             Quickshell.execDetached(["pkill", "-x", "evolution-alarm"]);
         }
     }
 
-    // uid + inicio de los ya avisados: si el evento se mueve, se vuelve a avisar
+    // uid + start of the ones already notified: if the event moves, it notifies again
     property var notified: ({})
     Timer {
         running: root.owner && root.options.notify && root.accounts.length > 0
@@ -144,7 +144,7 @@ Singleton {
             for (const ev of root.visibleEvents) {
                 if (ev.allDay) continue;
                 const start = root.startOf(ev).getTime(), key = `${ev.uid}@${ev.start}`;
-                // -60 s: si el shell arrancó justo al empezar el evento, igual avisa
+                // -60 s: if the shell started right as the event began, still notify
                 if (start - now > lead || start - now < -60000 || root.notified[key]) continue;
                 root.notified[key] = true;
                 const minutes = Math.max(0, Math.round((start - now) / 60000));

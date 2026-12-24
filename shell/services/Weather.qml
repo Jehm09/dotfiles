@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import qs.common
 
-// Clima actual y pronóstico (24 h, 7 días) desde Open-Meteo (sin API key): primero la ciudad → coordenadas, luego el pronóstico.
+// Current weather and forecast (24 h, 7 days) from Open-Meteo (no API key): first city → coordinates, then the forecast.
 Singleton {
     id: root
     property bool ready: false
@@ -17,9 +17,9 @@ Singleton {
     property string sunrise: ""          // HH:mm
     property string sunset: ""
     property real uvIndex: 0
-    property int rainChance: 0           // % máximo de hoy
-    property var hourly: []              // próximas 24 h: { time, temp, icon, rain }
-    property var daily: []               // 7 días: { date, icon, description, max, min, rain }
+    property int rainChance: 0           // today's max %
+    property var hourly: []              // next 24 h: { time, temp, icon, rain }
+    property var daily: []               // 7 days: { date, icon, description, max, min, rain }
     property date updated
     property string place: ""
 
@@ -63,7 +63,7 @@ Singleton {
             isDay = c.is_day === 1;
             const m = iconFor(c.weather_code, isDay);
             icon = m[0]; description = m[1];
-            // timezone=auto: horas locales sin zona → new Date() las toma como locales
+            // timezone=auto: local times without a zone → new Date() takes them as local
             hourly = h.time.map((t, i) => ({ time: new Date(t), temp: Math.round(h.temperature_2m[i]),
                 icon: iconFor(h.weather_code[i], h.is_day[i] === 1)[0], rain: h.precipitation_probability[i] ?? 0 }));
             daily = d.time.map((t, i) => {
@@ -77,9 +77,9 @@ Singleton {
         });
     }
 
-    // Códigos WMO → ícono de Material Symbols. rainy_light/rainy_heavy son solo las gotas, sin nube: todo es "rainy"
-    // Color de una temperatura en una escala fija (mockup 37, opción C): el mismo color significa lo mismo cualquier
-    // semana. 10° azul, 17° celeste, 24° amarillo, 30° naranja, 35° rojo
+    // WMO codes → Material Symbols icon. rainy_light/rainy_heavy are just the drops, no cloud: everything is "rainy"
+    // Color of a temperature on a fixed scale: the same color means the same thing any
+    // week. 10° blue, 17° light blue, 24° yellow, 30° orange, 35° red
     readonly property var tempScale: [[10, [122, 162, 247]], [17, [125, 207, 255]], [24, [224, 175, 104]], [30, [255, 158, 100]], [35, [247, 118, 142]]]
     function tempColor(t) {
         const s = tempScale;

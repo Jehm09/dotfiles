@@ -121,7 +121,7 @@ EOF
 _mode=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --hyprland) ;;  # Hyprland es el único escritorio; se acepta por compatibilidad
+        --hyprland) ;;  # Hyprland is the only desktop; accepted for compatibility
         --status)   _system_args+=("--status") ;;
         --unattended) _system_args+=("--unattended") ;;
         --background) _system_args+=("--background") ;;

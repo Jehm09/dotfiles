@@ -1,8 +1,8 @@
 .pragma library
-// Estilos de transición (appearance.themeTransition). Los usan ThemeTransition (captura de toda la pantalla) y
-// Background (captura del fondo anterior cuando solo cambia el fondo). "fade" anima la opacidad.
+// Transition styles (appearance.themeTransition). Used by ThemeTransition (whole screen capture) and
+// Background (capture of the previous wallpaper when only the wallpaper changes). "fade" animates opacity.
 
-// circle y center usan el radio (revealRadius); el resto avanza con progress 0→1.
+// circle and center use the radius (revealRadius); the rest advance with progress 0→1.
 function shaderFor(style) {
     switch (style) {
     case "circle":
@@ -14,7 +14,7 @@ function shaderFor(style) {
     case "blur":
     case "glitch":
         return `${style}.frag.qsb`;
-    default: // fade: con el radio en negativo el círculo deja todo visible y la opacidad hace el resto
+    default: // fade: with a negative radius the circle leaves everything visible and opacity does the rest
         return "circle_reveal.frag.qsb";
     }
 }
@@ -23,7 +23,7 @@ function usesRadius(style) {
     return style === "circle" || style === "center";
 }
 
-// Rectángulo que cubre todas las pantallas (barrido y onda cruzan de una a otra).
+// Rectangle covering every screen (wipe and wave cross from one to the other).
 function screensBounds(screens) {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const s of screens) {

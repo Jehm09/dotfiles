@@ -2,8 +2,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Número (grados, paquetes…) que cuenta del valor viejo al nuevo (mockup 36). format: "%1°", etc.
-// Recién mostrado no cuenta: al aparecer (p. ej. el clima ya listo) sale directo con su valor, no desde 0
+// Number (degrees, packages…) that counts from the old value to the new one. format: "%1°", etc.
+// Freshly shown it doesn't count: when it appears (e.g. weather already loaded) it shows its value directly, not from 0
 Label {
     id: root
     property real value: 0

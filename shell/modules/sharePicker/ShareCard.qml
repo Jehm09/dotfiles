@@ -3,20 +3,20 @@ import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
 
-// Tarjeta elegible del selector para compartir (ventana o workspace): vista previa arriba, nombre abajo.
+// Selectable share picker card (window or workspace): preview on top, name below.
 Item {
     id: root
     property bool selected: false
     property real previewHeight: Theme.s(104)
     property string title
     property string subtitle
-    property string icon: ""            // ícono de la app (vacío: sin ícono)
+    property string icon: ""            // app icon (empty: no icon)
     default property alias preview: box.data
     signal picked()
 
     implicitHeight: card.height
 
-    // Halo de la elegida
+    // Halo of the selected one
     Rectangle {
         anchors { fill: card; margins: -Theme.s(3) }
         radius: Theme.radiusCard + Theme.s(3)

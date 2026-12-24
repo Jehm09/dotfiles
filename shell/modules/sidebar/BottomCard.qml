@@ -5,9 +5,9 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Tarjeta de abajo del sidebar: calendario, tareas y temporizadores (como en end-4), con un selector
-// arriba. Mantiene la altura del calendario para que no salte el resto del sidebar.
-// Colapsada queda una sola línea (fecha, eventos, tareas, temporizador) y deja el lugar a las notificaciones.
+// Sidebar bottom card: calendar, tasks and timers, with a picker
+// on top. Keeps the calendar's height so the rest of the sidebar doesn't jump.
+// Collapsed it's a single line (date, events, tasks, timer) and leaves room for notifications.
 Rectangle {
     id: root
     property int current: 0
@@ -17,7 +17,7 @@ Rectangle {
     color: Theme.layer2
     border.width: 1
     border.color: Theme.line
-    // La manija de arriba la baja y la sube (arrastre o clic), en los dos estados; también un clic en el resumen. Se recuerda
+    // The handle on top lowers and raises it (drag or click), in both states; also a click on the summary. It's remembered
     readonly property bool compact: Config.options.sidebar.bottomCompact
     function setCompact(v) { Config.options.sidebar.bottomCompact = v; }
     readonly property real fullHeight: switcher.y + switcher.height + calendar.implicitHeight
@@ -25,7 +25,7 @@ Rectangle {
     Behavior on implicitHeight { Anim { duration: 300 } }
     clip: true
 
-    // ---------- línea de resumen (colapsada) ----------
+    // ---------- summary line (collapsed) ----------
     readonly property string todayKey: Qt.formatDate(clock.date, "yyyy-MM-dd")
     readonly property int eventsToday: CalendarEvents.eventsOn(todayKey).length
     readonly property var holidaysToday: Holidays.on(todayKey)

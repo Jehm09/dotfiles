@@ -50,8 +50,8 @@ secureboot_signed() {
     ((count > 0))
 }
 
-# Limine: cada limine.conf tiene que coincidir con el hash registrado en su BOOTX64.EFI (limine enroll-config); si
-# no, con Secure Boot el arranque se detiene. El hash queda escrito en el binario como texto.
+# Limine: each limine.conf must match the hash enrolled in its BOOTX64.EFI (limine enroll-config); otherwise,
+# with Secure Boot, boot stops. The hash is written into the binary as text.
 secureboot_limine_mismatch() {
     local dir
     for dir in "$ESP_DIR/EFI/limine" "$ESP_DIR/EFI/BOOT"; do
@@ -61,7 +61,7 @@ secureboot_limine_mismatch() {
     return 0
 }
 
-# Lo que impediría arrancar con Secure Boot: archivos sin firmar y limine.conf sin registrar
+# What would block booting with Secure Boot: unsigned files and unenrolled limine.conf
 secureboot_unsigned() {
     local f
     while IFS= read -r f; do

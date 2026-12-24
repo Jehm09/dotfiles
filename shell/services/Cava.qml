@@ -4,15 +4,15 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Espectro de lo que suena (cava, como el shell viejo). Corre solo si algo a la vista lo pide (hold) y hay
-// música sonando; al pausar sigue 1,5 s para que las barras bajen solas en vez de cortarse. Con always corre
-// aunque no haya reproductor (reconocer canción: lo que suene en cualquier app).
+// Spectrum of what's playing (cava). Runs only if something visible asks for it (hold) and music is
+// playing; after pausing it keeps going 1.5 s so the bars drop smoothly instead of cutting. With always it runs
+// even without a player (song recognition: whatever plays in any app).
 Singleton {
     id: root
     readonly property int bars: 36
-    // 0–1 por barra, de graves a agudos ([] si no corre)
+    // 0–1 per bar, low to high ([] when not running)
     property var values: []
-    // Promedio de los graves (para que la carátula "lata")
+    // Bass average (to make the cover art "beat")
     readonly property real bass: values.length ? (values[0] + values[1] + values[2] + values[3]) / 4 : 0
 
     property var holders: ({})
@@ -23,7 +23,7 @@ Singleton {
         if (on) h[key] = value; else delete h[key];
         holders = h;
     }
-    // n barras promediando grupos (para el chip de la barra)
+    // n bars averaging groups (for the bar chip)
     function grouped(n: int): var {
         if (!values.length) return [];
         const size = values.length / n, out = [];

@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// ¿Existe el archivo? Para no pedirle a Qt una imagen borrada o movida ("Error Reading Animated Image File").
+// Does the file exist? So Qt isn't asked for a deleted or moved image ("Error Reading Animated Image File").
 Scope {
     id: root
     property string path

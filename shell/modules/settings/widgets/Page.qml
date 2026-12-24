@@ -3,23 +3,23 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Página de Settings: título, descripción y secciones en una columna que se desplaza.
-// `sections` alimenta el índice "On this page" de la derecha.
+// Settings page: title, description and sections in a scrolling column.
+// `sections` feeds the "On this page" index on the right.
 Flickable {
     id: root
     property string title
     property string description
-    // Sub-página: arriba "← Padre › Título"; clic en la flecha o el padre vuelve (igual que Alt+←)
+    // Sub-page: "← Parent › Title" on top; clicking the arrow or the parent goes back (same as Alt+←)
     property string parentKey
     property string parentTitle
     default property alias content: column.data
-    // Controles a la derecha del título (p. ej. rango y pausa del System monitor)
+    // Controls right of the title (e.g. System monitor's range and pause)
     property alias headerActions: headActions.data
     property alias titleLead: titleLeadSlot.data
     readonly property var sections: { column.children.length; return [...column.children].filter(c => c.isSection && c.visible); }
-    // contentY desde el que cada sección pasa a ser la actual (su título cruza el primer tercio). Las del final
-    // nunca llegan a cruzarlo: esos umbrales se comprimen en la última pantalla de scroll, así el índice
-    // las recorre una a una en vez de saltar de golpe a la última
+    // contentY from which each section becomes the current one (its title crosses the first third). The last
+    // ones never cross it: those thresholds are squeezed into the last screen of scrolling, so the index
+    // walks through them one by one instead of jumping straight to the last
     readonly property var sectionStops: {
         const maxY = contentHeight - height, raw = sections.map(s => s.y + column.y - height * 0.3);
         const last = raw[raw.length - 1];
@@ -27,7 +27,7 @@ Flickable {
         const from = Math.max(0, maxY - height), k = (maxY - from) / (last - from);
         return raw.map(v => v > from ? from + (v - from) * k : v);
     }
-    // Elegida en "On this page": se mantiene marcada hasta que el usuario vuelva a desplazar la página
+    // Picked in "On this page": stays marked until the user scrolls the page again
     property Item pickedSection: null
     readonly property Item currentSection: {
         if (sections.length === 0) return null;
@@ -36,16 +36,16 @@ Flickable {
         sectionStops.forEach((t, i) => { if (t <= contentY + 1) cur = sections[i]; });
         return cur;
     }
-    // Las del final que no pueden subir arriba van a su umbral: cada una deja la página en un punto distinto
+    // The last ones that can't reach the top go to their threshold: each leaves the page at a different point
     function scrollTo(section) {
         pickedSection = section;
         const maxY = Math.max(0, contentHeight - height), top = section.y + column.y - Theme.s(16);
         scrollAnim.to = Math.max(0, top < maxY ? top : Math.min(maxY, sectionStops[sections.indexOf(section)] ?? maxY));
         scrollAnim.restart();
     }
-    // Buscador: lleva a la fila con ese label (o a la sección / grupo con ese título) y la resalta un momento.
-    // Hay partes que se arman tarde (Startup lee sus datos al abrir la página): si aún no está se reintenta, y
-    // mientras dura el resaltado se reacomoda si la página cambia de alto
+    // Search: goes to the row with that label (or the section / group with that title) and highlights it for a moment.
+    // Some parts are built late (Startup reads its data when the page opens): if it's not there yet it retries, and
+    // while the highlight lasts it readjusts if the page changes height
     property var revealReq: null
     property Item revealTarget: null
     function reveal(label, section) {
@@ -77,7 +77,7 @@ Flickable {
         flashAnim.restart();
         return true;
     }
-    // Un título de grupo marca el grupo entero: él y lo que sigue hasta el próximo título
+    // A group title marks the whole group: itself and what follows until the next title
     function placeReveal() {
         const t = revealTarget;
         if (!t) return;
@@ -98,7 +98,7 @@ Flickable {
         flash.y = p.y - pad;
         flash.width = right - left + (row ? Theme.s(16) : Theme.s(12));
         flash.height = bottom - p.y + 2 * pad;
-        // Una fila queda a un tercio de la ventana; un grupo o sección, arriba (así se ve entero si cabe)
+        // A row lands a third down the window; a group or section, at the top (so it's fully visible if it fits)
         scrollAnim.to = Math.max(0, Math.min(row ? p.y - height * 0.3 : p.y - Theme.s(24), contentHeight - height));
         scrollAnim.restart();
     }
@@ -121,18 +121,18 @@ Flickable {
         }
     }
     contentHeight: column.y + column.implicitHeight + Theme.s(48)
-    // Igual que el Settings de end-4: la rueda nativa de Flickable (con inercia que se acelera al seguir
-    // girando) y tope de velocidad alto. Sin Behavior en contentY: lo vuelve lento.
+    // Like end-4's Settings: Flickable's native wheel (with inertia that speeds up while you keep
+    // spinning) and a high speed cap. No Behavior on contentY: it makes it slow.
     boundsBehavior: Flickable.StopAtBounds
     maximumFlickVelocity: Theme.s(3500)
     onMovementStarted: { scrollAnim.stop(); pickedSection = null; revealTarget = null; revealRetry.stop(); }
     clip: true
     Anim { id: scrollAnim; target: root; property: "contentY"; duration: 350 }
 
-    // Ancho a la derecha que tapa "On this page": la página llega hasta el borde (así la rueda sobre ese índice
-    // desplaza la página y no el riel de la izquierda) pero su contenido no se mete debajo
+    // Width on the right covered by "On this page": the page reaches the edge (so the wheel over that index
+    // scrolls the page and not the left rail) but its content doesn't go under it
     property real reservedRight: 0
-    // La columna va centrada en el espacio disponible (con la ventana grande no queda pegada a la izquierda)
+    // The column is centered in the available space (with a large window it doesn't stick to the left)
     readonly property real columnX: Math.max(Theme.s(32), (width - reservedRight - column.width) / 2)
     Column {
         id: head
@@ -161,7 +161,7 @@ Flickable {
         }
         Row {
             spacing: Theme.s(12)
-            // Ícono al lado del título (p. ej. el de la app en Notifications → una app)
+            // Icon next to the title (e.g. the app's in Notifications → an app)
             Item { id: titleLeadSlot; width: children[0]?.width ?? 0; height: children[0]?.height ?? 0; visible: children.length > 0; anchors.verticalCenter: parent.verticalCenter }
             Label { text: root.title; color: Theme.textHi; font.pixelSize: Theme.s(28); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
         }

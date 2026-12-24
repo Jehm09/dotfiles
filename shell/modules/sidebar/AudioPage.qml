@@ -6,8 +6,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Salida o entrada de audio (clic derecho o flecha en el botón de volumen/micrófono): volumen y
-// dispositivo por defecto. El interruptor de arriba silencia.
+// Audio output or input (right click or arrow on the volume/mic button): volume and
+// default device. The switch on top mutes.
 DetailPage {
     id: root
     settingsPage: "sound"

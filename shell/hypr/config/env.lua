@@ -4,8 +4,8 @@ local home_dir = os.getenv("HOME")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 
 -- Applications
--- Sin duplicados: este archivo corre de nuevo en cada recarga de la config, y anteponer sobre el valor
--- ya modificado sumaba otra copia por recarga (llegó a cientos de entradas en cada app abierta).
+-- No duplicates: this file runs again on every config reload, and prepending to the already
+-- modified value added another copy per reload (it reached hundreds of entries in every open app).
 local function join_unique(dirs)
     local seen, out = {}, {}
     for dir in dirs:gmatch("[^:]+") do
@@ -27,12 +27,12 @@ hl.env("XDG_MENU_PREFIX", "plasma-")
 -- Virtual environment
 hl.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV", home_dir .. "/.local/state/quickshell/.venv")
 
--- MangoHud solo en los juegos: el lanzador del shell abre Steam con MANGOHUD=1 (services/Search.qml) y sus juegos
--- lo heredan. Global (MANGOHUD=1 acá) cargaba su capa Vulkan en todo: Zed, el shell. OpenGL: `mangohud %command%`
+-- MangoHud only in games: the shell launcher opens Steam with MANGOHUD=1 (services/Search.qml) and its games
+-- inherit it. Global (MANGOHUD=1 here) loaded its Vulkan layer into everything: Zed, the shell. OpenGL: `mangohud %command%`
 
--- Cursor para todo lo que no lee gsettings (XWayland, Qt, Electron, juegos): sin esto caen al default del
--- sistema (/usr/share/icons/default → Adwaita) y el puntero cambia según la ventana. Se elige en
--- Settings → Appearance → Cursor (scripts/cursor/cursors.py escribe hypr-cursor.lua); autostart.lua también lo usa.
+-- Cursor for everything that doesn't read gsettings (XWayland, Qt, Electron, games): without this they fall back to the
+-- system default (/usr/share/icons/default → Adwaita) and the pointer changes per window. Picked in
+-- Settings → Appearance → Cursor (scripts/cursor/cursors.py writes hypr-cursor.lua); autostart.lua uses it too.
 if is_file_exists(STATE_DIR .. "/hypr-cursor.lua") then
     dofile(STATE_DIR .. "/hypr-cursor.lua")
 end

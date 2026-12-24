@@ -1,11 +1,11 @@
-//! `shellctl idle [--config hypridle.conf]`: demonio que reemplaza a idle-inhibit-guard.sh y hypridle-watch.sh.
+//! `shellctl idle [--config hypridle.conf]`: daemon that keeps hypridle in line with fullscreen and "Keep awake".
 //!
-//! Desde Hyprland 0.56 el protocolo idle-inhibit ya no frena los timeouts de hypridle de forma fiable
-//! (juegos a pantalla completa y "Keep awake" no evitaban que se apague la pantalla). Este puente pausa
-//! hypridle (SIGSTOP) mientras haya una ventana en pantalla completa real (fullscreen 2; el 1 es
-//! maximizado) o "Keep awake" esté prendido (idle.inhibit en states.json, lo escribe services/Idle.qml),
-//! y lo reanuda (SIGCONT) al terminar. Reacciona a los eventos de Hyprland y a los cambios de archivos, sin sondear cada pocos segundos.
-//! Además reinicia hypridle cuando cambia su config (no se recarga en caliente).
+//! Since Hyprland 0.56 the idle-inhibit protocol no longer reliably stops hypridle's timeouts
+//! (fullscreen games and "Keep awake" didn't keep the screen on). This pauses hypridle (SIGSTOP)
+//! while a window is really fullscreen (fullscreen 2; 1 is maximized) or "Keep awake" is on
+//! (idle.inhibit in states.json, written by services/Idle.qml), and resumes it (SIGCONT) afterwards.
+//! It reacts to Hyprland events and file changes, without polling every few seconds.
+//! It also restarts hypridle when its config changes (it doesn't hot reload).
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -22,8 +22,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut it = args.iter();
     while let Some(flag) = it.next() {
         match flag.as_str() {
-            "--config" => config = PathBuf::from(it.next().ok_or("falta el valor de --config")?),
-            _ => return Err(format!("argumento desconocido: {flag}")),
+            "--config" => config = PathBuf::from(it.next().ok_or("missing value for --config")?),
+            _ => return Err(format!("unknown argument: {flag}")),
         }
     }
     let states = PathBuf::from(format!("{}/quickshell/states.json", sys::xdg("XDG_STATE_HOME", ".local/state")));
@@ -57,7 +57,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
         if sys::stop_requested() { break; }
-        // Sin novedades se revisa cada 5 s igual, por si alguien relanzó hypridle por su cuenta
+        // With no news, check every 5 s anyway, in case someone relaunched hypridle by hand
         idle_ticks = if timed_out { idle_ticks + 1 } else { 0 };
         if !timed_out || idle_ticks.is_multiple_of(5) { apply(fullscreen || keep_awake); }
     }
@@ -77,7 +77,7 @@ fn keep_awake(states: &Path) -> Option<bool> {
     let json: Value = serde_json::from_str(&text).ok()?;
     Some(json.pointer("/idle/inhibit").and_then(Value::as_bool) == Some(true))
 }
-/// El archivo puede leerse a medio escribir (Idle.qml lo reescribe entero): se reintenta un momento
+/// The file can be read half-written (Idle.qml rewrites it whole): retry for a moment
 fn keep_awake_retry(states: &Path) -> bool {
     for _ in 0..5 {
         if let Some(v) = keep_awake(states) { return v; }
@@ -97,7 +97,7 @@ fn apply(inhibit: bool) {
 fn restart_hypridle(config: &Path) {
     if !config.exists() { return; }
     for pid in sys::pids_named("hypridle") {
-        // Uno detenido no atiende SIGTERM hasta que se reanuda
+        // A stopped process ignores SIGTERM until resumed
         sys::signal(pid, libc::SIGCONT);
         sys::signal(pid, libc::SIGTERM);
     }
@@ -106,12 +106,12 @@ fn restart_hypridle(config: &Path) {
         std::thread::sleep(Duration::from_millis(100));
     }
     sys::spawn_detached("hypridle", &["-c", &config.to_string_lossy()]);
-    sys::notify("hypridle", "Configuración recargada");
-    // Le da tiempo a arrancar antes de volver a pausarlo si corresponde (lo hace el próximo apply)
+    sys::notify("hypridle", "Config reloaded");
+    // Give it time to start before pausing it again if needed (the next apply does it)
     std::thread::sleep(Duration::from_millis(300));
 }
 
-/// Eventos de Hyprland que pueden cambiar si hay algo en pantalla completa
+/// Hyprland events that can change whether something is fullscreen
 fn hypr_events(tx: mpsc::Sender<Msg>) {
     use std::io::{BufRead, BufReader};
     let mut failures = 0;
@@ -126,7 +126,7 @@ fn hypr_events(tx: mpsc::Sender<Msg>) {
             }
             Err(_) => failures += 1,
         }
-        // Sin Hyprland (se cerró la sesión) no hay nada que cuidar
+        // Without Hyprland (session closed) there is nothing to watch
         if failures >= 10 { let _ = tx.send(Msg::Quit); return; }
         std::thread::sleep(Duration::from_secs(1));
     }

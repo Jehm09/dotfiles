@@ -9,10 +9,10 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Bluetooth, como el del shell viejo: conectados arriba, emparejados con Conectar / Olvidar y los encontrados
-// al buscar para emparejar. "Settings" de un emparejado abre alias (dos controles iguales se distinguen),
-// batería, MAC, confianza, despertar, bloqueo y volumen fijo al conectarse. Mientras la página está abierta
-// corre el agente de emparejamiento (scripts/bluetooth/bt_agent.py), que pasa acá los códigos a confirmar.
+// Bluetooth: connected on top, paired with Connect / Forget and the ones found while
+// scanning to pair. "Settings" on a paired one opens alias (two identical controllers can be told apart),
+// battery, MAC, trust, wake, block and fixed volume on connect. While the page is open the pairing
+// agent runs (scripts/bluetooth/bt_agent.py), which sends here the codes to confirm.
 Page {
     id: page
     title: "Bluetooth"
@@ -29,11 +29,11 @@ Page {
     readonly property var shownDiscovered: showUnnamed ? [...namedDiscovered, ...discovered.filter(d => unnamed(d))] : namedDiscovered
 
     property bool showUnnamed: false
-    property BluetoothDevice selected: null       // dispositivo en la ventana de ajustes
+    property BluetoothDevice selected: null       // device in the settings window
     property BluetoothDevice pairingDevice: null  // emparejando ahora
-    property string confirmForget: ""             // dirección a la que se le pidió confirmar "Olvidar"
+    property string confirmForget: ""             // address asked to confirm "Forget"
     property string error: ""
-    property var request: null                    // pedido del agente: {id, event, address, passkey}
+    property var request: null                    // agent request: {id, event, address, passkey}
 
     function byName(a, b) { return (a.name ?? "").localeCompare(b.name ?? ""); }
     function unnamed(d) { return !d.deviceName || /^([0-9A-Fa-f]{2}[-:]){5}[0-9A-Fa-f]{2}$/.test(d.name); }
@@ -50,7 +50,7 @@ Page {
                   "computer": "computer", "video-display": "tv", "printer": "print", "camera-photo": "photo_camera",
                   "camera-video": "videocam" })[icon] ?? "bluetooth";
     }
-    // Batería: la que informa BlueZ; si no (los DualSense la dan por el kernel), la de UPower por su MAC
+    // Battery: the one BlueZ reports; otherwise (DualSense reports it through the kernel), UPower's by its MAC
     function battery(d) {
         if (!d) return -1;
         if (d.batteryAvailable) return Math.round(d.battery * 100);
@@ -84,13 +84,13 @@ Page {
         pairModal.open = false;
     }
 
-    // Busca solo mientras la página está abierta, y se detiene sola (gasta batería y radio)
+    // Scans only while the page is open, and stops by itself (it costs battery and radio)
     Component.onCompleted: startScan()
     Component.onDestruction: BluetoothScan.hold("settings", false)
     onPoweredChanged: if (powered) startScan()
     Timer { id: scanStop; interval: 30000; onTriggered: BluetoothScan.hold("settings", false) }
 
-    // Agente de emparejamiento: confirma códigos con la persona en vez de fallar
+    // Pairing agent: confirms codes with the person instead of failing
     Process {
         id: agent
         running: page.powered
@@ -106,7 +106,7 @@ Page {
             }
         }
     }
-    // Al terminar de emparejar: confiar (para que se reconecte solo) y conectar
+    // When pairing finishes: trust (so it reconnects by itself) and connect
     Connections {
         target: page.pairingDevice
         function onPairedChanged() {
@@ -133,7 +133,7 @@ Page {
         }
     }
 
-    // ---------- piezas ----------
+    // ---------- pieces ----------
     component Empty: Label { topPadding: Theme.s(12); bottomPadding: Theme.s(12); color: Theme.textDim }
     component Detail: Row {
         property string label
@@ -144,11 +144,11 @@ Page {
         Label { width: Theme.s(110); text: parent.label; color: Theme.textDim; font.pixelSize: Theme.s(12) }
         Label { width: parent.width - Theme.s(120); text: parent.value; color: Theme.text; font.pixelSize: Theme.s(12); wrapMode: Text.WrapAnywhere; elide: Text.ElideNone }
     }
-    // Fila de un dispositivo: ícono, nombre, estado y acciones a la vista
+    // Device row: icon, name, state and visible actions
     component DeviceRow: Rectangle {
         id: row
         required property BluetoothDevice modelData
-        required property Item pg            // la página (los componentes en línea no ven sus ids)
+        required property Item pg            // the page (inline components don't see its ids)
         property bool inConnected: false
         readonly property BluetoothDevice d: modelData
         readonly property bool busy: d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting
@@ -244,7 +244,7 @@ Page {
         Item { width: 1; height: Theme.s(8) }
     }
 
-    // ---------- ajustes de un emparejado ----------
+    // ---------- settings of a paired device ----------
     Modal {
         id: settingsModal
         readonly property BluetoothDevice d: page.selected
@@ -257,7 +257,7 @@ Page {
         subtitle: d ? page.statusLine(d) : ""
         onClosed: { page.selected = null; page.confirmForget = ""; }
 
-        // Alias: nombre propio en este equipo (lo guarda BlueZ); vacío vuelve al del dispositivo
+        // Alias: its own name on this machine (stored by BlueZ); empty goes back to the device's
         SettingRow { divider: false; icon: "edit"; label: "Name on this computer"
             description: "Helps tell apart devices with the same name, like two controllers. The device itself isn't changed."
             Row {
@@ -290,7 +290,7 @@ Page {
                 Switch { checked: settingsModal.d?.wakeAllowed ?? false; onToggled: settingsModal.d.wakeAllowed = !settingsModal.d.wakeAllowed } }
             SettingRow { icon: "block"; label: "Block"; description: "Refuse its connections"
                 Switch { checked: settingsModal.d?.blocked ?? false; onToggled: settingsModal.d.blocked = !settingsModal.d.blocked } }
-            // Audífonos/parlantes: volumen fijo con el que arrancan al conectarse (lo aplica services/Audio.qml)
+            // Headphones/speakers: fixed volume they start with on connect (applied by services/Audio.qml)
             SettingRow { visible: settingsModal.kind.startsWith("audio"); icon: "volume_up"; label: "Start at a fixed volume"; description: "Applied each time it connects"
                 Switch {
                     checked: settingsModal.fixedVolume >= 0
@@ -327,7 +327,7 @@ Page {
         }
     }
 
-    // ---------- emparejar: código a confirmar o escribir (lo pide el agente) ----------
+    // ---------- pairing: code to confirm or type (asked by the agent) ----------
     Modal {
         id: pairModal
         readonly property var req: page.request
@@ -338,7 +338,7 @@ Page {
         icon: "bluetooth"
         title: `Pair with ${deviceName}`
         onOpenChanged: if (open) { codeField.text = event === "pin" ? "0000" : ""; if (needsInput) codeField.input.forceActiveFocus(); }
-        // Cerrar sin responder = rechazar
+        // Closing without answering = reject
         onClosed: if (page.request) page.answer("no")
 
         Label {

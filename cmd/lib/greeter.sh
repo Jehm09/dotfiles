@@ -67,8 +67,8 @@ _require_rescue() {
         warn "Until then, if the login screen fails to start, press Ctrl+Alt+F2 for a console."
         return 0
     fi
-    # Sin GRUB ni Limine (systemd-boot, o GRUB en otra ruta) la entrada no se puede agregar: antes esto cortaba
-    # todo `setup post` en un portátil. Queda el aviso; Ctrl+Alt+F2 sigue dando una consola si el greeter falla.
+    # Without GRUB or Limine (systemd-boot, or GRUB on another path) the entry can't be added: this used to stop
+    # the whole `setup post` on a laptop. The notice stays; Ctrl+Alt+F2 still gives a console if the greeter fails.
     if ! boot_has_grub; then
         warn "No GRUB or Limine here — cannot add a console entry to the boot menu."
         warn "If the login screen ever fails to start, press Ctrl+Alt+F2 for a console."
@@ -93,19 +93,19 @@ _require_rescue() {
 # and opens the login on the first one connected. The other outputs stay lit
 # with the wallpaper.
 GREETD_OUTPUT_FILE=/etc/greetd/greeter-output
-# Teclado de la pantalla de login (layout=/variant=). Queda tuyo para que Settings → General → Language lo
-# actualice sin sudo, igual que greeter-output.
+# Login screen keyboard (layout=/variant=). Owned by you so Settings → General → Language can
+# update it without sudo, same as greeter-output.
 GREETD_KEYBOARD_FILE=/etc/greetd/greeter-keyboard
 
-# Pantalla de inicio igual al bloqueo (Settings → Lock screen → Login screen). El greeter corre como
-# `greeter` y no puede leer $HOME: se le copia el shell (solo lectura) y una carpeta de joe donde
-# scripts/greeter/sync-greeter.sh deja greeter.conf, config, colores y fondos, sin sudo.
+# Login screen identical to the lock (Settings → Lock screen → Login screen). The greeter runs as
+# `greeter` and can't read $HOME: it gets a (read-only) copy of the shell and a folder owned by joe where
+# scripts/greeter/sync-greeter.sh leaves greeter.conf, config, colors and wallpapers, without sudo.
 GREETER_QS_DIR=/usr/share/dotfiles-greeter/shell
 GREETER_SHARED_DIR=/var/lib/greeter/shared
 GREETER_QS_SOURCE="$DOTFILES_DIR/shell"
 GREETER_SYNC="$GREETER_QS_SOURCE/scripts/greeter/sync-greeter.sh"
-# Lo privilegiado (copia del shell, fuentes, carpeta compartida, Lua) lo hace un solo script, que Settings también
-# corre con pkexec.
+# The privileged part (shell copy, fonts, shared folder, Lua) is done by a single script, which Settings also
+# runs with pkexec.
 GREETER_INSTALL="$GREETER_QS_SOURCE/scripts/greeter/install-greeter.sh"
 GREETER_LUA="$GREETER_QS_SOURCE/scripts/greeter/hyprland-greeter-config.lua"
 
@@ -182,8 +182,8 @@ _greetd_unpin_output() {
 # whenever that order changes, without sudo.
 GREETD_ORDER_SYNC="$DOTFILES_DIR/shell/tools/shellctl/target/release/shellctl"
 
-# El teclado de la sesión si se corre dentro de Hyprland; si no (TTY recién instalado), se conserva el que ya
-# tenga el archivo, o "us" la primera vez.
+# The session keyboard if run inside Hyprland; otherwise (freshly installed TTY), keep whatever the file
+# already has, or "us" the first time.
 _greetd_keyboard() {
     local layout="" variant=""
     if hyprctl version &>/dev/null; then
@@ -198,7 +198,7 @@ _greetd_keyboard() {
         [[ -n "$layout" ]] || layout=us
     fi
     if [[ -n "$layout" ]]; then
-        printf '# Teclado de la pantalla de login. Lo escribe Settings → General → Language.\nlayout=%s\nvariant=%s\n' \
+        printf '# Login screen keyboard. Written by Settings → General → Language.\nlayout=%s\nvariant=%s\n' \
             "$layout" "$variant" >"$GREETD_KEYBOARD_FILE"
     fi
     success "greeter keyboard: $(awk -F= '$1=="layout" {print $2}' "$GREETD_KEYBOARD_FILE")"
@@ -298,9 +298,9 @@ _greetd_configure() {
     _greetd_keyboard
     _greeter_quickshell
 
-    # Texto del arranque/apagado a la resolución del monitor principal (una TV 4K lo dejaba con zoom y cortado)
+    # Boot/shutdown text at the main monitor's resolution (a 4K TV left it zoomed in and cut off)
     step "Boot console"
-    # Los dos mientras GRUB queda de respaldo de Limine; cada uno no hace nada si su gestor no está
+    # Both while GRUB stays as Limine's fallback; each does nothing if its boot manager isn't there
     bash "$DOTFILES_DIR/cmd/lib/grub.sh" console --yes \
         || warn "Could not set the boot console resolution — run 'setup grub console'"
     bash "$DOTFILES_DIR/cmd/lib/limine.sh" console --yes \

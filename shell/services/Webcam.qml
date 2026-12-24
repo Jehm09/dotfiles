@@ -4,14 +4,14 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Cámaras USB: quién las usa (aviso en la barra y notificación), apagarlas sin contraseña e historial.
-// El estado lo manda `shellctl camera watch` (tools/shellctl/src/camera.rs) cada vez que cambia.
-// Historial y usos en curso: ~/.local/state/shell/camera.json.
+// USB cameras: who uses them (bar indicator and notification), turning them off without a password, and history.
+// `shellctl camera watch` (tools/shellctl/src/camera.rs) sends the state every time it changes.
+// History and current uses: ~/.local/state/shell/camera.json.
 Singleton {
     id: root
     readonly property var opts: Config.options.camera
     property var cameras: []
-    // Usos en curso (con nombre, desde cuándo y si es del sistema), de todas las cámaras
+    // Current uses (with name, since when and whether it's a system one), across all cameras
     readonly property var users: Object.values(adapter.active)
     readonly property bool inUse: users.length > 0
     readonly property bool systemUse: users.some(u => u.system)
@@ -39,7 +39,7 @@ Singleton {
                 seen[key] = true;
                 if (active[key]) continue;
                 active[key] = { app: appName(u), pid: u.pid, system: u.system, shell: !!u.shell, cam: cam.id, camera: cam.name, start: now };
-                // Al recargar el shell no se repite el aviso de lo que ya estaba en uso
+                // On shell reload, don't repeat the notice for what was already in use
                 if (ready && opts.notify && !u.shell) notifyStart(active[key]);
             }
         }
@@ -56,7 +56,7 @@ Singleton {
         applyCameraSettings(false);
     }
 
-    // Historial: lo que se puede mostrar (hasta 15) y de los últimos 7 días
+    // History: what can be shown (up to 15) from the last 7 days
     readonly property int keepDays: 7
     function prune() {
         const since = Date.now() - keepDays * 86400000;
@@ -71,9 +71,9 @@ Singleton {
         else Quickshell.execDetached(["notify-send", "-a", "Camera", "-i", "camera-video", "Camera turned on", `${u.app} is using the camera`]);
     }
 
-    // Las apagadas siguen apagadas: al iniciar sesión y al reconectarlas aparecen prendidas y se vuelven a apagar
+    // Turned-off cameras stay off: at login and on reconnect they show up on and get turned off again
     property var tried: ({})
-    // También si la lista cambia desde afuera (otro equipo, config editado a mano)
+    // Also when the list changes from outside (another machine, config edited by hand)
     Connections { target: root.opts; function onDisabledChanged() { root.tried = {}; root.reapplyOff(); } }
     function reapplyOff() {
         for (const cam of cameras) {
@@ -84,9 +84,9 @@ Singleton {
         }
     }
 
-    // fps fijos y HDR: la cámara vuelve a sus valores guardados al reconectarse, así que se aplican cada vez que
-    // aparece (arranque, reconexión, prenderla) y al cambiar el ajuste. El HDR siempre (Synapse puede dejarlo prendido);
-    // la cámara lo toma al empezar a transmitir, no a mitad (la prueba de Settings se reinicia al cambiarlo).
+    // Steady fps and HDR: the camera goes back to its saved values on reconnect, so they're applied every time it
+    // shows up (startup, reconnect, turning it on) and when the setting changes. HDR always (Synapse may leave it on);
+    // the camera takes it when it starts streaming, not midway (the Settings test restarts when it changes).
     property var appliedTo: ({})
     function applyCameraSettings(force) {
         for (const cam of cameras) {
@@ -124,7 +124,7 @@ Singleton {
                     root.error = /udev/.test(err.text)
                         ? "Needs a one-time setup: run “setup post --only hwfix” in a terminal"
                         : err.text.trim().replace(/^shellctl: /, "");
-                    // No se pudo apagar: no queda marcada como apagada (se vería prendida pero "recordada" apagada)
+                    // Couldn't turn it off: not marked as off (it would look on but "remembered" off)
                     const cam = root.cameras.find(c => c.id === camId);
                     if (!on && cam) root.opts.disabled = Array.from(root.opts.disabled).filter(k => k !== cam.key);
                 }
@@ -140,7 +140,7 @@ Singleton {
         stdout: SplitParser {
             onRead: data => { try { root.update(JSON.parse(data)); } catch (e) { console.warn("camera:", e); } }
         }
-        // Si se cae (p. ej. shellctl recompilado), vuelve a arrancar
+        // If it dies (e.g. shellctl rebuilt), start it again
         onExited: restart.start()
     }
     Timer { id: restart; interval: 3000; onTriggered: watcher.running = true }

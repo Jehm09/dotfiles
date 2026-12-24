@@ -66,7 +66,7 @@ Page {
                 value: page.search.algorithm ?? "hybrid"
                 onPicked: v => IiConfig.write(".search.algorithm", v)
             } }
-        // Prefijos: los mismos del shell viejo (config.json compartido)
+        // Prefixes (shared config.json)
         SettingRow { label: "Prefixes"; description: "Type one at the start. Super+V opens the clipboard, Super+. the emojis." }
         Grid {
             width: parent.width
@@ -101,7 +101,7 @@ Page {
             Label { text: Search.prefix.action + "theme tokyo"; color: Theme.textDim; font.family: Theme.fontMono } }
     }
 
-    // Reproductor del sidebar y de la ventana de la barra (mockup 12): pueden ser iguales o distintos
+    // Sidebar and bar window player: they can be the same or different
     readonly property var media: Config.options.media
     readonly property var playerStyles: [{ value: "vinyl", label: "Vinyl" }, { value: "spectrum", label: "Spectrum" }, { value: "ambient", label: "Ambient" }]
     Section {
@@ -112,7 +112,7 @@ Page {
             Segmented { options: page.playerStyles; value: page.media.popupStyle; onPicked: v => page.media.popupStyle = v } }
     }
 
-    // Reconocer música (botón de la búsqueda): cada cuánto escucha y cuándo se rinde
+    // Music recognition (search button): how often it listens and when it gives up
     readonly property var music: IiConfig.data?.musicRecognition ?? ({})
     Section {
         icon: "music_note"; title: "Music recognition"

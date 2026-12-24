@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Al volver de suspender (NVIDIA), Hyprland deja los monitores sin repintar hasta que se mueve el mouse:
-# el bloqueo queda congelado en la imagen de antes de dormir. Mover el cursor por cada monitor fuerza el repintado.
+# After resuming from suspend (NVIDIA), Hyprland doesn't repaint monitors until the mouse moves:
+# the lock screen stays frozen on the pre-sleep image. Moving the cursor over each monitor forces a repaint.
 
 nudge_cursor() {
     local original x y
@@ -15,7 +15,7 @@ nudge_cursor() {
     hyprctl dispatch "hl.dsp.cursor.move({ x = $x, y = $y })" >/dev/null
 }
 
-# Hyprland restaura las salidas DRM unos instantes después del resume; se repite por si el primero llega antes.
+# Hyprland restores DRM outputs a moment after resume; repeat in case the first one comes too early.
 for delay in 1 2 4; do
     sleep "$delay"
     nudge_cursor

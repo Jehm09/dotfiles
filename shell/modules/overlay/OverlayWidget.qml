@@ -4,16 +4,16 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Marco de un widget del overlay. La barra de título (centrar, clics, fijar, cerrar) solo se ve con el
-// overlay abierto; se arrastra por ella y se agranda desde la esquina de abajo a la derecha. Posición y
-// tamaño quedan guardados en OverlayState.
+// Frame of an overlay widget. The title bar (center, clicks, pin, close) only shows with the
+// overlay open; drag by it and resize from the bottom right corner. Position and
+// size are saved in OverlayState.
 Item {
     id: root
     required property string widgetId
     default property alias content: body.data
-    property bool framed: true                 // fondo y borde (la mira va sin nada)
+    property bool framed: true                 // background and border (the crosshair has none)
     property bool resizable: true
-    property bool showClickable: true          // botón "recibe clics cuando está fijado"
+    property bool showClickable: true          // "takes clicks when pinned" button
     property bool showCenter: false
     property bool fadeWhenClickthrough: true
     property bool forceClickthrough: false
@@ -24,32 +24,32 @@ Item {
 
     readonly property var info: OverlayState.info(widgetId)
     readonly property var st: OverlayState.entry(widgetId)
-    // Abierto en este monitor (en otro, aquí solo se ven los fijados)
+    // Open on this monitor (on another, only the pinned ones show here)
     readonly property bool overlayOpen: parent?.editing ?? false
     readonly property bool pinned: st.pinned
     readonly property bool clickthrough: forceClickthrough || st.clickthrough
     readonly property real pad: Theme.s(6)
     readonly property Item bodyItem: body
 
-    // Mientras se arrastra o agranda: lo que se movió sobre lo guardado
+    // While dragging or resizing: how much it moved over the saved value
     property real dx: 0
     property real dy: 0
     property real dw: 0
     property real dh: 0
-    // Los que no se agrandan a mano siguen el tamaño de su contenido. El tamaño de la base se achica en proporción
-    // en monitores de menos de OverlayState.baseHeight de alto (nunca se agranda); el guardado se respeta tal cual
+    // Those not resized by hand follow their content's size. The base size shrinks proportionally
+    // on monitors shorter than OverlayState.baseHeight (it never grows); a saved size is kept as is
     readonly property real sizeK: st.baseSize ? Math.min(1, (parent?.height ?? OverlayState.baseHeight) / OverlayState.baseHeight) : 1
     readonly property real bodyW: Math.max(minWidth, (resizable && st.width > 0 ? st.width * sizeK : defaultWidth) + dw)
     readonly property real bodyH: Math.max(minHeight, (resizable && st.height > 0 ? st.height * sizeK : defaultHeight) + dh)
     width: bodyW + pad * 2
     height: titleBar.height + bodyH + pad
 
-    // Sin posición guardada, el contenido queda centrado en la fracción del monitor de OverlayState.defaults
+    // Without a saved position, the content is centered at the monitor fraction from OverlayState.defaults
     readonly property real baseX: st.x >= 0 ? st.x : parent.width * st.fx - width / 2
     readonly property real baseY: st.y >= 0 ? st.y : stackedY
-    // Pantallas bajas: los mínimos de tamaño no dejan achicarlos del todo y la base se podía encimar. Un widget en la
-    // posición de la base baja hasta quedar debajo de los de la base que van antes (orden de OverlayState.defaults)
-    // si se cruzan en horizontal; solo mira a los anteriores, así no hay ciclos entre sus posiciones
+    // Short screens: minimum sizes don't let them shrink all the way and the defaults could overlap. A widget at its
+    // default position moves down below the earlier defaults (OverlayState.defaults order) if they overlap
+    // horizontally; it only looks at earlier ones, so there are no cycles between their positions
     readonly property int order: Object.keys(OverlayState.defaults).indexOf(widgetId)
     readonly property real stackedY: {
         let top = parent.height * st.fy - titleBar.height - bodyH / 2;
@@ -80,7 +80,7 @@ Item {
         function onRequestCenter(id) { if (id === root.widgetId) root.center(); }
     }
 
-    // Fijado y sin "clics a través": recibe clics aunque el overlay esté cerrado
+    // Pinned and not "click through": takes clicks even with the overlay closed
     readonly property bool takesClicks: pinned && !clickthrough
     onTakesClicksChanged: OverlayState.setClickable(body, takesClicks)
     Component.onCompleted: OverlayState.setClickable(body, takesClicks)
@@ -92,11 +92,11 @@ Item {
         color: root.framed && root.overlayOpen ? Theme.layer1 : "transparent"
         border.width: root.overlayOpen ? 1 : 0
         border.color: Theme.line
-        // Que los clics en el widget no lleguen al fondo (que cierra el overlay)
+        // So clicks on the widget don't reach the background (which closes the overlay)
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
     }
 
-    // Arrastra midiendo en coordenadas de la ventana: el propio widget se mueve debajo del mouse
+    // Drags measuring in window coordinates: the widget itself moves under the mouse
     component DragArea: MouseArea {
         id: area
         property point start
@@ -149,7 +149,7 @@ Item {
         height: root.bodyH
     }
 
-    // Esquina para agrandar
+    // Resize corner
     DragArea {
         visible: root.resizable && root.overlayOpen
         anchors { right: parent.right; bottom: parent.bottom }

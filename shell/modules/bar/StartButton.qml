@@ -5,15 +5,15 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Botón de inicio (ícono configurable). Clic: menú de la ventana activa.
+// Start button (configurable icon). Click: active window menu.
 BarButton {
     id: root
     implicitWidth: Theme.s(32)
     active: menu.open
 
     property var screen
-    // Ventana sobre la que actúa el menú: la activa al abrirlo, solo si está en el workspace visible de
-    // este monitor (en un escritorio vacío Hyprland sigue reportando la última ventana enfocada)
+    // Window the menu acts on: the active one when it opens, only if it's on this monitor's visible
+    // workspace (on an empty desktop Hyprland still reports the last focused window)
     property var target: null
     function currentWindow() {
         const w = Hyprland.activeToplevel;
@@ -34,7 +34,7 @@ BarButton {
         Behavior on scale { Anim {} }
     }
 
-    // Qué hace cada clic (Settings → Bar → Start button). La vista general todavía no existe: abre la búsqueda.
+    // What each click does (Settings → Bar → Start button). The overview doesn't exist yet: it opens search.
     function run(action) {
         if (action === "menu") { target = currentWindow(); menu.open = !menu.open; }
         else if (action === "launcher" || action === "overview") Search.toggle("");

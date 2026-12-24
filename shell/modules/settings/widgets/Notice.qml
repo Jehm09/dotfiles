@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Aviso dentro de una sección: ícono, texto y, opcional, un botón a la derecha (`action` + `acted`).
+// Notice inside a section: icon, text and, optionally, a button on the right (`action` + `acted`).
 Rectangle {
     id: root
     property string icon: "info"

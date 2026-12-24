@@ -5,9 +5,9 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Festivos de festivos.com.co, cacheados por año en holidays.json (compartido con ii). Cada año se pide de
-// nuevo solo cuando su caché supera `calendar.holidaysRefreshDays` (la API es gratuita y con cuota).
-// La API key vive en el keyring, no en config.json, porque config.json se commitea.
+// Holidays from festivos.com.co, cached per year in holidays.json (shared with ii). Each year is fetched
+// again only when its cache is older than `calendar.holidaysRefreshDays` (the API is free, with a quota).
+// The API key lives in the keyring, not in config.json, because config.json is committed.
 Singleton {
     id: root
 
@@ -19,7 +19,7 @@ Singleton {
     // { "2026": { fetchedAt, holidays: [ {date, name_es, name_en} ] } }
     property var cache: ({})
     property bool cacheLoaded: false
-    // "YYYY-MM-DD" → nombres (hay días con más de uno)
+    // "YYYY-MM-DD" → names (some days have more than one)
     readonly property var byDate: {
         const result = {};
         if (!enabled) return result;
@@ -32,11 +32,11 @@ Singleton {
 
     property string apiKey: ""
     property var queue: []
-    // Años que fallaron en esta sesión: no se reintentan hasta el próximo ciclo
+    // Years that failed this session: not retried until the next cycle
     property var failedYears: ({})
 
     function isStale(year) { const e = cache[year]; return !e || Date.now() - e.fetchedAt >= maxAgeMs; }
-    // Encola el año si falta o venció (el calendario lo llama al navegar)
+    // Queues the year if it's missing or stale (the calendar calls it while navigating)
     function ensureYear(year) {
         if (!owner || !enabled || !cacheLoaded || !isStale(year) || failedYears[year] || queue.includes(year)) return;
         queue = [...queue, year];
@@ -78,7 +78,7 @@ Singleton {
         }
         onLoadFailed: { root.cache = {}; root.cacheLoaded = true; root.refreshCurrentYears(); }
     }
-    // La key se relee del keyring antes de cada lote
+    // The key is re-read from the keyring before each batch
     Process {
         id: keyLookup
         command: ["bash", "-c", `${Paths.scripts}/keyring/try_lookup.sh 2>/dev/null`]
@@ -114,7 +114,7 @@ Singleton {
             }
         }
     }
-    // Cada hora revisa si la caché venció (sesiones largas, suspensiones)
+    // Every hour check whether the cache expired (long sessions, suspends)
     Timer {
         running: root.owner && root.enabled && root.cacheLoaded
         repeat: true

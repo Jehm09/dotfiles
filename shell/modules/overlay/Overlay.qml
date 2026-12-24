@@ -8,10 +8,10 @@ import Quickshell.Hyprland
 import qs.common
 import qs.services
 
-// Overlay de widgets (Super+G), como el de end-4: arriba una barra para abrir widgets y los widgets
-// sueltos encima de todo. Esc o un clic en el fondo lo cierran; los widgets fijados quedan a la vista
-// en su monitor. Una ventana por monitor, creada solo mientras hace falta (nunca cambia de `screen`):
-// `editing` en el monitor donde se abrió; en los demás, solo sus fijados.
+// Widget overlay (Super+G), like end-4's: a bar on top to open widgets and the widgets
+// floating above everything. Esc or a click on the background closes it; pinned widgets stay visible
+// on their monitor. One window per monitor, created only while needed (it never changes `screen`):
+// `editing` on the monitor where it was opened; on the others, only their pinned ones.
 Scope {
     id: root
 
@@ -23,7 +23,7 @@ Scope {
             readonly property bool editing: OverlayState.open && OverlayState.screenName === modelData.name
             readonly property var pinnedHere: OverlayState.pinnedOn(modelData.name)
             readonly property bool wanted: editing || pinnedHere.length > 0
-            // Sigue un momento tras cerrar, para el fundido de salida
+            // Stays a moment after closing, for the fade out
             property bool alive: false
             onWantedChanged: if (wanted) { linger.stop(); alive = true; } else linger.restart()
             Timer { id: linger; interval: 250; onTriggered: perScreen.alive = perScreen.wanted }
@@ -39,7 +39,7 @@ Scope {
                     WlrLayershell.layer: WlrLayer.Overlay
                     WlrLayershell.namespace: "shell:overlay"
                     readonly property bool editing: perScreen.editing
-                    // Widgets fijados de esta ventana que reciben clics (la lista es de todos los monitores)
+                    // This window's pinned widgets that take clicks (the list covers every monitor)
                     readonly property var clickableHere: OverlayState.clickable.filter(i => {
                         for (let p = i; p; p = p.parent) if (p === content) return true;
                         return false;
@@ -47,7 +47,7 @@ Scope {
                     WlrLayershell.keyboardFocus: editing ? WlrKeyboardFocus.Exclusive
                         : clickableHere.length > 0 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-                    // Abierto: toda la pantalla. Cerrado: solo los widgets fijados que reciben clics
+                    // Open: the whole screen. Closed: only the pinned widgets that take clicks
                     Component { id: regionC; Region {} }
                     mask: Region {
                         item: win.editing ? content : null
@@ -80,9 +80,9 @@ Scope {
                         Item {
                             id: canvas
                             anchors.fill: parent
-                            // Lo leen OverlayWidget y OverlayTaskbar (son hijos directos)
+                            // Read by OverlayWidget and OverlayTaskbar (they're direct children)
                             readonly property bool editing: win.editing
-                            // Entrada: se acerca un poco al crearse la ventana
+                            // Entrance: zooms in a bit when the window is created
                             scale: Config.options.overlay.zoomIn && !Theme.reduceMotion ? 1.05 : 1
                             Component.onCompleted: scale = 1
                             Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }

@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Search an image with Google Lens in the default browser.
+# Searches an image with Google Lens in the default browser.
 #   lens-search.sh <image>
-# The browser itself has to upload the image. A Lens session started by curl opens in the
-# browser without the picture, because Lens ties the results to the client that uploaded.
-# So this writes a page that holds the image inline and posts it to Lens as a form when the
-# browser opens it, then deletes the page a minute later.
-# The page is on screen while the upload runs, so it is dark in dark mode and says what it is
-# doing instead of flashing white. (PNG stays: JPEG came out larger for UI screenshots.)
+# The browser itself has to upload the image (Lens ties results to the uploader; a curl upload
+# opens without the photo): builds a page with the image inside that posts it to Lens as a form on load.
+# It's visible while uploading, so it follows dark mode. PNG, not JPEG: smaller for UI screenshots.
 set -euo pipefail
 
 img=${1:?usage: lens-search.sh <image>}
@@ -50,5 +47,5 @@ form.submit();
 } > "$page"
 
 xdg-open "$page"
-# The page holds the screenshot: remove it once the browser has had time to read it.
+# The page carries the capture: deleted once the browser has read it.
 setsid -f sh -c 'sleep 60; rm -f "$1"' sh "$page" >/dev/null 2>&1

@@ -5,15 +5,15 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Notificaciones (mockup 23·B): popups, No molestar y cada app. Todas van siempre a la lista del sidebar;
-// esto decide si salen como popup y si suenan (el sonido de cada evento, en Sound → System sounds).
+// Notifications: popups, Do not disturb and each app. They always go to the sidebar list;
+// this decides whether they show as popups and whether they make a sound (each event's sound, in Sound → System sounds).
 Page {
     id: page
     title: "Notifications"
     description: "Popups, Do not disturb and each app"
     readonly property var cfg: Config.options.notifications
 
-    // Resumen de una app en la lista
+    // An app's summary in the list
     function summary(key) {
         const a = Notifs.appSettings(key);
         if (!a.popups) return "Only in the list (no popup)";

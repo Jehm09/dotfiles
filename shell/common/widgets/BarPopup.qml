@@ -3,19 +3,19 @@ import Quickshell
 import Quickshell.Hyprland
 import qs.common
 
-// Popover que cuelga de un elemento de la barra. Entra con la curva decel y sale con accel;
-// un clic fuera lo cierra.
+// Popover hanging from a bar item. Enters with the decel curve and leaves with accel;
+// a click outside closes it.
 PopupWindow {
     id: root
     property Item anchorItem
     property bool open: false
     property bool centered: false
-    // false: popup informativo (hover) que no toma el foco ni se cierra con clic afuera
+    // false: informational popup (hover) that doesn't take focus or close on an outside click
     property bool grab: true
     property int padding: Theme.s(6)
     default property alias content: body.data
-    // Contenido que se crea recién la primera vez que se abre (y se conserva): no ocupa memoria mientras
-    // nunca se abrió. Ojo: el primer abrir lo arma antes de animar.
+    // Content created only the first time it opens (and kept): takes no memory while
+    // never opened. Note: the first open builds it before animating.
     property Component lazyContent: null
     property bool everOpened: false
     onOpenChanged: if (open) everOpened = true

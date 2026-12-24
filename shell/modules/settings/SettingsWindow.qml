@@ -7,9 +7,9 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.pages
 
-// Settings (Super+I, botón del sidebar, `ipc call settings open <página>`), como el mockup 08 "Desktop".
-// Inicio: fondo y monitores arriba, buscador y todas las secciones en grilla. Al abrir una, las tarjetas
-// vuelan a la izquierda y forman el riel; a la derecha de la página, "On this page". Ctrl+F busca.
+// Settings (Super+I, the sidebar button, `ipc call settings open <page>`).
+// Home: wallpaper and monitors on top, search and every section in a grid. Opening one makes the cards
+// fly left and form the rail; on the right of the page, "On this page". Ctrl+F searches.
 Scope {
     id: root
 
@@ -19,25 +19,25 @@ Scope {
         FloatingWindow {
             id: win
             title: "Shell Settings"
-            // Grande y centrada; las reglas de Hyprland (Shortcuts.qml) la hacen flotar
+            // Large and centered; Hyprland rules (Shortcuts.qml) make it float
             implicitWidth: Math.round((Screens.main?.width ?? 2560) * 0.62)
             implicitHeight: Math.round((Screens.main?.height ?? 1440) * 0.8)
             minimumSize: Qt.size(Theme.s(900), Theme.s(600))
             visible: true
             color: Theme.bg
-            // Cerrada desde Hyprland (Super+Q) o con Esc
+            // Closed from Hyprland (Super+Q) or with Esc
             onClosed: GlobalState.settingsOpen = false
 
             property string page: GlobalState.settingsPage
             readonly property bool home: page === ""
-            // Sub-páginas (como una web: se entra y se vuelve): "sound/sounds", "notifications/app/<clave>".
-            // El riel marca la página de arriba; atrás (crumb, Alt+←, botón atrás del mouse) vuelve a ella
+            // Sub-pages (like a website: go in and come back): "sound/sounds", "notifications/app/<key>".
+            // The rail marks the parent page; back (crumb, Alt+←, mouse back button) returns to it
             readonly property var parts: page.split("/")
             readonly property string topKey: parts[0]
             readonly property string viewKey: parts.slice(0, 2).join("/")
             readonly property string pageArg: parts.slice(2).join("/")
-            // Historial como un navegador: atrás (botón de la barra de título, Alt+←, botón atrás del mouse) vuelve a lo
-            // que se vio antes, también al inicio. Sin historial (abierta directo en una página) sube un nivel.
+            // History like a browser: back (title bar button, Alt+←, mouse back button) returns to what
+            // was seen before, home included. Without history (opened straight on a page) it goes up a level.
             property var history: []
             readonly property bool canGoBack: history.length > 0 || !home
             function go(to) {
@@ -58,7 +58,7 @@ Scope {
                 function onSettingsRaise() { win.history = []; win.page = GlobalState.settingsPage; raiseLater.start(); }
                 function onSettingsNavigate(page) { win.go(page); }
             }
-            // Si ya estaba abierta en otro workspace o monitor, la trae al actual (como en end-4)
+            // If it was already open on another workspace or monitor, bring it to the current one (as in end-4)
             function raise() { ShellWindows.raise(win.title); }
             Timer { id: raiseLater; interval: 200; onTriggered: win.raise() }
             Component.onCompleted: raiseLater.start()
@@ -96,14 +96,14 @@ Scope {
             readonly property var pages: groups.reduce((acc, g, gi) => acc.concat(g.pages.map(p => Object.assign({ group: gi }, p))), [])
             readonly property var current: pages.find(p => p.key === topKey) ?? null
 
-            // ---------- atajos ----------
+            // ---------- shortcuts ----------
             Shortcut { sequence: "Ctrl+F"; onActivated: search.open() }
             Shortcut { sequence: "Escape"; onActivated: { if (GlobalState.settingsModal) GlobalState.settingsModal.close(); else if (search.active) search.close(); else if (!win.home) win.up(); else GlobalState.settingsOpen = false; } }
             Shortcut { sequence: "Alt+Left"; onActivated: if (win.canGoBack) win.back() }
             TapHandler { acceptedButtons: Qt.BackButton; onTapped: if (win.canGoBack) win.back() }
             Shortcut { sequence: "Ctrl+W"; onActivated: GlobalState.settingsOpen = false }
 
-            // ---------- barra de título ----------
+            // ---------- title bar ----------
             Item {
                 id: titleBar
                 z: 5
@@ -137,21 +137,21 @@ Scope {
                 readonly property real railW: Theme.s(236)
                 readonly property real itemH: Theme.s(36)
                 readonly property real headH: Theme.s(30)
-                readonly property real railTop: Theme.s(58)                    // debajo del buscador
-                readonly property real groupsTop: railTop + itemH + Theme.s(4)   // debajo de "Home"
+                readonly property real railTop: Theme.s(58)                    // below the search box
+                readonly property real groupsTop: railTop + itemH + Theme.s(4)   // below "Home"
                 readonly property real searchHomeY: Theme.s(24) + hero.height + Theme.s(20)
                 readonly property real gridTop: searchHomeY + Theme.s(36) + Theme.s(6)
                 readonly property real homePad: Theme.s(40)
                 readonly property real cardW: (width - homePad * 2 - gap * (cols - 1)) / cols
                 readonly property real cardH: Theme.s(62)
-                readonly property real homeHeadH: Theme.s(36)                    // título de grupo en el inicio
-                // Inicio: cada grupo es un título y sus tarjetas, en filas de `cols`
+                readonly property real homeHeadH: Theme.s(36)                    // group title on the home page
+                // Home: each group is a title and its cards, in rows of `cols`
                 function homeGroupY(gi) { return gridTop + win.groups.slice(0, gi).reduce((acc, g) => acc + homeHeadH + Math.ceil(g.pages.length / cols) * (cardH + gap), 0); }
                 readonly property bool showToc: !win.home && width > Theme.s(1150)
                 HoverHandler { id: bodyHover }
                 function groupY(gi) { return groupsTop + win.groups.slice(0, gi).reduce((acc, g) => acc + headH + g.pages.length * itemH, 0); }
 
-                // Fondo del riel
+                // Rail background
                 Rectangle {
                     x: win.home ? -width : 0
                     width: body.railW; height: parent.height
@@ -159,7 +159,7 @@ Scope {
                     Behavior on x { Anim { duration: 380 } }
                     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.line }
 
-                    // Quién: usuario, máquina y tiempo encendida
+                    // Who: user, machine and uptime
                     Rectangle { anchors { left: parent.left; right: parent.right; bottom: ident.top } height: 1; color: Theme.line }
                     Item {
                         id: ident
@@ -175,7 +175,7 @@ Scope {
                                 Label { anchors.centerIn: parent; text: (Quickshell.env("USER") || "?")[0].toUpperCase(); color: Theme.textOnPrimaryContainer; font.weight: Font.DemiBold }
                             }
                         }
-                        // Lápiz al pasar el mouse; clic = cambiarla (mockup 19). Afuera de Avatar: lo de adentro se oculta con foto
+                        // Pencil on hover; click = change it. Outside Avatar: what's inside hides with a picture
                         Rectangle {
                             x: avatar.x + avatar.width - width / 2 - Theme.s(2); y: avatar.y + avatar.height - height / 2 - Theme.s(2)
                             width: Theme.s(18); height: width; radius: width / 2
@@ -197,31 +197,31 @@ Scope {
                     }
                 }
 
-                // ---------- tarjetas / riel ----------
-                // Las mismas piezas: en inicio son una grilla y al abrir una página se deslizan (escalonadas)
-                // a su lugar en el riel.
+                // ---------- cards / rail ----------
+                // The same pieces: on home they're a grid and when a page opens they slide (staggered)
+                // into their place on the rail.
                 Flickable {
                     id: navFlick
                     anchors { top: parent.top; left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: win.home ? 0 : Theme.s(62) }
                     contentHeight: win.home ? body.homeGroupY(win.groups.length) + Theme.s(24)
                         : body.groupY(win.groups.length) + Theme.s(12)
-                    // Con una página abierta el riel solo se mueve con el mouse encima: si no, la rueda que la página
-                    // deja pasar en su tope o su final (y la que cae sobre "On this page") lo desplazaba
+                    // With a page open the rail only scrolls with the mouse over it: otherwise the wheel the page
+                    // lets through at its top or bottom (and the one landing on "On this page") scrolled it
                     interactive: win.home || bodyHover.point.position.x < body.railW
                     clip: true
                     maximumFlickVelocity: Theme.s(3500)
 
-                    // Al abrir una página el riel se desplaza lo justo para que se vea la elegida (si no, queda con el
-                    // desplazamiento de la grilla del inicio y las de abajo, como About, quedan fuera de la vista)
+                    // When a page opens the rail scrolls just enough to show the chosen one (otherwise it keeps the
+                    // home grid's offset and the bottom ones, like About, end up out of view)
                     function revealCurrent() {
                         if (win.home || !win.current) return;
                         const idx = win.groups[win.current.group].pages.findIndex(p => p.key === win.current.key);
                         const top = body.groupY(win.current.group) + body.headH + idx * body.itemH;
                         const maxY = Math.max(0, contentHeight - height);
                         let y = Math.min(contentY, maxY);
-                        // Si es la primera de su grupo, que se vea también el título (y "Home", en el primer grupo)
+                        // If it's the first of its group, show the title too (and "Home", in the first group)
                         const above = idx > 0 ? 0 : body.headH + (win.current.group === 0 ? body.groupsTop - body.railTop : 0);
-                        // Arriba lo tapa el buscador; abajo, un poco de aire
+                        // The search box covers the top; some breathing room at the bottom
                         if (top - above < y + body.railTop) y = top - above - body.railTop;
                         else if (top + body.itemH > y + height - Theme.s(8)) y = top + body.itemH - height + Theme.s(8);
                         railScroll.to = Math.max(0, Math.min(maxY, y));
@@ -235,7 +235,7 @@ Scope {
                     }
                     Component.onCompleted: Qt.callLater(revealCurrent)
 
-                    // ---------- inicio: pantallas + colores ----------
+                    // ---------- home: displays + colors ----------
                     HomeHero {
                         id: hero
                         x: body.homePad
@@ -249,7 +249,7 @@ Scope {
                         onOpenPage: key => win.go(key)
                     }
 
-                    // "Home" arriba del riel
+                    // "Home" above the rail
                     NavCard {
                         info: ({ icon: "home", title: "Home" })
                         railMode: true
@@ -261,13 +261,13 @@ Scope {
                         onClicked: win.go("")
                     }
 
-                    // títulos de grupo del riel
+                    // rail group titles
                     Repeater {
                         model: win.groups
                         delegate: Label {
                             required property var modelData
                             required property int index
-                            // En el inicio encabeza su grupo de tarjetas; con una página abierta, su grupo del riel
+                            // On home it heads its group of cards; with a page open, its rail group
                             x: win.home ? body.homePad + Theme.s(2) : Theme.s(22)
                             y: win.home ? body.homeGroupY(index) + Theme.s(14) : body.groupY(index) + Theme.s(10)
                             Behavior on x { Anim { duration: 420 } }
@@ -303,7 +303,7 @@ Scope {
                     }
                 }
 
-                // Buscador: entre el inicio y la grilla, o arriba del riel con una página abierta
+                // Search box: between home and the grid, or above the rail with a page open
                 SettingsSearch {
                     id: search
                     z: 10
@@ -314,7 +314,7 @@ Scope {
                     Behavior on width { Anim { duration: 380 } }
                     Behavior on y { enabled: !navFlick.moving; Anim { duration: 380 } }
                     pages: win.pages
-                    // Abre la página y, cuando ya se armó, va al ajuste y lo resalta
+                    // Opens the page and, once built, goes to the setting and highlights it
                     onChosen: (key, label, section) => { win.go(key); reveal.label = label; reveal.section = section; reveal.restart(); }
                     Timer {
                         id: reveal
@@ -324,7 +324,7 @@ Scope {
                     }
                 }
 
-                // ---------- página ----------
+                // ---------- page ----------
                 Item {
                     id: pageArea
                     anchors { fill: parent; leftMargin: body.railW }
@@ -338,7 +338,7 @@ Scope {
                         active: !win.home
                         property string key: win.viewKey
                         onKeyChanged: if (key) { opacity = 0; slide.y = Theme.s(14); appear.restart(); }
-                        // Lo que va después de la sub-página (p. ej. la app en notifications/app/<clave>)
+                        // What comes after the sub-page (e.g. the app in notifications/app/<key>)
                         Binding { target: pageLoader.item; property: "arg"; value: win.pageArg; when: pageLoader.item?.arg !== undefined }
                         Binding { target: pageLoader.item; property: "reservedRight"; value: body.showToc ? Theme.s(210) : 0; when: !!pageLoader.item }
                         transform: Translate { id: slide }

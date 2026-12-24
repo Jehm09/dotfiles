@@ -3,17 +3,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
 
-// Única dueña de la búsqueda Bluetooth. Quickshell llama StartDiscovery/StopDiscovery en cada asignación,
-// aunque ya esté buscando, y BlueZ responde "Operation already in progress": acá solo se pide si cambia.
+// Sole owner of Bluetooth discovery. Quickshell calls StartDiscovery/StopDiscovery on every assignment,
+// even when already discovering, and BlueZ answers "Operation already in progress": here it's only requested on change.
 Singleton {
     id: root
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool enabled: adapter?.enabled ?? false
     readonly property bool scanning: adapter?.discovering ?? false
-    // Quién quiere buscar ahora (páginas abiertas)
+    // Who wants discovery now (open pages)
     property var holders: ({})
     readonly property bool wanted: enabled && Object.keys(holders).length > 0
-    // Lo último que se le pidió a BlueZ desde este shell
+    // The last thing this shell asked BlueZ for
     property bool sent: false
 
     function hold(key: string, on: bool): void {
@@ -23,11 +23,11 @@ Singleton {
         apply.restart();
     }
 
-    // Al apagarse el adaptador BlueZ corta la búsqueda solo; si se corta por fuera, también
+    // When the adapter turns off BlueZ stops discovery itself; same if it's stopped from outside
     onEnabledChanged: if (!enabled) sent = false
     onScanningChanged: if (!scanning && sent && !apply.running) sent = false
 
-    // Junta los cambios seguidos (abrir la página y encender el adaptador) en una sola llamada
+    // Batches quick changes (opening the page and powering the adapter) into a single call
     Timer {
         id: apply
         interval: 150

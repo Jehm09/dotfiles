@@ -8,18 +8,18 @@ import qs.services
 import "transitions.js" as Transitions
 
 /**
- * Transición al cambiar colores (claro/oscuro, tema, fondo). switchwall.sh llama a `freeze` antes
- * de tocar nada: cada pantalla queda tapada por una captura congelada de sí misma, así no se ve a
- * la barra, GTK, Qt y kitty cambiar cada uno por su cuenta. Al terminar llama a `reveal` y la
- * captura se abre en un círculo desde el cursor (o se funde), mostrando todo ya cambiado.
+ * Transition when colors change (light/dark, theme, wallpaper). switchwall.sh calls `freeze` before
+ * touching anything: each screen is covered by a frozen capture of itself, so you don't see the
+ * bar, GTK, Qt and kitty change each on its own. When done it calls `reveal` and the
+ * capture opens in a circle from the cursor (or fades), showing everything already changed.
  *
- * La animación corre en el hilo de render (UniformAnimator / OpacityAnimator + shader): el shell
- * está repintando todos sus colores justo en ese momento y una animación del hilo principal se
- * trababa al arrancar.
- * Estilo en Settings → Themes → Transition (appearance.themeTransition del config.json compartido con
- * switchwall: circle | center | fade | dissolve | wipe | wave | blur | glitch | none; shaders en
- * transitions.js). Cuando cambia solo el fondo el mismo estilo lo anima Background, sin congelar.
- * Portado del shell de end-4 (tal como estaba ajustado en el overlay).
+ * The animation runs on the render thread (UniformAnimator / OpacityAnimator + shader): the shell
+ * is repainting all its colors at that very moment and a main-thread animation
+ * stuttered at the start.
+ * Style in Settings → Themes → Transition (appearance.themeTransition in the config.json shared with
+ * switchwall: circle | center | fade | dissolve | wipe | wave | blur | glitch | none; shaders in
+ * transitions.js). When only the wallpaper changes, Background animates it with the same style, without freezing.
+ * Ported from end-4's shell.
  */
 Scope {
     id: root
@@ -29,7 +29,7 @@ Scope {
     readonly property int duration: style === "fade" ? Math.round(circleDuration * 0.6) : circleDuration
     // idle | frozen | revealing
     property string phase: "idle"
-    // Centro del círculo en coordenadas globales (las de Hyprland) y el radio que cubre todas las pantallas.
+    // Circle center in global coordinates (Hyprland's) and the radius covering every screen.
     property real originX: 0
     property real originY: 0
     property real maxRadius: 1
@@ -44,7 +44,7 @@ Scope {
     function reveal() {
         if (root.phase !== "frozen") return;
         safetyTimer.stop();
-        // Un cuadro o dos para que GTK y kitty terminen de repintarse debajo.
+        // A frame or two so GTK and kitty finish repainting underneath.
         settleTimer.restart();
     }
 
@@ -84,14 +84,14 @@ Scope {
         }
     }
 
-    // Las animaciones viven en cada ventana (hilo de render); esto solo cierra las ventanas al final.
+    // The animations live in each window (render thread); this only closes the windows at the end.
     Timer {
         id: finishTimer
         interval: root.duration + 40
         onTriggered: root.phase = "idle"
     }
 
-    // Si switchwall muere sin avisar, la pantalla no queda congelada.
+    // If switchwall dies without notice, the screen doesn't stay frozen.
     Timer {
         id: safetyTimer
         interval: 12000
@@ -126,7 +126,7 @@ Scope {
                     anchors.fill: parent
                     captureSource: screenLoader.modelData
                     live: false
-                    visible: false // solo es la textura del shader
+                    visible: false // only the shader's texture
                 }
 
                 ShaderEffectSource {
@@ -141,14 +141,14 @@ Scope {
                     anchors.fill: parent
                     visible: frozenScreen.hasContent
                     property variant source: frozenTexture
-                    // Negativo = nada revelado todavía.
+                    // Negative = nothing revealed yet.
                     property real revealRadius: -feather
                     property real feather: 1.5
-                    // "center": desde el centro de cada pantalla; "circle": desde el cursor (una sola onda para todas)
+                    // "center": from the center of each screen; "circle": from the cursor (a single wave for all)
                     property point center: root.style === "center" ? Qt.point(width / 2, height / 2)
                         : Qt.point(root.originX - screenLoader.modelData.x, root.originY - screenLoader.modelData.y)
                     property size resolution: Qt.size(width, height)
-                    // Estilos con progress 0→1 (disolver, barrido, onda, desenfoque, glitch)
+                    // Styles with progress 0→1 (dissolve, wipe, wave, blur, glitch)
                     property real progress: 0
                     property real cell: 24
                     readonly property var bounds: Transitions.screensBounds(Quickshell.screens)
@@ -174,8 +174,8 @@ Scope {
                     from: -revealEffect.feather
                     to: (root.style === "center" ? Math.hypot(revealEffect.width, revealEffect.height) / 2 : root.maxRadius) + revealEffect.feather
                     duration: root.duration
-                    // Arranca y termina suave: con OutCubic casi todo el círculo se abría en los primeros
-                    // ~100 ms y entre temas parecidos no se notaba.
+                    // Starts and ends smooth: with OutCubic almost the whole circle opened in the first
+                    // ~100 ms and between similar themes it wasn't noticeable.
                     easing.type: Easing.InOutCubic
                 }
 
@@ -201,7 +201,7 @@ Scope {
         }
     }
 
-    // switchwall.sh avisa por acá (hyprctl dispatch global, ~3 ms) en vez de por IPC (~50 ms por llamada).
+    // switchwall.sh signals through here (hyprctl dispatch global, ~3 ms) instead of IPC (~50 ms per call).
     GlobalShortcut {
         name: "themeTransitionFreeze"
         description: "Theme transition: freeze the screen (used by switchwall.sh)"

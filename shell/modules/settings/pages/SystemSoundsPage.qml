@@ -5,8 +5,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Sound → System sounds (sub-página, mockup 22·C): lo que suena el shell, con su volumen y tema. Cada evento
-// con ▶ para escucharlo (suena aunque esté apagado) y su switch. El sonido de cada app va en Notifications.
+// Sound → System sounds (sub-page): what the shell plays, with its volume and theme. Each event
+// with ▶ to hear it (plays even when off) and its switch. Each app's sound goes in Notifications.
 Page {
     id: page
     parentKey: "sound"
@@ -23,7 +23,7 @@ Page {
             .filter(t => t && t !== cfg.theme))].map(t => SystemSounds.themeName(t));
         return `${name} has ${c.own} of ${c.total} sounds` + (others.length ? ` · the rest come from ${others.join(", ")}` : "");
     }
-    // Al salir de la página se corta lo que se esté escuchando; al entrar, se buscan temas nuevos
+    // Leaving the page stops what's playing; entering looks for new themes
     Component.onCompleted: SystemSounds.rescan()
     Component.onDestruction: SystemSounds.stopPreview()
 
@@ -33,8 +33,8 @@ Page {
         SettingRow { label: "Volume"; description: "Separate from music and apps; while a sound plays it is in the volume mixer"
             ValueSlider { value: page.cfg.volume; from: 0.05; to: 1; stepSize: 0.05; suffix: "%"; displayFactor: 100; live: false
                 onMoved: v => { page.cfg.volume = v; SystemSounds.preview("notification", false, true); } } }
-        // Los temas instalados (/usr/share/sounds, ~/.local/share/sounds); lo que le falte al elegido sale de los demás
-        // Un solo control cargado: el oculto también ocupaba ancho y empujaba el desplegable a la mitad de la fila
+        // Installed themes (/usr/share/sounds, ~/.local/share/sounds); what the chosen one lacks comes from the others
+        // A single control loaded: the hidden one also took width and pushed the dropdown to the middle of the row
         SettingRow { label: "Sound theme"; description: page.themeSummary
             Loader { sourceComponent: SystemSounds.installed.length <= 3 ? themeSegmented : themeDropdown } }
         Component { id: themeSegmented
@@ -52,7 +52,7 @@ Page {
             } }
     }
 
-    // Un grupo: título chico en mayúsculas y su tarjeta de eventos
+    // A group: small uppercase title and its card of events
     Repeater {
         model: page.groups
         delegate: Column {
@@ -69,11 +69,11 @@ Page {
                         id: ev
                         required property var modelData
                         required property int index
-                        // De dónde sale cada variante: { theme, name, path } o null si ningún tema la trae
+                        // Where each variant comes from: { theme, name, path } or null if no theme has it
                         readonly property var labels: modelData.labels ?? [""]
                         readonly property var sources: labels.map((l, i) => SystemSounds.source(modelData.key, i === 1))
                         readonly property bool missing: sources.some(f => !f)
-                        // Ámbar: sale de otro tema; rojo: no lo trae ninguno. Con variantes se dice cuál
+                        // Amber: from another theme; red: no theme has it. With variants it says which one
                         readonly property string notice: {
                             const parts = labels.map((l, i) => {
                                 const f = sources[i];
@@ -116,7 +116,7 @@ Page {
                                 }
                             }
                         }
-                        // ▶ por variante (conectado / desconectado); mientras suena, ■ para cortarlo
+                        // ▶ per variant (connected / disconnected); while playing, ■ to stop it
                         Row {
                             id: play
                             anchors { right: evSwitch.left; rightMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
@@ -135,7 +135,7 @@ Page {
                                     readonly property var src: ev.sources[index]
                                     enabled: !!src
                                     opacity: src ? 1 : 0.4
-                                    // El archivo exacto que suena
+                                    // The exact file that plays
                                     tooltip: playing ? "Stop" : src ? `${src.name} · ${SystemSounds.themeName(src.theme)}` : "No sound"
                                     Icon { text: pb.playing ? "stop" : "play_arrow"; fill: pb.playing; size: Theme.s(17)
                                         color: pb.playing ? Theme.textOnPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
@@ -157,7 +157,7 @@ Page {
         }
     }
 
-    // El sonido de cada app (Discord, Telegram… suenan solas) se elige con el resto de lo de esa app
+    // Each app's sound (Discord, Telegram… play their own) is chosen with the rest of that app's settings
     Section {
         icon: "apps"; title: "Apps"
         LinkRow {

@@ -7,8 +7,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Apagado por temperatura (mockup 27 C): cuenta regresiva en todas las pantallas, encima de todo (también de
-// pantalla completa). Cancel la detiene y deja ese nivel en pausa 5 min; Esc también cancela.
+// Temperature power off: countdown on every screen, above everything (fullscreen
+// too). Cancel stops it and pauses that level for 5 min; Esc also cancels.
 Variants {
     model: Quickshell.screens
 
@@ -46,7 +46,7 @@ Variants {
                     id: col
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.s(22) }
                     spacing: Theme.s(6)
-                    // Número con el aro que se vacía
+                    // Number with the ring that empties
                     Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: Theme.s(86); height: width

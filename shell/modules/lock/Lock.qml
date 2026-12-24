@@ -8,9 +8,9 @@ import Quickshell.Services.Pam
 import qs.common
 import qs.services
 
-// Pantalla de bloqueo (ext-session-lock). La activan hypridle/loginctl lock-session con el atajo
-// global "lock" (Super+L), o `qs -p <shell> ipc call lock activate`.
-// El estado (texto, error, huella) es uno solo y lo comparten las superficies de todos los monitores.
+// Lock screen (ext-session-lock). Activated by hypridle/loginctl lock-session with the global
+// "lock" shortcut (Super+L), or `qs -p <shell> ipc call lock activate`.
+// The state (text, error, fingerprint) is a single one shared by the surfaces on every monitor.
 Scope {
     id: root
     property bool locked: false
@@ -23,7 +23,7 @@ Scope {
     signal refocus()
 
     function lock() {
-        // Bloquear de nuevo mientras se iba: se cancela la salida
+        // Locking again while it was leaving: cancel the exit
         if (leaving) { leaveTimer.stop(); leaving = false; }
         if (locked) return;
         reset();
@@ -45,7 +45,7 @@ Scope {
         leaving = true;
         leaveTimer.restart();
     }
-    // Salida animada: LockSurface deshace la entrada (desenfoque, reloj a su lugar) y recién ahí se desbloquea
+    // Animated exit: LockSurface undoes the entrance (blur, clock back in place) and only then unlocks
     property bool leaving: false
     Timer {
         id: leaveTimer
@@ -58,7 +58,7 @@ Scope {
         }
     }
 
-    // Borra lo escrito si se deja a medias
+    // Clears what was typed if left halfway
     Timer { interval: 15000; running: root.text.length > 0 && !root.busy; onTriggered: root.text = "" }
     onTextChanged: if (text.length > 0) failed = false
 
@@ -74,7 +74,7 @@ Scope {
         }
     }
 
-    // Huella en paralelo: se reintenta sola si fprintd agota el tiempo
+    // Fingerprint in parallel: retries by itself if fprintd times out
     PamContext {
         id: fingerPam
         configDirectory: "pam"
@@ -111,7 +111,7 @@ Scope {
         }
     }
 
-    // Vista previa sin bloquear la sesión (para probar cambios sin riesgo): Esc la cierra
+    // Preview without locking the session (to try changes safely): Esc closes it
     readonly property bool preview: GlobalState.lockPreview
     onPreviewChanged: if (preview) reset()
     FocusedScreen { id: previewFs; shown: root.preview; closeDelay: 0 }
@@ -145,6 +145,6 @@ Scope {
     }
     GlobalShortcut { name: "lock"; description: "Lock the screen"; onPressed: root.lock() }
     Connections { target: GlobalState; function onLockRequested() { root.lock(); } }
-    // Al volver de suspender (hypridle): devolver el foco al campo de contraseña
+    // Back from suspend (hypridle): give focus back to the password field
     GlobalShortcut { name: "lockFocus"; description: "Refocus the lock screen"; onPressed: root.refocus() }
 }

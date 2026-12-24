@@ -2,8 +2,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Título chico en mayúsculas que agrupa varias secciones (Disks → Health / Cleanup, Performance → Startup).
-// El buscador de Settings lo indexa y lo resalta (isHeading).
+// Small uppercase title grouping several sections (Disks → Health / Cleanup, Performance → Startup).
+// Settings search indexes and highlights it (isHeading).
 Label {
     readonly property bool isHeading: true
     topPadding: Theme.s(6)

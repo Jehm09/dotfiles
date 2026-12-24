@@ -226,16 +226,16 @@ sudo_stop_keepalive() {
     fi
 }
 
-# Sin terminal sudo no guarda nada entre procesos (no hay tty donde anotar la marca de tiempo), y
-# paru/makepkg/deps lo llaman cada uno. Un `sudo` primero en el PATH agrega -A, y el askpass imprime la
-# contraseña de un archivo 0600 en $XDG_RUNTIME_DIR que vive lo que dura la corrida (lo borra el trap
-# EXIT de quien llama, con $_askpass_dir). Devuelve 1 si no hay contraseña o sudo no la acepta.
+# Without a terminal sudo keeps nothing between processes (no tty to record the timestamp on), and
+# paru/makepkg/deps each call it. A `sudo` first in PATH adds -A, and the askpass prints the
+# password from a 0600 file in $XDG_RUNTIME_DIR that lives as long as the run (removed by the caller's
+# EXIT trap, with $_askpass_dir). Returns 1 if there's no password or sudo rejects it.
 _askpass_dir=""
-run_unlock_sudo_askpass() {   # run_unlock_sudo_askpass <archivo con la contraseña>; deja el nuevo en $_pass_file
+run_unlock_sudo_askpass() {   # run_unlock_sudo_askpass <password file>; leaves the new one in $_pass_file
     local pass_file="$1"
     [[ -n "$pass_file" && -s "$pass_file" ]] || return 1
     _askpass_dir="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/dotfiles-sudo-run.XXXXXX")"
-    # Movido, no copiado: el temporizador de limpieza del cuadro ya no tiene nada que borrar.
+    # Moved, not copied: the dialog's cleanup timer has nothing left to delete.
     mv -- "$pass_file" "$_askpass_dir/pass"
     _pass_file="$_askpass_dir/pass"
     chmod 600 "$_pass_file"
@@ -252,9 +252,9 @@ sudo_askpass_cleanup() {
     _askpass_dir=""
 }
 
-# Pide la contraseña UNA vez al empezar y la deja para toda la corrida (run_unlock_sudo_askpass): makepkg,
-# yay/paru y los pasos que abren otra sesión ya no la vuelven a pedir aunque se pierda la marca de tiempo
-# de sudo. Quien llama limpia con sudo_askpass_cleanup en su trap EXIT. Sin terminal: el keepalive de siempre.
+# Asks for the password ONCE at the start and keeps it for the whole run (run_unlock_sudo_askpass): makepkg,
+# yay/paru and the steps that open another session don't ask again even if the sudo timestamp
+# is lost. The caller cleans up with sudo_askpass_cleanup in its EXIT trap. Without a terminal: the usual keepalive.
 sudo_unlock_once() {
     if [[ ! -t 0 ]]; then
         sudo_keepalive

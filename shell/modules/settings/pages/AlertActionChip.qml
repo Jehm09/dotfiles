@@ -3,11 +3,11 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Acción de un nivel de Temperature alerts; al pasar el mouse muestra × y un clic la quita.
+// Action of a Temperature alerts level; on hover it shows × and a click removes it.
 Rectangle {
     id: ac
     property string action
-    property var info_: ({})       // acción → [ícono, nombre, peligrosa]
+    property var info_: ({})       // action → [icon, name, dangerous]
     signal clicked()
     readonly property var info: info_[action] ?? ["add", action, false]
     readonly property bool danger: info[2]

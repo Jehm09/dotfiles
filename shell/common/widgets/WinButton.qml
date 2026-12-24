@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Botón de la barra de título de Settings (minimizar, maximizar, cerrar).
+// Settings title bar button (minimize, maximize, close).
 BarButton {
     id: wb
     property string icon

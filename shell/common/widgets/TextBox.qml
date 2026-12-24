@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// Campo de texto de una línea, con texto de ayuda cuando está vacío.
+// Single-line text field, with placeholder text when empty.
 Rectangle {
     id: root
     property alias text: input.text

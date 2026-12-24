@@ -3,15 +3,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Resuelve el ícono de una app o notificación. Nunca devuelve una ruta rota: si no hay ícono real,
-// devuelve "" y quien lo muestre usa symbolFor() (un Material Symbol acorde al tipo).
+// Resolves the icon of an app or notification. Never returns a broken path: without a real icon it
+// returns "" and whoever shows it uses symbolFor() (a Material Symbol matching the type).
 Singleton {
     id: root
-    // Las entradas .desktop cargan un momento después de arrancar. Leer esto dentro de las funciones
-    // hace que los bindings que las usan se recalculen cuando ya están.
+    // .desktop entries load a moment after startup. Reading this inside the functions makes
+    // the bindings that use them recompute once they're there.
     readonly property int entryCount: DesktopEntries.applications.values.length
 
-    // Clases de ventana que no coinciden con el nombre de su ícono
+    // Window classes that don't match their icon name
     readonly property var substitutions: ({
         "code-url-handler": "visual-studio-code", "Code": "visual-studio-code",
         "shell-settings": "preferences-system",
@@ -20,14 +20,14 @@ Singleton {
         "footclient": "foot", "pavucontrol-qt": "pavucontrol", "gnome-tweaks": "org.gnome.tweaks"
     })
     readonly property var regexSubstitutions: [
-        [/^steam_app_(\d+)$/, "steam_icon_$1"],      // juegos de Steam (Proton)
+        [/^steam_app_(\d+)$/, "steam_icon_$1"],      // Steam games (Proton)
         [/^Minecraft.*/, "minecraft"],
         [/.*polkit.*/, "system-lock-screen"],
     ]
 
     function exists(name) { return !!name && Quickshell.iconPath(name, true) !== ""; }
 
-    // Nombre del ícono (no la ruta) para una clase de ventana o id de app; "" si no hay ninguno real.
+    // Icon name (not the path) for a window class or app id; "" if there's no real one.
     function iconName(appId) {
         if (!appId || entryCount < 0) return "";
         const sub = substitutions[appId] ?? substitutions[appId.toLowerCase()];
@@ -45,8 +45,8 @@ Singleton {
         return "";
     }
 
-    // Id de app de una ventana; las de XWayland (juegos con Proton) a veces solo traen la clase
-    // Las ventanas del shell comparten la clase org.quickshell: se distinguen por título
+    // App id of a window; XWayland ones (Proton games) sometimes only carry the class
+    // Shell windows share the org.quickshell class: told apart by title
     readonly property var shellWindows: ({ "Shell Settings": "shell-settings", "Shell Calendar": "shell-calendar", "Shell Image": "shell-image" })
     function appIdOf(toplevel) {
         const id = toplevel?.wayland?.appId || toplevel?.lastIpcObject?.class || "";
@@ -58,11 +58,11 @@ Singleton {
         return name ? Quickshell.iconPath(name, true) : "";
     }
 
-    // Juegos de Steam instalados: { appid: nombre }, de los appmanifest_*.acf de cada biblioteca. Si aparece un
-    // juego que no está (instalado después de arrancar el shell) se vuelve a leer, como mucho una vez por minuto
+    // Installed Steam games: { appid: name }, from each library's appmanifest_*.acf. If a game shows up
+    // that isn't there (installed after the shell started) it's read again, at most once a minute
     property var steamGames: ({})
     property real steamScannedAt: 0
-    // Se llama desde nameFor (dentro de bindings): la comprobación va diferida para no leer ni escribir estado ahí
+    // Called from nameFor (inside bindings): the check is deferred so no state is read or written there
     function rescanSteam() { Qt.callLater(root.startSteamScan); }
     function startSteamScan() {
         if (steamScan.running || Date.now() - steamScannedAt < 60000) return;
@@ -82,10 +82,10 @@ Singleton {
         } }
     }
 
-    // Nombre legible de la app (el de su .desktop si lo tiene)
+    // Readable app name (its .desktop one if it has it)
     function nameFor(appId) {
         if (!appId || entryCount < 0) return "";
-        // Juegos de Steam (Proton): el nombre de su manifiesto; muchos no ponen título a la ventana
+        // Steam games (Proton): the name from their manifest; many don't title their window
         const steamId = appId.match(/^steam_app_(\d+)$/)?.[1];
         if (steamId) { if (!(steamId in steamGames)) rescanSteam(); return steamGames[steamId] ?? ""; }
         if (appId === "shell-settings") return "Settings";
@@ -95,9 +95,9 @@ Singleton {
         return entry?.name || appId;
     }
 
-    // Ícono de app de alguna entrada .desktop (los de color). Los genéricos del tema (camera-video, dialog-*,
-    // *-symbolic) son monocromos y el tema de KDE los pinta del color de texto que le toque: a veces quedan
-    // invisibles sobre el fondo oscuro, así que esos van como símbolo Material (symbolFor).
+    // App icon from some .desktop entry (the colored ones). The theme's generic ones (camera-video, dialog-*,
+    // *-symbolic) are monochrome and the KDE theme paints them in whatever text color applies: sometimes they end up
+    // invisible on the dark background, so those become a Material symbol (symbolFor).
     readonly property var genericIcon: /-symbolic$|^(dialog|camera|audio|video|media|multimedia|network|battery|input|drive|computer|printer|phone|weather|folder|user|system|document|edit|go|list|mail|view|window|zoom|appointment|call|process|security|software|emblem|face|image|preferences|help|object|format|insert|bookmark|contact|alarm|notification|appointment|changes|task|player|microphone|display|preferences)[-_]/
     function isAppIcon(name) {
         if (!name || entryCount < 0) return false;
@@ -105,8 +105,8 @@ Singleton {
         return !genericIcon.test(name);
     }
 
-    // Nombre de ícono de una notificación: el app_icon o, si mandó la imagen como nombre del tema
-    // (notify-send -i lo hace), el que Quickshell convierte en image://icon/<nombre>
+    // Icon name of a notification: the app_icon or, if it sent the image as a theme name
+    // (notify-send -i does that), the one Quickshell turns into image://icon/<name>
     function notificationIconName(n) {
         const img = n?.image ?? "";
         return img.startsWith("image://icon/") ? decodeURIComponent(img.slice(13)) : (n?.appIcon ?? "");
@@ -122,7 +122,7 @@ Singleton {
         return forApp(n.desktopEntry) || (icon ? "" : forApp(n.appName));
     }
 
-    // Respaldo por tipo: palabras del nombre de la app y del título.
+    // Fallback by type: words from the app name and the title.
     readonly property var symbolRules: [
         [/camera|webcam|videocam/i, "videocam"],
         [/alarm|timer|pomodoro/i, "alarm"],

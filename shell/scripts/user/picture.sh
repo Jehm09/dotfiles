@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Tu foto (Settings → Lock & login, mockup 19): recorta el cuadrado elegido y lo deja en 512 × 512.
-#   picture.sh set ORIGEN X Y LADO   → GIF animado sigue siendo GIF; lo demás, png. Imprime {"picture": ruta}
-#   picture.sh remove                → borra las copias (y ~/.face si es la que dejó este script)
-# Cada vez con un nombre nuevo (AnimatedImage sigue leyendo un archivo que se pisa) y borra las anteriores.
-# ~/.face = primer cuadro en png, para otras apps.
+# Your picture (Settings → Lock & login, mockup 19): crops the chosen square and saves it at 512 × 512.
+#   picture.sh set SOURCE X Y SIDE   → an animated GIF stays a GIF; anything else, png. Prints {"picture": path}
+#   picture.sh remove                → deletes the copies (and ~/.face if this script left it)
+# A new name every time (AnimatedImage keeps reading a file that gets overwritten) and deletes the old ones.
+# ~/.face = first frame as png, for other apps.
 set -euo pipefail
 
 DIR="${XDG_DATA_HOME:-$HOME/.local/share}/shell/avatar"
@@ -40,7 +40,7 @@ remove)
     clean_except ""
     ;;
 *)
-    echo "uso: picture.sh set ORIGEN X Y LADO | remove" >&2
+    echo "usage: picture.sh set SOURCE X Y SIDE | remove" >&2
     exit 2
     ;;
 esac

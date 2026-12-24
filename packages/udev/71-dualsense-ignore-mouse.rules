@@ -1,10 +1,10 @@
-# El touchpad del DualSense (PS5) se expone como dispositivo de puntero aparte,
-# asi que apoyar el pulgar mueve el cursor del escritorio mientras jugas.
-# LIBINPUT_IGNORE_DEVICE hace que libinput lo saltee; el gamepad sigue
-# funcionando y lo que lee evdev/hidraw directo (Steam, SDL) no se entera.
+# The DualSense (PS5) touchpad shows up as a separate pointer device,
+# so resting your thumb moves the desktop cursor while you play.
+# LIBINPUT_IGNORE_DEVICE makes libinput skip it; the gamepad keeps
+# working and whatever reads evdev/hidraw directly (Steam, SDL) is unaffected.
 #
-# Hacen falta las dos lineas: el nombre del dispositivo cambia segun el transporte.
-# La instala `setup post` (paso hwfix) y `setup update`.
+# Both lines are needed: the device name changes with the transport.
+# Installed by `setup post` (hwfix step) and `setup update`.
 
 # USB
 ATTRS{name}=="Sony Interactive Entertainment DualSense Wireless Controller Touchpad", ENV{LIBINPUT_IGNORE_DEVICE}="1"

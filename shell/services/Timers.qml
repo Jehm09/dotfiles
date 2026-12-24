@@ -2,9 +2,9 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Pomodoro y cronómetro del sidebar. Siguen corriendo con el sidebar cerrado; el pomodoro avisa con
-// una notificación al terminar cada fase. El estado sobrevive a las recargas del shell (cada cambio en sus
-// archivos lo recarga, y antes volvían a 25:00 en pausa).
+// Sidebar pomodoro and stopwatch. They keep running with the sidebar closed; the pomodoro sends a
+// notification when each phase ends. State survives shell reloads (any change to its files reloads it,
+// and they used to go back to a paused 25:00).
 Singleton {
     id: root
 
@@ -29,8 +29,8 @@ Singleton {
     property alias pomoRunning: saved.pomoRunning
     property alias phase: saved.phase       // focus | break | longBreak
     property alias cycle: saved.cycle       // focos completados
-    property alias pomoEnd: saved.pomoEnd   // epoch ms en que termina la fase (si corre)
-    property alias pomoLeft: saved.pomoLeft // segundos restantes (si está en pausa)
+    property alias pomoEnd: saved.pomoEnd   // epoch ms when the phase ends (if running)
+    property alias pomoLeft: saved.pomoLeft // seconds left (if paused)
     readonly property int phaseLength: (phase === "focus" ? focusMinutes : phase === "break" ? breakMinutes : longBreakMinutes) * 60
     property real now: Date.now()
 
@@ -48,13 +48,13 @@ Singleton {
         else phase = "focus";
         pomoLeft = phaseLength;
         if (pomoRunning) pomoEnd = Date.now() + pomoLeft * 1000;
-        // Categoría de alarma: suena con "Timer and alarm" y pasa No molestar (Settings → Notifications)
+        // Alarm category: plays with "Timer and alarm" and gets past Do not disturb (Settings → Notifications)
         if (notify) Quickshell.execDetached(["notify-send", "-a", "Pomodoro", "-i", "alarm-symbolic", "-c", "x-alarm",
             phase === "focus" ? "Back to focus" : "Time for a break",
             phase === "focus" ? `${focusMinutes} minutes` : `${phase === "break" ? breakMinutes : longBreakMinutes} minutes`]);
     }
 
-    // ---------- cronómetro ----------
+    // ---------- stopwatch ----------
     property alias swRunning: saved.swRunning
     property alias swStart: saved.swStart
     property alias swAccum: saved.swAccum

@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Single source of truth for the browser preference order. Launches the first
-# installed browser. With --incognito, opens it in its private/incognito mode.
-# Each entry is "binary|incognito-flag". Delegates the "first available" logic
-# to launch_first_available.sh.
+# Browser preference order (the only place it lives). Opens the first one installed;
+# with --incognito, in private mode. Each entry is "binary|private-flag".
 browsers=(
     "brave|--incognito"
     "google-chrome-stable|--incognito"

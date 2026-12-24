@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// Fila de menú: ícono, texto y atajo a la derecha.
+// Menu row: icon, text and shortcut on the right.
 Rectangle {
     id: root
     property string icon

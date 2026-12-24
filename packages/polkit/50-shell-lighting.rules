@@ -1,5 +1,5 @@
-// Settings → Lighting: el interruptor "Lights" prende y apaga OpenLinkHub sin pedir contraseña.
-// Solo ese servicio, solo start/stop/restart y solo para usuarios de wheel en la sesión activa.
+// Settings → Lighting: the "Lights" switch turns OpenLinkHub on and off without asking for a password.
+// Only that service, only start/stop/restart and only for wheel users in the active session.
 polkit.addRule(function (action, subject) {
     if (action.id === "org.freedesktop.systemd1.manage-units" &&
         action.lookup("unit") === "openlinkhub.service" &&

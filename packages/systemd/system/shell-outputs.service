@@ -1,5 +1,5 @@
-# Settings → Display: conecta por esta sesión las pantallas que arrancan apagadas (p. ej. la TV, ver
-# cmd/lib/bootloader.sh). Al detenerlo (el shell lo hace antes de apagar/reiniciar) vuelven a quedar apagadas.
+# Settings → Display: connects for this session the screens that boot turned off (e.g. the TV, see
+# cmd/lib/bootloader.sh). When stopped (the shell does it before shutdown/reboot) they're off again.
 [Unit]
 Description=Screens kept off at boot, connected for this session
 

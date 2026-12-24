@@ -8,9 +8,9 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Encuadrar la imagen de la pantalla del AIO (mockup 15 B): el círculo se arrastra sobre la imagen, el zoom lo
-// achica, y en un GIF se elige qué parte usar (un GIF largo tiene que bajar mucho de calidad para entrar en 5 MB).
-// La pantalla de la derecha muestra solo esa parte: ffmpeg saca un clip chico cada vez que cambia.
+// Frame the AIO screen image: the circle is dragged over the image, zoom makes it
+// smaller, and for a GIF you pick which part to use (a long GIF must drop a lot of quality to fit in 5 MB).
+// The screen on the right shows only that part: ffmpeg makes a small clip every time it changes.
 Modal {
     id: root
     property string path
@@ -18,7 +18,7 @@ Modal {
     property real srcW: 0
     property real srcH: 0
     property real duration: 0           // 0 = imagen fija
-    property real start: 0              // parte del GIF que se usa, en segundos
+    property real start: 0              // part of the GIF used, in seconds
     property real len: 0
     readonly property bool trimmed: duration > 0 && len < duration - 0.25
 
@@ -35,12 +35,12 @@ Modal {
         probe.running = true;
         open = true;
     }
-    property var pending: null          // encuadre y parte anteriores, para volver a ajustarlos
+    property var pending: null          // previous framing and part, to adjust them again
     property var pendingClip: null
     function setStart(v) { start = Math.max(0, Math.min(duration - len, v)); }
     function setLen(v) { len = Math.max(Math.min(1, duration), Math.min(duration, v)); start = Math.min(start, duration - len); }
     function fmt(s) { return `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`; }
-    // Calidad aproximada con la que entra en 5 MB (lighting.py decide la real): peso medido de un GIF de anime
+    // Approximate quality it fits 5 MB at (lighting.py decides the real one): measured weight of an anime GIF
     function fit(seconds) {
         const steps = [[480, 20], [480, 15], [400, 15], [360, 12], [320, 12], [280, 10], [240, 10], [240, 8], [200, 8], [160, 6]];
         return steps.find(st => 0.118 * seconds * st[0] * st[0] * st[1] <= 0.9 * 5 * 1048576) ?? steps[steps.length - 1];
@@ -65,7 +65,7 @@ Modal {
         }
     }
 
-    // Vista previa de la parte elegida: un clip chico (360 px de alto) en dos archivos que se turnan
+    // Preview of the chosen part: a small clip (360 px tall) in two files that take turns
     property string clipFile: ""
     property int clipTurn: 0
     readonly property real clipK: srcH ? 360 / srcH : 1
@@ -82,7 +82,7 @@ Modal {
 
     Item {
         width: parent.width; height: Math.max(Theme.s(360), sidePanel.implicitHeight)
-        // ---------- imagen con el círculo ----------
+        // ---------- image with the circle ----------
         CropStage {
             id: stage
             anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: sidePanel.left; rightMargin: Theme.s(20) }
@@ -90,7 +90,7 @@ Modal {
             srcW: root.srcW; srcH: root.srcH; busy: probe.running
         }
 
-        // ---------- cómo queda ----------
+        // ---------- how it looks ----------
         Column {
             id: sidePanel
             anchors { right: parent.right; top: parent.top }
@@ -126,7 +126,7 @@ Modal {
                         text: `<b>GIF · ${root.fmt(root.duration)}</b> — the screen takes up to 5 MB, so ${root.trimmed ? `these ${root.len.toFixed(1)} s go` : "it goes"} at about <b>${q[0]} px · ${q[1]} fps</b>.`
                     }
                     Label { text: `Part · ${root.fmt(root.start)} – ${root.fmt(root.start + root.len)}`; color: Theme.textDim; font.pixelSize: Theme.s(12); topPadding: Theme.s(4) }
-                    // Todo el GIF; el recuadro es la parte que se usa y se arrastra para elegir desde dónde
+                    // The whole GIF; the box is the part used and is dragged to choose where it starts
                     Rectangle {
                         id: track
                         width: parent.width; height: Theme.s(24); radius: Theme.s(6); color: Theme.layer3
@@ -146,7 +146,7 @@ Modal {
                                 onPositionChanged: m => root.setStart((part.x + m.x - grabX) / track.width * root.duration)
                             }
                         }
-                        // Clic afuera del recuadro: lo centra ahí
+                        // Click outside the box: centers it there
                         MouseArea {
                             anchors.fill: parent; z: -1
                             onClicked: m => root.setStart(m.x / track.width * root.duration - root.len / 2)

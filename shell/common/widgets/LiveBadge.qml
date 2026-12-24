@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// Etiqueta "EN VIVO" para transmisiones (reproductor sin duración). El punto late.
+// "LIVE" label for streams (player without a length). The dot pulses.
 Rectangle {
     id: root
     property bool small: false

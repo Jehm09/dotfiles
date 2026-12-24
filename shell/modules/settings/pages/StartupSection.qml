@@ -6,8 +6,8 @@ import qs.common
 import qs.common.widgets
 import qs.modules.settings.widgets
 
-// Settings → Performance → Startup (mockup 32): cuánto tardó el último arranque, en qué se fue el tiempo y qué se
-// puede acelerar. Lee scripts/system/startup.py info (sin contraseña); los cambios piden la contraseña acá mismo.
+// Settings → Performance → Startup: how long the last boot took, where the time went and what can
+// be sped up. Reads scripts/system/startup.py info (no password); changes ask for the password right here.
 Column {
     id: root
     width: parent?.width ?? 0
@@ -20,7 +20,7 @@ Column {
         { key: "firmware", label: "Firmware (BIOS)", tone: "#e0af68" }, { key: "loader", label: root.loader, tone: "#bb9af7" },
         { key: "kernel", label: "Kernel", tone: "#7dcfff" }, { key: "initrd", label: "Initrd", tone: "#7aa2f7" },
         { key: "userspace", label: "System", tone: "#9ece6a" }]
-    // Qué consejos aplican (no se mira `visible` de las filas: dentro de una sección oculta siempre da false)
+    // Which tips apply (rows' `visible` isn't checked: inside a hidden section it's always false)
     readonly property bool showBios: (phases.firmware ?? 0) > 8
     readonly property string loader: info?.bootLoader ?? "Boot menu"
     readonly property bool showLoader: info?.bootTimeout !== null && info?.bootTimeout !== undefined
@@ -37,7 +37,7 @@ Column {
         stdout: StdioCollector { onStreamFinished: { try { root.info = JSON.parse(text); } catch (e) {} } }
     }
 
-    // Cambios con contraseña: { args, label }; exit 3 = contraseña incorrecta
+    // Changes with a password: { args, label }; exit 3 = wrong password
     property var pending: null
     property string error: ""
     property string pass: ""
@@ -68,7 +68,7 @@ Column {
     }
 
     GroupTitle { text: "Startup" }
-    // ---- total y tramos ----
+    // ---- total and phases ----
     Rectangle {
         width: parent.width
         implicitHeight: totalCol.implicitHeight + Theme.s(28)
@@ -131,7 +131,7 @@ Column {
         }
     }
 
-    // ---- qué se puede acelerar ----
+    // ---- what can be sped up ----
     GroupTitle { text: "What you can speed up"; visible: root.anyTip }
     Section {
         id: tips
@@ -192,7 +192,7 @@ Column {
                 onToggled: { if (root.pending?.args[0] === "docker") root.pending = null; else root.ask(["docker", "on-demand"], "Start Docker on first use"); }
             }
         }
-        // Contraseña para el cambio elegido
+        // Password for the chosen change
         Row {
             visible: root.pending !== null
             spacing: Theme.s(6)
@@ -214,7 +214,7 @@ Column {
         }
     }
 
-    // ---- servicios más lentos ----
+    // ---- slowest services ----
     GroupTitle { text: "Slowest services"; visible: (root.info?.slowest ?? []).length > 0 }
     Rectangle {
         visible: (root.info?.slowest ?? []).length > 0

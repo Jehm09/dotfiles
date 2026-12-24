@@ -1,10 +1,10 @@
-# matugen del shell (antes ~/.config/matugen, del clon de end-4). Las rutas de las plantillas son relativas a
-# este archivo; shellctl colors / switchwall.sh lo pasan con -c.
+# The shell's matugen (formerly ~/.config/matugen, from the end-4 clone). Template paths are relative to
+# this file; shellctl colors / switchwall.sh pass it with -c.
 [config]
 version_check = false
 
-# Colores con significado (error, git, sintaxis, ANSI) armonizados con el fondo; los usan Zed y el esquema KDE.
-# Con un tema fijo (matugen json) los pone themes/build_theme.py desde los colores ANSI del tema.
+# Meaningful colors (error, git, syntax, ANSI) harmonized with the wallpaper; used by Zed and the KDE scheme.
+# With a fixed theme (matugen json) themes/build_theme.py sets them from the theme's ANSI colors.
 [config.custom_colors]
 red = "#e5484d"
 green = "#3fb950"
@@ -37,12 +37,12 @@ output_path = '~/.config/gtk-4.0/gtk.css'
 input_path = 'templates/kde/MaterialYouShell.colors'
 output_path = '~/.local/share/color-schemes/MaterialYouShell.colors'
 
-# Color de acento de VS Code y derivados (code/material-code-set-color.sh)
+# Accent color for VS Code and derivatives (code/material-code-set-color.sh)
 [templates.vscode]
 input_path = 'templates/vscode/color.txt'
 output_path = '~/.local/state/quickshell/user/generated/color.txt'
 
-# Apps de hyprtoolkit: hyprland-share-picker (elegir qué compartir) y diálogos de hyprland-guiutils
+# hyprtoolkit apps: hyprland-share-picker (pick what to share) and hyprland-guiutils dialogs
 [templates.hyprtoolkit]
 input_path = 'templates/hyprtoolkit/hyprtoolkit.conf'
 output_path = '~/.config/hypr/hyprtoolkit.conf'

@@ -3,13 +3,13 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Una zona de la vista previa de la barra (Settings → Bar): una pastilla por módulo.
+// A zone of the bar preview (Settings → Bar): one pill per module.
 Row {
     id: root
     property var modules: []
     property var names: ({})
     property string highlight: ""
-    property bool compact: false        // solo íconos cuando no entra con nombres
+    property bool compact: false        // icons only when it doesn't fit with names
     spacing: Theme.s(4)
     anchors.verticalCenter: parent?.verticalCenter
     Repeater {

@@ -4,8 +4,8 @@ import Quickshell.Services.Notifications
 import qs.common
 import qs.services
 
-// Una notificación: ícono acorde (nunca roto), app, hora, título, cuerpo y acciones.
-// Se usa igual en los popups y en el sidebar.
+// A notification: matching icon (never broken), app, time, title, body and actions.
+// Used the same way in popups and in the sidebar.
 Rectangle {
     id: root
     required property var notification
@@ -97,7 +97,7 @@ Rectangle {
         }
     }
 
-    // Clic en el cuerpo: acción por defecto si la hay
+    // Click on the body: default action if there is one
     TapHandler {
         onTapped: {
             const def = root.notification?.actions?.find(a => a.identifier === "default");

@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Pestañas con subrayado que se desliza.
+// Tabs with a sliding underline.
 Item {
     id: root
     property var tabs: []          // [{ icon, text, badge }]

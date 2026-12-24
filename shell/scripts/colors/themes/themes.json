@@ -1,5 +1,5 @@
 {
- "_comment": "Temas (Settings → Themes y /theme). Lista plana: cada tema es oscuro o claro y se elige uno de cada uno. build_theme.py los convierte a los tokens Material 3 del shell, GTK, Qt y kitty. term = 16 colores ANSI del tema. bgDeep opcional.",
+ "_comment": "Themes (Settings → Themes and /theme). Flat list: each theme is dark or light and one of each is picked. build_theme.py turns them into the Material 3 tokens for the shell, GTK, Qt and kitty. term = the theme's 16 ANSI colors. bgDeep optional.",
  "defaultDark": "tokyonight-dark",
  "defaultLight": "catppuccin-latte",
  "themes": [

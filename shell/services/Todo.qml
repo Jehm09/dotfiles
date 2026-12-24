@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Lista de tareas del sidebar. Se guarda en ~/.local/state/shell/todo.json.
+// Sidebar task list. Saved in ~/.local/state/shell/todo.json.
 Singleton {
     id: root
     readonly property var items: adapter.items
@@ -18,7 +18,7 @@ Singleton {
     function toggle(i) {
         const list = items.slice();
         list[i] = Object.assign({}, list[i], { done: !list[i].done });
-        // las hechas bajan al final
+        // done ones go to the end
         save(list.filter(x => !x.done).concat(list.filter(x => x.done)));
     }
     function remove(i) { save(items.filter((_, j) => j !== i)); }

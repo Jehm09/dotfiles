@@ -1,8 +1,8 @@
 import QtQuick
 import qs.common
 
-// Botón rápido del sidebar. Con `label` muestra texto; con `hasMenu` se parte en dos: el cuerpo
-// prende/apaga y la flecha abre el detalle.
+// Sidebar quick button. With `label` it shows text; with `hasMenu` it splits in two: the body
+// toggles and the arrow opens the details.
 Item {
     id: root
     property string icon

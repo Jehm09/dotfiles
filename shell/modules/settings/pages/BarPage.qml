@@ -6,8 +6,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// La barra: vista previa, módulos por zona (se arrastran entre zonas y se apagan sin perder su lugar),
-// botón de inicio, opciones de cada módulo y aspecto. Se aplica al instante.
+// The bar: preview, modules per zone (dragged between zones and turned off without losing their spot),
+// start button, each module's options and look. Applied instantly.
 Page {
     id: page
     title: "Bar"
@@ -21,7 +21,7 @@ Page {
         notifications: ["notifications", "Notifications"]
     })
     readonly property var zones: ["left", "center", "right"]
-    // Módulos que no están en ninguna zona: se listan apagados al final de la derecha
+    // Modules in no zone: listed as off at the end of the right one
     readonly property var unplaced: Object.keys(names).filter(k => !zones.some(z => bar[z].includes(k)))
     function modulesOf(zone) { return zone === "right" ? [...bar.right, ...unplaced] : [...bar[zone]]; }
     function isOn(mod) { return !bar.hidden.includes(mod) && !unplaced.includes(mod); }
@@ -30,7 +30,7 @@ Page {
         bar.hidden = on ? bar.hidden.filter(m => m !== mod) : [...bar.hidden.filter(m => m !== mod), mod];
     }
 
-    // --- Arrastrar módulos entre zonas ---
+    // --- Dragging modules between zones ---
     readonly property real rowH: Theme.s(38)
     readonly property real rowGap: Theme.s(4)
     readonly property real listTop: Theme.s(30)
@@ -66,7 +66,7 @@ Page {
     Section {
         icon: "view_column"; title: "Layout"
 
-        // Vista previa de la barra con los módulos encendidos
+        // Bar preview with the enabled modules
         Item { width: parent.width; height: Theme.s(14) }
         Rectangle {
             id: strip
@@ -79,8 +79,8 @@ Page {
             readonly property var shownLeft: page.bar.left.filter(m => !page.bar.hidden.includes(m))
             readonly property var shownCenter: page.bar.center.filter(m => !page.bar.hidden.includes(m))
             readonly property var shownRight: page.bar.right.filter(m => !page.bar.hidden.includes(m))
-            // Si con nombres no entra (ventana angosta), las pastillas pasan a solo ícono.
-            // Se mide con copias invisibles con nombres para no depender del propio modo.
+            // If it doesn't fit with names (narrow window), the pills become icon only.
+            // Measured with invisible copies with names so it doesn't depend on its own mode.
             readonly property bool compact: Math.max(fullL.width, fullR.width) + fullC.width / 2 + Theme.s(16) > width / 2
             Item {
                 opacity: 0
@@ -93,7 +93,7 @@ Page {
             BarPreviewZone { names: page.names; compact: strip.compact; highlight: page.dragMod; modules: strip.shownRight; anchors.right: parent.right; anchors.rightMargin: Theme.s(8) }
         }
 
-        // Zonas: arrastrar desde el asa para mover; el interruptor apaga el módulo sin sacarlo de su lugar
+        // Zones: drag from the handle to move; the switch turns the module off without removing it from its spot
         Item {
             id: zonesRow
             width: parent.width
@@ -159,7 +159,7 @@ Page {
                             }
                         }
                     }
-                    // Dónde va a caer el módulo
+                    // Where the module will land
                     Rectangle {
                         visible: page.dropZone === zoneBox.index
                         x: Theme.s(6); width: zoneBox.width - Theme.s(12); height: Theme.s(2); radius: 1
@@ -169,7 +169,7 @@ Page {
                 }
             }
 
-            // Lo que se arrastra sigue al puntero
+            // What's being dragged follows the pointer
             Rectangle {
                 visible: page.dragMod !== ""
                 x: page.dragPos.x - Theme.s(16); y: page.dragPos.y - height / 2
@@ -203,15 +203,15 @@ Page {
         icon: "right_panel_open"; title: "Sidebar & volume zone"
         HoverHandler { onHoveredChanged: GlobalState.previewSidebarArea = hovered }
 
-        // Las tres zonas de la barra con sus módulos: clic para sumar o sacar una. Mientras el mouse está
-        // acá también se marcan en la barra real.
+        // The bar's three zones with their modules: click to add or remove one. While the mouse is
+        // here they're also marked on the real bar.
         Item { width: parent.width; height: Theme.s(14) }
         Item {
             id: zonePick
             width: parent.width; height: Theme.s(58)
             readonly property real gap: Theme.s(6)
             readonly property real centerW: Math.max(Theme.s(90), mC.width + Theme.s(24))
-            // Igual que en la barra: el centro va centrado y izquierda/derecha llegan hasta él
+            // Same as the bar: the center is centered and left/right reach it
             readonly property real centerX: (width - centerW) / 2
             readonly property real leftW: centerX - gap
             readonly property real rightX: centerX + centerW + gap
@@ -248,7 +248,7 @@ Page {
                         id: zoneMods
                         compact: true; names: page.names
                         modules: zoneBtn.modelData.mods.filter(m => !page.bar.hidden.includes(m))
-                        // Los módulos donde están en la barra: a la izquierda, al centro o a la derecha
+                        // The modules where they sit on the bar: left, center or right
                         x: zoneBtn.modelData.key === "left" ? Theme.s(10) : zoneBtn.modelData.key === "right" ? zoneBtn.width - width - Theme.s(10) : (zoneBtn.width - width) / 2
                         anchors.verticalCenterOffset: Theme.s(8)
                         opacity: zoneBtn.on ? 1 : 0.6
@@ -274,7 +274,7 @@ Page {
                 IconPick { selected: page.bar.startIcon === "spark"; onPicked: page.bar.startIcon = "spark"; glyph: "auto_awesome" }
                 IconPick { selected: page.bar.startIcon === "dot"; onPicked: page.bar.startIcon = "dot"; glyph: "circle" }
                 IconPick { selected: page.bar.startIcon === "grid"; onPicked: page.bar.startIcon = "grid"; glyph: "apps" }
-                // Imagen propia: elegida con el selector de archivos
+                // Own image: chosen with the file picker
                 IconPick {
                     selected: page.bar.startIcon.startsWith("/")
                     glyph: selected ? "" : "add_photo_alternate"

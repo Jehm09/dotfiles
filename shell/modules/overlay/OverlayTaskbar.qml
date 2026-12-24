@@ -6,7 +6,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Barra de arriba del overlay: un botón por widget (clic abre/cierra, clic derecho lo centra), hora y batería.
+// Overlay top bar: one button per widget (click opens/closes, right click centers it), time and battery.
 Rectangle {
     id: root
     readonly property var battery: UPower.displayDevice

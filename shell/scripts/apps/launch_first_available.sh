@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Lanza el primer comando cuyo binario esté disponible.
-# Cada arg se ejecuta vía `bash -c` para que respete variables ($qsConfig, ~) y
-# operadores ($'&& || ;'). Caso especial: "command -v X && Y" verifica X
-# (en vez del literal "command") y ejecuta Y.
+# Runs the first command whose binary is available.
+# Each arg runs through `bash -c` so variables ($qsConfig, ~) and
+# operators ($'&& || ;') work. Special case: "command -v X && Y" checks X
+# (instead of the literal "command") and runs Y.
 for cmd in "$@"; do
     [[ -z "$cmd" ]] && continue
     if [[ "$cmd" == "command -v "*" && "* ]]; then

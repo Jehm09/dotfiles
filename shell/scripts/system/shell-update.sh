@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Actualiza el shell: git pull del repo dotfiles y, si cambió su código (o falta el binario), recompila shellctl.
-# Corre aparte del shell (services/ShellRepo.qml lo lanza con setsid): los archivos nuevos lo recargan y la recarga
-# mata a sus procesos. El avance va a un JSON (estado, pasos, última línea del log) que el shell lee.
-# Uso: shell-update.sh <carpeta del shell> <archivo de estado> <log> <commits esperados>
+# Updates the shell: git pull of the dotfiles repo and, if its code changed (or the binary is missing), rebuilds shellctl.
+# Runs apart from the shell (services/ShellRepo.qml launches it with setsid): new files reload it and the reload
+# kills its processes. Progress goes to a JSON (state, steps, last log line) the shell reads.
+# Usage: shell-update.sh <shell folder> <state file> <log> <expected commits>
 set -u
 shell_dir="$1" state="$2" log="$3" expected="${4:-0}"
 started=$(date +%s%3N)
@@ -17,7 +17,7 @@ write() {   # write <running|ok|error> [mensaje]
 }
 export LOG="$log"
 
-# Corre un comando con su salida al log y refresca el estado cada segundo (la última línea va a la tarjeta)
+# Runs a command with its output to the log and refreshes the state every second (the last line goes to the card)
 run() {
     "$@" >>"$log" 2>&1 &
     local pid=$!
@@ -27,13 +27,13 @@ run() {
 
 : >"$log"
 cd "$shell_dir" || { write error "Couldn't update: $shell_dir doesn't exist"; exit 1; }
-# shellctl se recompila si cambió su código (lo que ya trajo la última revisión) o si falta el binario
+# shellctl is rebuilt if its code changed (what the last revision brought) or the binary is missing
 needs_build() { ! git diff --quiet "$1" "$2" -- tools/shellctl 2>/dev/null || [[ ! -x tools/shellctl/target/release/shellctl ]]; }
 needs_build HEAD '@{u}' && steps='["download","build"]'
 write running
 old=$(git rev-parse HEAD)
 if ! run git pull --ff-only; then
-    # git explica en la primera línea fatal:/error: (las siguientes son consejos genéricos)
+    # git explains on the first fatal:/error: line (the following ones are generic hints)
     reason=$(grep -m1 -E '^(fatal|error): ' "$log" | sed -E 's/^(fatal|error): //')
     write error "Couldn't update: ${reason:-$(grep -v '^\s*$' "$log" | tail -n 1)}"
     exit 1

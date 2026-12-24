@@ -3,8 +3,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Avance de la actualización del shell (scripts/system/shell-update.sh): título, paso y tiempo, barra, pasos
-// (descargar y, si hace falta, compilar shellctl) y la última línea del log. Solo se ve mientras ShellRepo.pulling.
+// Shell update progress (scripts/system/shell-update.sh): title, step and time, bar, steps
+// (download and, if needed, build shellctl) and the last log line. Only visible while ShellRepo.pulling.
 Rectangle {
     id: root
     visible: ShellRepo.pulling
@@ -51,7 +51,7 @@ Rectangle {
                 }
             }
         }
-        // Llega a la mitad del paso en curso
+        // Reaches the middle of the current step
         ProgressBar {
             width: parent.width
             indeterminate: !root.run

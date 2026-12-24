@@ -1,16 +1,19 @@
-//! shellctl: lo que el shell y Hyprland ejecutan muchas veces o todo el tiempo, en un solo binario.
-//! Habla directo con el socket de Hyprland (sin lanzar hyprctl/jq por cada paso).
+//! shellctl: what the shell and Hyprland run often or all the time, in a single binary.
+//! Talks to the Hyprland socket directly (no hyprctl/jq process per step).
 //!
-//!   shellctl ws …        workspaces por monitor (ver workspaces.rs)
-//!   shellctl display …   Settings → Display aplicado a Hyprland (ver display.rs)
-//!   shellctl idle        pausa hypridle en pantalla completa o con "Keep awake" (ver idle.rs)
-//!   shellctl colors …    fondo y colores de todo (ver colors.rs; antes scripts/colors/switchwall.sh)
-//!   shellctl tray rescan vuelve a poner en el tray los íconos que se perdieron al cambiar de shell (ver tray.rs)
-//!   shellctl mic-button  el botón de mute del micrófono USB mutea ese micrófono en el sistema (ver micbutton.rs)
-//!   shellctl share-picker selector para compartir pantalla; xdph lo lanza sin argumentos (ver sharepicker.rs)
-//!   shellctl camera …    cámaras: quién las usa y apagarlas sin desenchufar (ver camera.rs)
-//!   shellctl cache-clean miniaturas huérfanas o de más y reportes de fallos viejos (ver cache.rs)
+//!   shellctl ws …        per-monitor workspaces (see workspaces.rs)
+//!   shellctl display …   Settings → Display applied to Hyprland (see display.rs)
+//!   shellctl idle        pauses hypridle on fullscreen or with "Keep awake" (see idle.rs)
+//!   shellctl colors …    wallpaper and colors for everything (see colors.rs)
+//!   shellctl tray rescan re-adds tray icons lost when switching shells (see tray.rs)
+//!   shellctl mic-button  the USB mic's mute button mutes that mic system-wide (see micbutton.rs)
+//!   shellctl share-picker screen share picker; xdph runs it with no arguments (see sharepicker.rs)
+//!   shellctl camera …    cameras: who uses them, and turning them off without unplugging (see camera.rs)
+//!   shellctl cache-clean orphaned or excess thumbnails and old crash reports (see cache.rs)
+//!   shellctl bt-player   Bluetooth headphone buttons: a single player for BlueZ (see btplayer.rs)
+//!   shellctl usb-watch   USB devices plugged or unplugged, for the shell notice (see usb.rs)
 
+mod btplayer;
 mod cache;
 mod camera;
 mod colors;
@@ -22,6 +25,7 @@ mod monitors;
 mod sharepicker;
 mod sys;
 mod tray;
+mod usb;
 mod workspaces;
 
 fn main() {
@@ -37,7 +41,9 @@ fn main() {
         Some("mic-button") => micbutton::run(&args[1..]),
         Some("cache-clean") => cache::run(&args[1..]),
         Some("camera") => camera::run(&args[1..]),
-        _ => Err("uso: shellctl colors … | ws … | display … | idle [--config hypridle.conf] | tray rescan | mic-button | share-picker | cache-clean [--apply] [--daily] | camera watch|set".into()),
+        Some("bt-player") => btplayer::run(&args[1..]),
+        Some("usb-watch") => usb::run(&args[1..]),
+        _ => Err("usage: shellctl colors … | ws … | display … | idle [--config hypridle.conf] | tray rescan | mic-button | share-picker | cache-clean [--apply] [--daily] | camera watch|set | bt-player | usb-watch".into()),
     };
     if let Err(e) = result {
         eprintln!("shellctl: {e}");

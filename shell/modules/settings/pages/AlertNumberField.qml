@@ -3,8 +3,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Número editable de Temperature alerts (vacío = ese sensor no dispara el nivel). Clic para escribir, rueda del
-// mouse de a 1, Esc cancela. Archivo aparte: los cambios dentro de un componente inline no se aplican al recargar.
+// Editable Temperature alerts number (empty = that sensor doesn't trigger the level). Click to type, mouse
+// wheel by 1, Esc cancels. A separate file: changes inside an inline component aren't applied on reload.
 Rectangle {
     id: nf
     property int value: 0
@@ -33,9 +33,9 @@ Rectangle {
         }
         Label { visible: nfIn.text !== "" || nfIn.activeFocus; text: nf.suffix; color: Theme.textDim; font.pixelSize: Theme.s(11.5); anchors.baseline: nfIn.baseline }
     }
-    // Encima de todo y sin botones: los clics pasan al campo, la rueda queda acá y no desplaza la página.
-    // (Un WheelHandler no recibía la rueda real del mouse en Wayland; MouseArea sí, como el volumen de la barra.)
-    // Las ruedas de alta resolución mandan pasos chicos: se acumulan hasta un "clic" (120) por unidad
+    // On top of everything and without buttons: clicks go to the field, the wheel stays here and doesn't scroll the page.
+    // (A WheelHandler didn't get the real mouse wheel on Wayland; MouseArea does, like the bar volume.)
+    // High-resolution wheels send small steps: they add up to a "click" (120) per unit
     property real wheelAcc: 0
     MouseArea {
         id: nfHover
@@ -45,7 +45,7 @@ Rectangle {
         cursorShape: Qt.IBeamCursor
         onWheel: ev => {
             ev.accepted = true;
-            // Sin angleDelta (algunos punteros solo mandan píxeles): ~15 px por clic
+            // Without angleDelta (some pointers only send pixels): ~15 px per click
             nf.wheelAcc += ev.angleDelta.y !== 0 ? ev.angleDelta.y : ev.pixelDelta.y * 8;
             const steps = Math.trunc(nf.wheelAcc / 120);
             if (steps === 0) return;

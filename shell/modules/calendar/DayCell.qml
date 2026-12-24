@@ -4,8 +4,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Un día de la grilla del mes: número (hoy resaltado, festivos en rojo) y los eventos que entren.
-// Todo el día = barra de color; con hora = punto, hora y título.
+// A day in the month grid: number (today highlighted, holidays in red) and the events that fit.
+// All-day = color bar; timed = dot, time and title.
 Rectangle {
     id: root
     property date date

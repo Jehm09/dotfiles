@@ -6,8 +6,8 @@ import qs.common
 import qs.common.widgets
 import qs.modules.settings.widgets
 
-// Atajos de Hyprland con description = "Categoría: acción" (keybinds.lua). Super+/ abre esto.
-// Los que hacen lo mismo (misma descripción) van en una sola fila. Se busca por acción o por teclas ("super tab").
+// Hyprland keybinds with description = "Category: action" (keybinds.lua). Super+/ opens this.
+// The ones doing the same thing (same description) share a row. Search by action or by keys ("super tab").
 Page {
     id: page
     title: "Keybinds"
@@ -23,7 +23,7 @@ Page {
     readonly property var shown: binds.filter(b => (category === "All" || b.cat === category) && matches(b))
     readonly property var groups: [...new Set(shown.map(b => b.cat))].sort((a, b) => rank(a) - rank(b))
 
-    // Cada palabra tiene que estar en la acción o ser (el principio de) una de sus teclas: "super tab", "ctrl+s"
+    // Every word must be in the action or be (the start of) one of its keys: "super tab", "ctrl+s"
     function matches(b) {
         const text = (b.desc + " " + b.cat).toLowerCase();
         return tokens.every(t => t.length === 1 ? b.words.includes(t) : text.includes(t) || b.words.some(w => w.startsWith(t)));
@@ -35,24 +35,24 @@ Page {
         "mouse:272": "Left click", "mouse:273": "Right click", "mouse:274": "Middle click", "mouse:275": "Back button",
         "mouse:276": "Forward button", mouse_up: "Wheel up", mouse_down: "Wheel down", SUPER_L: "Super", SUPER_R: "Super",
         "code:82": "Num -", "code:86": "Num +" })
-    // Otras palabras con las que se encuentra una tecla
+    // Other words a key can be found by
     readonly property var keyAliases: ({ mouse_up: "scroll", mouse_down: "scroll", Return: "return", Escape: "escape", Print: "print" })
     function keyName(p) {
         const code = /^code:(\d+)$/.exec(p);
         if (code) {
-            const row = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19].indexOf(+code[1]);    // fila de números: código de la misma tecla
+            const row = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19].indexOf(+code[1]);    // number row: code of the same key
             const pad = [87, 88, 89, 83, 84, 85, 79, 80, 81, 90].indexOf(+code[1]);
             if (row >= 0) return String((row + 1) % 10);
             if (pad >= 0) return "Num " + (pad + 1) % 10;
         }
         return keyNames[p] ?? (p.startsWith("XF86") ? p.slice(4).replace(/([a-z])([A-Z])/g, "$1 $2") : p);
     }
-    // Teclas de una combinación: { key: nombre de Hyprland, name: para mostrar }
+    // Keys of a combination: { key: Hyprland name, name: to display }
     function keyParts(raw) {
         const parts = raw.map(p => ({ key: p, name: keyName(p) }));
         return parts.filter((p, i) => i === 0 || p.name !== parts[i - 1].name);    // "SUPER + SUPER_L" → Super
     }
-    // Combinaciones con los mismos modificadores juntas: "Super + Ctrl + ← / PgUp" en vez de una por línea
+    // Combinations with the same modifiers together: "Super + Ctrl + ← / PgUp" instead of one per line
     function byMods(combos) {
         const out = [];
         for (const c of combos) {
@@ -64,7 +64,7 @@ Page {
         return out;
     }
 
-    // Los atajos como los tiene Hyprland (`hyprctl binds -j`): así salen también los que keybinds.lua arma en bucles
+    // The binds as Hyprland has them (`hyprctl binds -j`): so the ones keybinds.lua builds in loops show up too
     readonly property var modBits: [[64, "SUPER"], [4, "CTRL"], [1, "SHIFT"], [8, "ALT"]]
     function parse(list) {
         const out = [];
@@ -88,13 +88,13 @@ Page {
         command: ["hyprctl", "binds", "-j"]
         stdout: StdioCollector { onStreamFinished: { try { page.binds = page.parse(JSON.parse(text)); } catch (e) { console.warn("keybinds:", e); } } }
     }
-    // Al editar los atajos Hyprland recarga solo: se vuelven a pedir un momento después
+    // When the binds are edited Hyprland reloads by itself: ask again a moment later
     FileView { path: Paths.keybindsLua; watchChanges: true; onFileChanged: refresh.restart() }
     FileView { path: Paths.customKeybindsLua; watchChanges: true; onFileChanged: refresh.restart() }
     Timer { id: refresh; interval: 1000; onTriggered: bindsProc.running = true }
 
-    // Distribución del teclado de este equipo (antes en General del Settings viejo): ~/.config/hypr/keyboard.lua,
-    // que también usa la pantalla de login. Se aplica al instante (scripts/keyboard/set_layout.sh).
+    // This machine's keyboard layout: ~/.config/hypr/keyboard.lua,
+    // also used by the login screen. Applied instantly (scripts/keyboard/set_layout.sh).
     readonly property var layouts: [
         { value: "us|", label: "English (US)" }, { value: "us|intl", label: "English (US, international with dead keys)" },
         { value: "gb|", label: "English (UK)" }, { value: "es|", label: "Spanish (Spain)" }, { value: "latam|", label: "Spanish (Latin American)" },
@@ -113,7 +113,7 @@ Page {
             divider: false; label: "Layout"; description: "Only this computer. Applies right away; the login screen uses it too."
             Dropdown {
                 minWidth: Theme.s(300)
-                // Si se puso a mano una que no está en la lista, igual se muestra
+                // If one not in the list was set by hand, it's shown anyway
                 options: page.layouts.some(l => l.value === page.layout) ? page.layouts : [{ value: page.layout, label: page.layout.replace("|", " ").trim() }, ...page.layouts]
                 value: page.layout
                 onPicked: v => { const [l, variant] = v.split("|"); setLayout.command = ["bash", Quickshell.shellPath("scripts/keyboard/set_layout.sh"), l, variant]; setLayout.running = true; }
@@ -139,7 +139,7 @@ Page {
                 }
             Label { anchors.left: fi.left; anchors.verticalCenter: parent.verticalCenter; visible: !fi.text; text: "Filter by action or keys (e.g. super tab)"; color: Theme.textDim }
     }
-    // Las categorías en su propia fila: al lado del buscador no entraban todas
+    // Categories on their own row: they didn't all fit beside the search box
     Flickable {
         width: parent.width; height: Theme.s(34); contentWidth: cats.width; clip: true
         Segmented { id: cats; options: page.categories; value: page.category; onPicked: v => page.category = v }
@@ -161,7 +161,7 @@ Page {
                     divider: index > 0
                     id: bindRow
                     label: modelData.desc
-                    // Grupos de mismos modificadores separados por "or"; si no entran en una línea, siguen abajo
+                    // Groups with the same modifiers separated by "or"; if they don't fit on one line, they continue below
                     Flow {
                         id: keys
                         readonly property real natural: Array.from(children).filter(c => c.visible && c.width > 0)

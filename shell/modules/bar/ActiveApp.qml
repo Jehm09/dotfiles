@@ -4,13 +4,13 @@ import Quickshell.Hyprland
 import qs.common
 import qs.common.widgets
 
-// Nombre de la app activa y título de su ventana.
+// Active app name and its window title.
 Item {
     id: root
     property var screen
     readonly property var monitor: Hyprland.monitorFor(screen)
     readonly property var win: Hyprland.activeToplevel
-    // Solo si la ventana activa está en el workspace visible de este monitor
+    // Only if the active window is on this monitor's visible workspace
     readonly property bool hasWindow: !!win && win.workspace?.id === monitor?.activeWorkspace?.id
     readonly property string appId: hasWindow ? AppIcons.appIdOf(win) : ""
     readonly property string appName: hasWindow ? (AppIcons.nameFor(appId) || title) : "Desktop"
@@ -29,7 +29,7 @@ Item {
         Label { text: root.title; color: Theme.textDim; width: Math.min(implicitWidth, Theme.s(300)); visible: Config.options.bar.appName !== "class" && text !== "" && text !== root.appName }
     }
 
-    // Al cambiar de app el texto sube con un fundido corto
+    // On app change the text moves up with a short fade
     onAppNameChanged: swap.restart()
     ParallelAnimation {
         id: swap

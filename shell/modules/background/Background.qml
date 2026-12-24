@@ -6,8 +6,8 @@ import qs.common
 import qs.services
 import "../themeTransition/transitions.js" as Transitions
 
-// Fondo de pantalla de cada monitor (el que elige switchwall.sh) y el reloj del escritorio.
-// Al cambiar de fondo el anterior se va con la transición elegida en Settings → Themes.
+// Wallpaper of each monitor (the one switchwall.sh picks) and the desktop clock.
+// On wallpaper change the previous one leaves with the transition chosen in Settings → Themes.
 Variants {
     model: Quickshell.screens
 
@@ -22,7 +22,7 @@ Variants {
         color: isVideo ? "transparent" : Theme.bg
 
         readonly property string path: IiConfig.displayFor(modelData.name)
-        // Los fondos de video los dibuja mpvpaper (los arranca switchwall.sh); acá solo se deja ver
+        // Video wallpapers are drawn by mpvpaper (switchwall.sh starts it); here it's just left visible
         readonly property bool isVideo: /\.(mp4|webm|mkv|mov|avi)$/i.test(path)
         readonly property url source: path && !isVideo ? "file://" + path : ""
 
@@ -35,8 +35,8 @@ Variants {
 
         Component.onCompleted: if (source != "") imgB.source = source
 
-        // Mismo estilo que la transición de colores (Settings → Themes → Transition). Si los colores
-        // salen del fondo, switchwall congela la pantalla y esto queda tapado por ThemeTransition.
+        // Same style as the color transition (Settings → Themes → Transition). If the colors come
+        // from the wallpaper, switchwall freezes the screen and ThemeTransition covers this.
         readonly property string style: IiConfig.transition
         readonly property int duration: Math.round(IiConfig.transitionMs * (style === "fade" ? 0.6 : 1))
         property point origin: Qt.point(width / 2, height / 2)
@@ -57,12 +57,12 @@ Variants {
             asynchronous: true
             cache: false
             smooth: true
-            // Decodificado al tamaño exacto de la pantalla: se dibuja 1:1, sin mipmaps. El 1.25× de end-4 era para su
-            // parallax (acá no hay) y costaba ~28 MB de RAM por monitor en vez de ~14
+            // Decoded at the exact screen size: drawn 1:1, no mipmaps. end-4's 1.25× was for its
+            // parallax (none here) and cost ~28 MB of RAM per monitor instead of ~14
             sourceSize: Qt.size(win.modelData.width, win.modelData.height)
             opacity: 0
             Behavior on opacity { enabled: win.style === "fade"; NumberAnimation { duration: win.duration; easing.type: Easing.InOutQuad } }
-            // El fondo anterior se va con el shader del estilo, encima del nuevo
+            // The previous wallpaper leaves with the style's shader, on top of the new one
             layer.enabled: leaving
             layer.effect: ShaderEffect {
                 readonly property point c: win.style === "center" ? Qt.point(width / 2, height / 2) : win.origin

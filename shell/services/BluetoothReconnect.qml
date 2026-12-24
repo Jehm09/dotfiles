@@ -3,10 +3,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
 
-// Audífonos al encender el PC: se conectan solos apenas el Bluetooth está listo, pero eso es antes del login, cuando
-// todavía no existe el audio del usuario; BlueZ no puede abrirles el sonido y se desconectan para no volver.
-// Al arrancar el shell (ya con sesión) se llama a los de audio de confianza que no estén conectados. Si están
-// apagados o lejos, el intento falla sin más.
+// Headphones at power-on connect as soon as Bluetooth is ready, but that's before login, when the user's
+// audio doesn't exist yet; BlueZ can't open their audio and they disconnect for good.
+// At shell startup (session already up) trusted audio devices that aren't connected get a connect call.
+// If they're off or far away, the attempt just fails.
 Singleton {
     id: root
     property int tries: 0
@@ -15,9 +15,9 @@ Singleton {
 
     Timer {
         id: wait
-        interval: 4000    // que WirePlumber termine de registrar el audio Bluetooth
+        interval: 4000    // let WirePlumber finish registering Bluetooth audio
         onTriggered: {
-            // El adaptador puede tardar más que el login: se reintenta un rato
+            // The adapter can take longer than the login: retry for a while
             if (!(Bluetooth.defaultAdapter?.enabled ?? false)) {
                 if (++root.tries < 8) restart();
                 return;

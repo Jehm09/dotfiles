@@ -2,8 +2,8 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Próximo evento del reloj Glass: al cambiar, el actual sale por la izquierda y el nuevo entra por la derecha
-// (mockup 36). Se compara por título + cuándo, así un cambio de "Tomorrow" a "Today" también se anima.
+// Next event of the Glass clock: on change the current one leaves to the left and the new one comes from the right.
+// Compared by title + when, so a change from "Tomorrow" to "Today" animates too.
 Item {
     id: root
     property string title: ""

@@ -1,8 +1,8 @@
 import QtQuick
 
-// La imagen del AIO tal como se ve en la pantalla redonda: el encuadre elegido (crop { x, y, size, w, h } en
-// píxeles de la imagen) o, sin encuadre, el centro. Va dentro de un ClippingRectangle redondo.
-// fallback/fallbackCrop: lo que se muestra si `path` no carga (p. ej. todavía no hay copia de lo que está en la pantalla).
+// The AIO image as it shows on the round screen: the chosen framing (crop { x, y, size, w, h } in
+// image pixels) or, without framing, the center. Goes inside a round ClippingRectangle.
+// fallback/fallbackCrop: what shows if `path` doesn't load (e.g. there's no copy yet of what's on the screen).
 Item {
     id: root
     property string path
@@ -10,7 +10,7 @@ Item {
     property bool playing: true
     property string fallback
     property var fallbackCrop: ({})
-    // Se marca una vez: con el respaldo cargado el estado vuelve a Ready y no debe volver a probar `path`
+    // Marked once: with the fallback loaded the status goes back to Ready and `path` must not be retried
     property bool missing: false
     onPathChanged: missing = false
     readonly property bool useFallback: (missing || !path) && fallback !== ""

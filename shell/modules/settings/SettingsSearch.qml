@@ -7,8 +7,8 @@ import qs.common
 import qs.common.widgets
 import "searchindex.js" as SearchIndex
 
-// Buscador de ajustes (Ctrl+F): busca en las páginas, en cada ajuste de cada página (leído de su archivo) y en
-// palabras clave extra. Al elegir uno abre la página y lo resalta (label: la fila; section: su sección).
+// Settings search (Ctrl+F): searches the pages, each setting on each page (read from its file) and
+// extra keywords. Picking one opens the page and highlights it (label: the row; section: its section).
 Item {
     id: root
     property var pages: []
@@ -19,7 +19,7 @@ Item {
     function open() { input.forceActiveFocus(); input.selectAll(); }
     function close() { input.text = ""; input.focus = false; }
 
-    // Archivos de cada página (con las secciones que viven en su propio archivo)
+    // Each page's files (with the sections that live in their own file)
     readonly property var files: ({
         quick: ["QuickPage"], display: ["DisplayPage"], network: ["NetworkPage"], bluetooth: ["BluetoothSettingsPage"], sound: ["SoundPage"],
         "sound/sounds": ["SystemSoundsPage"], notifications: ["NotificationsPage"], camera: ["CameraPage"], apps: ["DefaultAppsPage"],
@@ -28,7 +28,7 @@ Item {
         lock: ["LockPage"], services: ["ServicesPage"], monitor: ["MonitorPage"], performance: ["PerformancePage", "StartupSection"],
         disks: ["DiskHealthSection", "CleanupPage"], update: ["UpdatePage"], about: ["AboutPage"]
     })
-    // { archivo: [{ label, description, section }] } a medida que se leen; parsed junta los de cada página
+    // { file: [{ label, description, section }] } as they're read; parsed gathers each page's
     property var parsedFiles: ({})
     readonly property var parsed: {
         const out = {};
@@ -44,8 +44,8 @@ Item {
         }
     }
 
-    // Palabras clave extra (sinónimos) para un ajuste o sección de la página, con su nombre tal cual aparece.
-    // Las filas que no son SettingRow (p. ej. Fan speed) van con un 4.º campo: la sección que se resalta
+    // Extra keywords (synonyms) for a setting or section of the page, with its name as it appears.
+    // Rows that aren't SettingRow (e.g. Fan speed) take a 4th field: the section to highlight
     readonly property var settings: [
         ["appearance", "Scale", "zoom size big small 2k interface size"],
         ["appearance", "Dark mode", "light theme"],
@@ -163,8 +163,8 @@ Item {
         ["about", "Hardware", "cpu gpu kernel distro arch motherboard monitors system"]
     ]
 
-    // { key, icon, name, where, label, section, place, extra }: páginas, lo leído de cada página y las palabras clave
-    // Sub-páginas: se buscan como las demás y se nombran "Padre › Sub-página"
+    // { key, icon, name, where, label, section, place, extra }: pages, what was read from each page and the keywords
+    // Sub-pages: searched like the others and named "Parent › Sub-page"
     readonly property var subPages: [{ key: "sound/sounds", icon: "notifications_active", title: "Sound › System sounds", sub: "sounds" }]
     readonly property var entries: {
         const all = [...pages, ...subPages];
@@ -176,7 +176,7 @@ Item {
                     label: e.label, section: e.section, place: p.title + " " + e.section, extra: e.description });
             }
         }
-        // Las palabras clave se suman al ajuste con ese nombre; si no está en la página, entrada aparte
+        // Keywords are added to the setting with that name; if it's not on the page, a separate entry
         for (const [key, name, kw, section] of settings) {
             const same = out.find(e => e.key === key && e.name.toLowerCase() === name.toLowerCase());
             if (same) { same.extra += " " + kw; continue; }
@@ -255,7 +255,7 @@ Item {
                 radius: Theme.radiusControl
                 color: index === root.current ? Theme.layer4 : "transparent"
                 Icon { id: ri; x: Theme.s(10); anchors.verticalCenter: parent.verticalCenter; text: res.modelData.icon; color: Theme.primary; size: Theme.s(18) }
-                // Nombre y, debajo, dónde está (página › sección)
+                // Name and, below, where it is (page › section)
                 Column {
                     anchors { left: ri.right; leftMargin: Theme.s(10); right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
                     spacing: Theme.s(1)

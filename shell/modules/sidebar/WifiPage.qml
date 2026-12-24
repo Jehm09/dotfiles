@@ -4,7 +4,7 @@ import Quickshell.Networking
 import qs.common
 import qs.common.widgets
 
-// Redes Wi-Fi: la conectada arriba, luego por señal. Las desconocidas con clave piden la clave ahí mismo.
+// Wi-Fi networks: the connected one on top, then by signal. Unknown secured ones ask for the password right there.
 DetailPage {
     id: root
     settingsPage: "network"
@@ -16,15 +16,15 @@ DetailPage {
     onToggleEnabled: Networking.wifiEnabled = !Networking.wifiEnabled
     onRefresh: { Quickshell.execDetached(["nmcli", "device", "wifi", "rescan"]); rescanning.restart(); }
     Timer { id: rescanning; interval: 4000 }
-    property string asking: ""          // red a la que se le está pidiendo la clave
+    property string asking: ""          // network being asked for its password
 
-    // Escanear solo mientras la página está a la vista. Va por un binding (no por onVisibleChanged): si la
-    // página ya nace visible, el cambio nunca llega y no se buscaba
+    // Scan only while the page is visible. Done through a binding (not onVisibleChanged): if the
+    // page is born visible, the change never arrives and it didn't scan
     readonly property bool wantScan: visible && Networking.wifiEnabled && !!dev
     onWantScanChanged: if (dev) dev.scannerEnabled = wantScan
     Component.onCompleted: if (wantScan) dev.scannerEnabled = true
 
-    // Fallos recientes por red ({ nombre: { text, t } }), 6 s. En la página: la lista se reordena y las filas se recrean
+    // Recent failures per network ({ name: { text, t } }), 6 s. Kept in the page: the list reorders and rows get recreated
     property var failures: ({})
     function setFailure(name, text) {
         const f = Object.assign({}, failures);

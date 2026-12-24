@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Muestra/oculta el overlay de MangoHud en todos los juegos abiertos a la vez: alterna la línea
-# `no_display` de su config, que cada juego vigila con inotify y recarga al cambiar.
+# Shows/hides the MangoHud overlay in every open game at once: toggles the
+# `no_display` line in its config, which each game watches with inotify and reloads on change.
 set -euo pipefail
 
 conf="${MANGOHUD_CONFIGFILE:-${XDG_CONFIG_HOME:-$HOME/.config}/MangoHud/MangoHud.conf}"
@@ -9,8 +9,8 @@ conf="${MANGOHUD_CONFIGFILE:-${XDG_CONFIG_HOME:-$HOME/.config}/MangoHud/MangoHud
 flag='^[[:space:]]*no_display[[:space:]]*$'
 content="$(<"$conf")"
 
-# Reescritura en el mismo inodo (`>`): sed -i o mv crean un archivo nuevo y el watch de inotify
-# de los juegos ya abiertos se quedaría mirando el viejo.
+# Rewrite in the same inode (`>`): sed -i or mv create a new file and the inotify watch
+# of already open games would keep watching the old one.
 if grep -q "$flag" <<<"$content"; then
     printf '%s\n' "$(grep -v "$flag" <<<"$content" || true)" >"$conf"
 else

@@ -9,10 +9,10 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Monitores. El principal (primero de display.order) decide dónde van el reloj del escritorio, el
-// monitor primario de XWayland y el orden de los workspaces. El editor (posición, resolución, escala,
-// HDR, encendido) cambia display.monitors del config.json compartido, con el mismo formato que el
-// editor del shell viejo; el vigilante de pantallas lo pasa a monitors.lua y lo aplica.
+// Monitors. The main one (first of display.order) decides where the desktop clock goes, the
+// XWayland primary monitor and the workspace order. The editor (position, resolution, scale,
+// HDR, power) changes display.monitors in the shared config.json; the display watcher
+// writes it to monitors.lua and applies it.
 Page {
     id: page
     title: "Display"
@@ -21,12 +21,12 @@ Page {
     Component.onCompleted: Hyprland.refreshMonitors()
 
     function setMain(desc) {
-        // display.order en el config.json compartido; watch.sh lo aplica solo
+        // display.order in the shared config.json; the watcher applies it by itself
         IiConfig.write(".display.order", [desc, ...IiConfig.displayOrder.filter(d => d !== desc)]);
     }
 
-    // ---------- editor de monitores ----------
-    // hyprctl monitors all: incluye los apagados (Hyprland.monitors solo trae los encendidos)
+    // ---------- monitor editor ----------
+    // hyprctl monitors all: includes the ones turned off (Hyprland.monitors only has the ones on)
     property var allMons: []
     Process {
         id: monsProc
@@ -41,9 +41,9 @@ Page {
     }
 
     readonly property var entries: IiConfig.data?.display?.monitors ?? []
-    // Se identifican por la descripción del EDID (no cambia con el driver ni el puerto); el conector, de respaldo
+    // Identified by EDID description (doesn't change with the driver or port); the connector as fallback
     function entryOf(m) { if (!m) return null; return entries.find(e => m.description && e.desc === m.description) ?? entries.find(e => e.name === m.name) ?? null; }
-    // Varios cambios en una sola escritura: [{ m, patch }]
+    // Several changes in a single write: [{ m, patch }]
     function upsert(changes) {
         const list = entries.slice();
         for (const { m, patch } of changes) {
@@ -55,25 +55,25 @@ Page {
         }
         IiConfig.write(".display.monitors", list);
     }
-    // En el orden de Settings (display.order), y después los nuevos
+    // In Settings order (display.order), then the new ones
     readonly property var ordered: {
         const order = IiConfig.displayOrder;
         const rank = m => { const i = order.findIndex(k => k === m.description || k === m.name); return i < 0 ? 999 : i; };
-        // Las apagadas desde el arranque no las ve Hyprland: van igual, como apagadas, para prenderlas con su On
+        // Hyprland doesn't see the ones off since boot: they're listed anyway, as off, to turn them on with On
         const ghosts = bootOff.filter(n => !allMons.some(m => m.name === n))
             .map(n => ({ name: n, description: entries.find(e => e.name === n)?.desc ?? "", disabled: true, availableModes: [], offSinceBoot: true }));
         return allMons.concat(ghosts).sort((a, b) => rank(a) - rank(b));
     }
-    // La apagada desde el arranque y todavía sin conectar cuenta como apagada aunque se haya guardado prendida
+    // The one off since boot and not connected yet counts as off even if it was saved as on
     function enabledOf(m) { if (!m || m.offSinceBoot) return false; const e = entryOf(m); return e?.enabled ?? !m.disabled; }
     readonly property var active: ordered.filter(m => enabledOf(m))
-    // Solo uno encendido: se aplica en (0, 0) y no se puede apagar
+    // Only one on: applied at (0, 0) and can't be turned off
     readonly property bool single: active.length === 1
 
     function parseMode(str) { const r = /^(\d+)x(\d+)@([\d.]+)Hz$/.exec(str); return r ? { w: +r[1], h: +r[2], hz: +r[3] } : null; }
     function hz(rate) { return parseFloat(Number(rate).toFixed(3)).toString(); }
     function modeKey(w, h, r) { return `${w}x${h}@${Number(r).toFixed(3)}`; }
-    // Resolución elegida; un monitor apagado informa 0×0: la guardada o su primer modo
+    // Chosen resolution; a monitor that's off reports 0×0: the saved one or its first mode
     function modeOf(m) {
         const e = entryOf(m), first = parseMode((m.availableModes ?? [])[0] ?? "");
         return { w: e?.width || m.width || first?.w || 1920, h: e?.height || m.height || first?.h || 1080, hz: e?.refreshRate || m.refreshRate || first?.hz || 60 };
@@ -81,7 +81,7 @@ Page {
     function scaleOf(m) { return entryOf(m)?.scale ?? m.scale ?? 1; }
     function sizeOf(m) { const md = modeOf(m), sc = Math.max(0.1, scaleOf(m)); return { w: md.w / sc, h: md.h / sc }; }
     function gcd(a, b) { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b) [a, b] = [b, a % b]; return a; }
-    // Hyprland solo acepta escalas que dejan ancho y alto enteros: gcd(W,H)/k, en la grilla de 1/120, 1×–3×
+    // Hyprland only accepts scales that leave whole width and height: gcd(W,H)/k, on the 1/120 grid, 1×–3×
     function validScales(m) {
         const md = modeOf(m), g = gcd(md.w, md.h), out = [1];
         for (let k = Math.max(1, Math.ceil(g / 3)); k <= Math.floor(g); k++)
@@ -90,7 +90,7 @@ Page {
     }
     function scaleLabel(s) { const pct = s * 100; return `${Math.abs(pct - Math.round(pct)) < 0.05 ? Math.round(pct) : pct.toFixed(1)}%`; }
 
-    // Posiciones del lienzo sin aplicar todavía: { nombre: { x, y } }
+    // Canvas positions not applied yet: { name: { x, y } }
     property var pending: ({})
     readonly property bool hasPending: Object.keys(pending).length > 0
     property string arrange: "attached"
@@ -101,15 +101,15 @@ Page {
         if (single) return { x: 0, y: 0 };
         return pending[m.name] ?? savedPosOf(m);
     }
-    // Lleva el de más arriba a la izquierda a (0, 0), para comparar disposiciones sin importar el corrimiento
+    // Moves the top-left one to (0, 0), to compare layouts regardless of offset
     function normalized(all) {
         const vals = Object.values(all), minX = Math.min(...vals.map(v => v.x)), minY = Math.min(...vals.map(v => v.y));
         const out = {};
         for (const n in all) out[n] = { x: Math.round(all[n].x - minX), y: Math.round(all[n].y - minY) };
         return out;
     }
-    // "Pegado": al soltar queda tocando al vecino más cercano (sin huecos ni encimarse), conservando la
-    // altura (o el lado) donde se soltó; los bordes se alinean solo si quedan muy cerca
+    // "Snapped": on release it ends up touching the nearest neighbor (no gaps or overlap), keeping the
+    // height (or side) where it was dropped; edges only align when they're very close
     function snap(m, x, y, k) {
         if (arrange === "free") return { x, y };
         const ss = sizeOf(m), align = Math.min(10 / Math.max(k, 1e-4), 48);
@@ -129,9 +129,9 @@ Page {
         }
         return best ? { x: best.x, y: best.y } : { x: near(x, [0]), y: near(y, [0]) };
     }
-    // Suelto un monitor: todos se corren para que el de más arriba a la izquierda quede en (0, 0) (si no, al pasar el
-    // de la izquierda a la derecha quedaba un hueco en 0 y el dibujo se descentraba)
-    // Si queda igual a lo guardado (lo soltó donde estaba) no hay nada pendiente: sin Reset/Apply
+    // When a monitor is dropped: everything shifts so the top-left one is at (0, 0) (otherwise moving the
+    // left one to the right left a gap at 0 and the drawing went off center)
+    // If it ends up equal to what's saved (dropped where it was) nothing is pending: no Reset/Apply
     function drop(m, x, y) {
         const all = {}, saved = {};
         for (const o of active) { all[o.name] = o.name === m.name ? { x, y } : posOf(o); saved[o.name] = savedPosOf(o); }
@@ -170,7 +170,7 @@ Page {
                 }
                 return isFinite(minX) ? { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) } : { x: 0, y: 0, w: 1, h: 1 };
             }
-            // Escala del lienzo con aire alrededor para poder soltar a los costados; siempre centrado
+            // Canvas scale with room around it to drop on the sides; always centered
             readonly property real k: Math.min(width * 0.62 / bounds.w, height * 0.7 / bounds.h)
             readonly property real ox: (width - bounds.w * k) / 2 - bounds.x * k
             readonly property real oy: (height - bounds.h * k) / 2 - bounds.y * k
@@ -193,10 +193,10 @@ Page {
                     border.color: isSel || monDrag.drag.active ? Theme.primary : Theme.line
                     z: monDrag.drag.active ? 10 : isSel ? 5 : 1
                     Behavior on color { ColorAnim {} }
-                    // Al soltar, todo se recentra deslizándose (mientras se arrastra sigue al mouse sin demora)
+                    // On release, everything recenters sliding (while dragging it follows the mouse with no delay)
                     Behavior on x { enabled: !monDrag.drag.active; Anim { duration: 260 } }
                     Behavior on y { enabled: !monDrag.drag.active; Anim { duration: 260 } }
-                    // Su fondo, apagado para que se lean los textos
+                    // Its wallpaper, dimmed so the text is readable
                     ClippingRectangle {
                         anchors { fill: parent; margins: parent.border.width }
                         radius: Math.max(0, parent.radius - parent.border.width)
@@ -204,7 +204,7 @@ Page {
                         WallpaperPreview { anchors.fill: parent; output: monRect.modelData.name; sourceWidth: Theme.s(320) }
                         Rectangle { anchors.fill: parent; color: monDrag.drag.active ? Theme.primaryContainer : Theme.bg; opacity: monRect.isSel || monDrag.drag.active ? 0.45 : 0.6 }
                     }
-                    // Nombre en una placa oscura: se lee igual sobre un fondo claro, oscuro o con mucho detalle
+                    // Name on a dark plate: readable on a light, dark or busy wallpaper
                     Rectangle {
                         anchors.centerIn: parent
                         width: Math.min(parent.width - Theme.s(12), monLabels.implicitWidth + Theme.s(16))
@@ -228,7 +228,7 @@ Page {
                     }
                     MouseArea {
                         id: monDrag
-                        preventStealing: true   // el arrastre sigue aunque el mouse se salga en vertical
+                        preventStealing: true   // dragging continues even if the mouse leaves vertically
                         anchors.fill: parent
                         cursorShape: page.single ? Qt.PointingHandCursor : Qt.SizeAllCursor
                         drag.target: page.single ? null : monRect
@@ -236,7 +236,7 @@ Page {
                         drag.minimumX: 0; drag.minimumY: 0
                         drag.maximumX: canvas.width - monRect.width; drag.maximumY: canvas.height - monRect.height
                         onPressed: page.selected = monRect.modelData.name
-                        // Un clic sin arrastrar solo lo selecciona
+                        // A click without dragging only selects it
                         onReleased: {
                             if (!page.single && (Math.abs(monRect.x - monRect.cx()) > 0.5 || Math.abs(monRect.y - monRect.cy()) > 0.5)) {
                                 const sx = (monRect.x - canvas.ox) / canvas.k, sy = (monRect.y - canvas.oy) / canvas.k;
@@ -275,7 +275,7 @@ Page {
             Switch { checked: page.enabledOf(monSection.m); enabled: !(page.single && page.enabledOf(monSection.m)) && !page.bootOffBusy
                 onToggled: page.setOn(monSection.m, !page.enabledOf(monSection.m)) }
         }
-        // Como en Windows: "Make this my main display" en la pantalla elegida
+        // Like Windows: "Make this my main display" on the chosen screen
         SettingRow {
             id: mainRow
             readonly property bool isMain: monSection.m?.name === Screens.mainName
@@ -304,7 +304,7 @@ Page {
                 }
                 options: modes
                 value: { if (!monSection.m) return ""; const md = page.modeOf(monSection.m);
-                    // la guardada puede venir redondeada (179.96): la más cercana de la lista
+                    // the saved one can come rounded (179.96): the closest in the list
                     const same = modes.filter(o => o.md.w === md.w && o.md.h === md.h);
                     return same.sort((a, b) => Math.abs(a.md.hz - md.hz) - Math.abs(b.md.hz - md.hz))[0]?.value ?? ""; }
                 onPicked: v => { const o = modes.find(x => x.value === v); if (o) page.upsert([{ m: monSection.m, patch: { width: o.md.w, height: o.md.h, refreshRate: o.md.hz } }]); }
@@ -334,19 +334,19 @@ Page {
                 id: sdrSlider
                 property real shown: monSection.e?.sdrBrightness ?? 1
                 value: shown; from: 1; to: 2; stepSize: 0.05; suffix: "%"; displayFactor: 100
-                // Cada guardado vuelve a aplicar los monitores: se guarda al dejar de mover
+                // Each save reapplies the monitors: saved when you stop moving
                 onMoved: v => { shown = v; sdrSave.restart(); }
                 Timer { id: sdrSave; interval: 500; onTriggered: page.upsert([{ m: monSection.m, patch: { sdrBrightness: Math.round(sdrSlider.shown * 100) / 100 } }]) }
             }
         }
     }
 
-    // display.workspaces y display.vrr del config.json compartido: el vigilante de pantallas
-    // (`shellctl display watch`, o watch.sh en la sesión de end-4) los pasa a workspaces.lua / monitors.lua
+    // display.workspaces and display.vrr in the shared config.json: the display watcher
+    // (`shellctl display watch`) writes them to workspaces.lua / monitors.lua
     readonly property var ws: IiConfig.data?.display?.workspaces ?? ({})
     readonly property int perMonitor: Math.max(1, ws.perMonitor ?? 5)
-    // ---------- pantallas apagadas desde el arranque (video=<conector>:d, la pone `setup limine console`) ----------
-    // Una TV en standby conectada colgaba el driver de NVIDIA al cerrar el login; queda fuera hasta que se conecta acá
+    // ---------- screens off since boot (video=<connector>:d, set by `setup limine console`) ----------
+    // A TV on standby left connected hung the NVIDIA driver when closing the login; it stays out until connected here
     property var bootOff: []
     property bool bootOffConnected: false
     property bool bootOffBusy: false
@@ -360,8 +360,8 @@ Page {
             page.bootOffConnected = (state ?? "").trim() === "active";
         } }
     }
-    // On/Off de una pantalla: la apagada desde el arranque se conecta antes de prenderla, y se desconecta después de
-    // apagarla (cuando Hyprland ya la soltó). Al apagar o reiniciar, Session.qml también la desconecta
+    // A screen's On/Off: the one off since boot is connected before turning it on, and disconnected after
+    // turning it off (once Hyprland let it go). On power off or reboot, Session.qml disconnects it too
     function setOn(m, on) {
         const fromBoot = bootOff.includes(m.name);
         if (on && fromBoot && !bootOffConnected) { bootOffToggle.turnOn = m; bootOffToggle.connect = true; bootOffBusy = true; bootOffToggle.running = true; return; }

@@ -4,20 +4,20 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Luces RGB (Settings → Lighting) con scripts/lighting/lighting.py: OpenLinkHub para Corsair (único servicio
-// que queda corriendo) y OpenRGB para la placa y la RAM (aplica y termina). Con "Lights" apagado no corre nada.
+// RGB lighting (Settings → Lighting) through scripts/lighting/lighting.py: OpenLinkHub for Corsair (the only service
+// left running) and OpenRGB for the board and RAM (applies and exits). With "Lights" off nothing runs.
 Singleton {
     id: root
     readonly property var cfg: Config.options.lighting
     readonly property string script: Paths.scripts + "/lighting/lighting.py"
-    // Estado de lighting.py status: { olh: { installed, active, memory, cpu, hubs }, openrgb, i2c, polkit }
+    // State from lighting.py status: { olh: { installed, active, memory, cpu, hubs }, openrgb, i2c, polkit }
     property var status: null
-    property int watchers: 0            // la página abierta pide estado cada 3 s
+    property int watchers: 0            // the open page asks for state every 3 s
     readonly property var hubs: status?.olh?.hubs ?? []
     readonly property var members: hubs.reduce((all, h) => all.concat(h.members.map(m => Object.assign({ serial: h.serial }, m))), [])
     readonly property var wallpaper: [String(Theme.primary), String(Theme.secondary), String(Theme.tertiary)]
 
-    // Un color es un hex fijo o "wp:0|1|2" (primario/secundario/terciario del fondo: cambia con el fondo)
+    // A color is a fixed hex or "wp:0|1|2" (wallpaper primary/secondary/tertiary: changes with the wallpaper)
     function resolve(c) { return String(c).startsWith("wp:") ? (wallpaper[Number(c.slice(3))] ?? wallpaper[0]) : c; }
     function look(key) {
         const d = cfg.devices[key] ?? {};
@@ -34,7 +34,7 @@ Singleton {
         cfg.devices = all;
         apply();
     }
-    // Alerta de temperatura activa (Thermal): todo muestra este look hasta que se enfríe
+    // Active temperature alert (Thermal): everything shows this look until it cools down
     property var alertLook: null
     onAlertLookChanged: if (cfg.enabled) run(["apply", payload()])
     function payload() {
@@ -46,7 +46,7 @@ Singleton {
             fans: cfg.fans, customCurve: cfg.customCurve, lcd: { mode: cfg.lcd.mode, rotation: cfg.lcd.rotation, brightness: cfg.lcd.brightness } });
     }
 
-    // Una orden a la vez; si llega otra mientras corre, queda la última
+    // One command at a time; if another arrives while running, the last one stays
     property var pending: null
     function run(args) {
         if (worker.running) { pending = args; return; }
@@ -55,14 +55,14 @@ Singleton {
     }
     Process {
         id: worker
-        // lcd-image devuelve { shown }: la copia nueva para la vista previa
+        // lcd-image returns { shown }: the new copy for the preview
         stdout: StdioCollector { onStreamFinished: { try { const r = JSON.parse(text); if (r?.shown) root.cfg.lcd.shown = r.shown; } catch (e) {} } }
         onExited: {
             if (root.pending) { const next = root.pending; root.pending = null; root.run(next); }
             else root.refresh();
         }
     }
-    // Cambios seguidos (un slider) se juntan en una sola aplicación
+    // Quick changes (a slider) are merged into a single apply
     function apply() { if (cfg.enabled) applyTimer.restart(); }
     Timer { id: applyTimer; interval: 400; onTriggered: root.run(["apply", root.payload()]) }
 
@@ -70,9 +70,9 @@ Singleton {
         cfg.enabled = on;
         run(["power", on ? "on" : "off", payload()]);
     }
-    // Aparte de la cola: no espera a que termine de aplicarse la escena
+    // Outside the queue: doesn't wait for the scene to finish applying
     function identify(serial, channel) { Quickshell.execDetached(["python3", script, "identify", serial, String(channel)]); }
-    // crop: { x, y, size, w, h } en píxeles del original; clip: { start, len } en segundos del GIF (null = todo)
+    // crop: { x, y, size, w, h } in original pixels; clip: { start, len } in GIF seconds (null = all)
     function setLcdImage(serial, channel, path, crop, clip) {
         cfg.lcd.image = path;
         cfg.lcd.crop = crop ?? {};
@@ -81,20 +81,20 @@ Singleton {
         run(["lcd-image", serial, String(channel), path, JSON.stringify({ crop: crop ?? null, start: clip?.start ?? 0, len: clip?.len ?? 0 })]);
     }
     function rescan() { run(["rescan"]); }
-    // Layout → Find my fans: uno parpadea en blanco y el resto se apaga; endFind vuelve a la escena
+    // Layout → Find my fans: one blinks white and the rest turn off; endFind goes back to the scene
     function find(serial, channel) { run(["find", serial, String(channel)]); }
     function endFind() { apply(); }
     function setFans(name) {
         cfg.fans = name;
         if (cfg.enabled && !alertFansOn) run(["fans", name, JSON.stringify(cfg.customCurve)]);
     }
-    // Curva propia (Settings → Devices → Custom): se guarda y, si está en uso, se manda a OpenLinkHub
+    // Own curve (Settings → Devices → Custom): saved and, if in use, sent to OpenLinkHub
     function setCustomCurve(curve) {
         cfg.customCurve = curve;
         if (cfg.fans === "Custom") setFans("Custom");
     }
-    // Balanced, los mínimos de seguridad y las curvas de Quiet/Performance, de lighting.py (una sola fuente).
-    // Si OpenLinkHub no estaba al arrancar, faltan Quiet/Performance: loadCurves() lo vuelve a pedir
+    // Balanced, the safety minimums and the Quiet/Performance curves, from lighting.py (single source).
+    // If OpenLinkHub wasn't up at startup, Quiet/Performance are missing: loadCurves() asks again
     property var curves: null
     function loadCurves() { curvesProc.running = true; }
     Process {
@@ -103,18 +103,18 @@ Singleton {
         command: ["python3", "-B", root.script, "curves"]
         stdout: StdioCollector { onStreamFinished: { try { root.curves = JSON.parse(text); } catch (e) {} } }
     }
-    // Alerta de temperatura: ventiladores y bomba al 100% (perfil Max) hasta que se enfríe
+    // Temperature alert: fans and pump at 100% (Max profile) until it cools down
     property bool alertFansOn: false
     function alertFans(on) {
         alertFansOn = on;
         if (cfg.enabled) run(["fans", on ? "Max" : cfg.fans, JSON.stringify(cfg.customCurve)]);
     }
 
-    // Lecturas imposibles del hub (los sensores de los ventiladores y el líquido rondan 25–45 °C)
+    // Impossible hub readings (fan and liquid sensors sit around 25–45 °C)
     function impossible(members) { return members.some(m => m.temperature > 100 || m.temperature < -5); }
     readonly property bool sensorError: impossible(members)
-    // Mientras las luces estén prendidas se mira la API cada minuto (sin procesos: una petición local). Si las
-    // lecturas son imposibles se reinicia OpenLinkHub una vez; si siguen mal, Settings muestra "Sensor error".
+    // While the lights are on the API is checked every minute (no processes: a local request). If the
+    // readings are impossible OpenLinkHub restarts once; if they stay wrong, Settings shows "Sensor error".
     property bool healing: false
     property real healedAt: 0
     function checkSensors() {
@@ -129,7 +129,7 @@ Singleton {
             } catch (e) { return; }
             if (!bad) { root.healing = false; return; }
             if (!root.cfg.alerts.fixReadings) return;
-            if (Date.now() - root.healedAt < 10 * 60000) return;     // una vez cada 10 min como mucho
+            if (Date.now() - root.healedAt < 10 * 60000) return;     // at most once every 10 min
             root.healedAt = Date.now();
             root.healing = true;
             console.warn("Lighting: impossible readings from OpenLinkHub, restarting it");
@@ -138,11 +138,11 @@ Singleton {
         req.open("GET", "http://127.0.0.1:27003/api/devices/");
         req.send();
     }
-    // Con alertas de temperatura, cada 2 s (de acá sale el líquido); si no, cada minuto
+    // With temperature alerts, every 2 s (the liquid reading comes from here); otherwise every minute
     Timer { interval: root.cfg.alerts.enabled ? 2000 : 60000; repeat: true; running: root.cfg.enabled; onTriggered: root.checkSensors() }
     onSensorErrorChanged: if (sensorError) checkSensors()
 
-    // Canales del hub (Music) y temperatura del líquido (alertas), de la misma respuesta de la API
+    // Hub channels (Music) and liquid temperature (alerts), from the same API response
     property var linkChannels: []       // [{ serial, channel, leds }]
     property real liquid: NaN
     function readMembers(devices) {
@@ -157,8 +157,8 @@ Singleton {
         liquid = impossible([{ temperature: liq }]) ? NaN : liq;
     }
 
-    // Music: los ventiladores laten con lo que suena (graves de cava). Solo corre con algo sonando; en silencio
-    // quedan tenues en el color 1 (lo deja lighting.py) y no se manda nada
+    // Music: fans pulse with what's playing (cava bass). Only runs with something playing; in silence
+    // they stay dim in color 1 (lighting.py leaves it) and nothing is sent
     readonly property bool musicOn: cfg.enabled && !alertLook && look("link").fx === "music"
     onMusicOnChanged: { Cava.hold("lighting", musicOn, false); if (musicOn) checkSensors(); }
     Component.onCompleted: if (musicOn) Cava.hold("lighting", true, false)
@@ -169,11 +169,11 @@ Singleton {
         const v = Cava.values;
         let bass = 0;
         for (let i = 0; i < Math.min(8, v.length); i++) bass += v[i] / 8;
-        musicLevel = Math.max(bass, musicLevel * 0.82);         // sube al golpe y baja suave
+        musicLevel = Math.max(bass, musicLevel * 0.82);         // jumps on the beat and falls smoothly
         if (musicLevel < 0.02) { if (musicIdle) return; musicLevel = 0; musicIdle = true; }
         else musicIdle = false;
         const lk = look("link"), a = Qt.color(lk.color), b = Qt.color(lk.color2 || lk.color), f = musicLevel;
-        const lin = x => Math.round(Math.pow(Math.max(0, Math.min(1, x)), 2.2) * 255);   // como led() de lighting.py
+        const lin = x => Math.round(Math.pow(Math.max(0, Math.min(1, x)), 2.2) * 255);   // like led() in lighting.py
         const r = lin(a.r * 0.25 + (b.r - a.r * 0.25) * f), g = lin(a.g * 0.25 + (b.g - a.g * 0.25) * f), bl = lin(a.b * 0.25 + (b.b - a.b * 0.25) * f);
         for (const ch of linkChannels) {
             const zones = {};
@@ -192,11 +192,11 @@ Singleton {
     }
     Timer { interval: 3000; repeat: true; running: root.watchers > 0; triggeredOnStart: true; onTriggered: root.refresh() }
 
-    // Al iniciar la sesión (shell.qml): si estaba prendido, prende OpenLinkHub y aplica; si no, no hace nada.
-    // Espera a que Config termine de cargar
+    // At login (shell.qml): if it was on, start OpenLinkHub and apply; otherwise do nothing.
+    // Waits for Config to finish loading
     function boot() { bootTimer.start(); }
     Timer { id: bootTimer; interval: 4000; onTriggered: if (root.cfg.enabled) root.run(["power", "on", root.payload()]) }
-    // Cambió el fondo: lo que sigue sus colores se vuelve a aplicar
+    // The wallpaper changed: whatever follows its colors is applied again
     onWallpaperChanged: if (cfg.scene.fx === "wallpaper" || String(cfg.scene.color).startsWith("wp:")
         || ["link", "board", "ram"].some(k => look(k).fx === "wallpaper" || String(cfg.devices[k]?.color).startsWith("wp:"))) apply()
 }

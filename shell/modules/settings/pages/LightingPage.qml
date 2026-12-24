@@ -9,8 +9,8 @@ import qs.services
 import qs.modules.settings.widgets
 import "lightingfx.js" as Fx
 
-// Lighting (mockup 10): escena, dispositivos, dónde va cada ventilador, pantalla del AIO y lo que hace falta
-// instalar. El trabajo lo hace services/Lighting.qml (scripts/lighting/lighting.py).
+// Lighting: scene, devices, where each fan goes, AIO screen and what needs to be
+// installed. services/Lighting.qml does the work (scripts/lighting/lighting.py).
 Page {
     id: page
     title: "Lighting"
@@ -21,17 +21,17 @@ Page {
     readonly property var board: orgbDevices.find(d => d.kind === "board") ?? null
     readonly property var rams: orgbDevices.filter(d => d.kind === "ram")
     readonly property var lcdMember: Lighting.members.find(m => m.lcd) ?? null
-    // Segundos que animan las vistas previas (solo con la página abierta y las luces prendidas)
+    // Seconds the previews animate (only with the page open and the lights on)
     property real t: 0
     Timer { interval: 50; repeat: true; running: page.visible && page.cfg.enabled; onTriggered: page.t += 0.05 }
-    // Las temperaturas de Resources solo se leen mientras alguien mira (vista previa de la pantalla del AIO)
+    // Resources temperatures are only read while someone is looking (AIO screen preview)
     Component.onCompleted: { Lighting.watchers++; Resources.detailsWatchers++; }
     Component.onDestruction: { Lighting.watchers--; Resources.detailsWatchers--; }
     function deg(v) { return isNaN(v) ? "—" : String(Math.round(v)); }
 
     function setScene(key, v) { cfg.scene[key] = v; Lighting.apply(); }
     function pickColor(c) { if (!Fx.COLOR_FX.includes(cfg.scene.fx)) cfg.scene.fx = "static"; setScene("color", c); }
-    // Colores de la escena (mockup 27 A): 1, 2 (o Auto) y 3–4 de Gradient. slot = cuál edita el selector
+    // Scene colors: 1, 2 (or Auto) and 3–4 for Gradient. slot = which one the picker edits
     property int slot: 0
     readonly property int colorCount: Fx.colorCount(cfg.scene.fx)
     readonly property var extra: Array.from(cfg.scene.stops ?? [])
@@ -63,7 +63,7 @@ Page {
         Switch { anchors.verticalCenter: parent.verticalCenter; checked: page.cfg.enabled; onToggled: Lighting.setEnabled(!page.cfg.enabled) }
     ]
 
-    // ---------- piezas ----------
+    // ---------- pieces ----------
     component Chip: Rectangle {
         id: chip
         property string icon
@@ -79,7 +79,7 @@ Page {
             Label { text: chip.text; color: chip.dim ? Theme.textDim : chip.tone; font.pixelSize: Theme.s(10.5); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
         }
     }
-    // Vista lateral de la PC (frente a la izquierda). Coordenadas del mockup: 360 × 340
+    // Side view of the PC (front on the left). Drawing coordinates: 360 × 340
     component CasePreview: Rectangle {
         id: cp
         property var layout: ({})
@@ -91,7 +91,7 @@ Page {
         property real glow: 0.8
         property var wp: []
         property string pumpTemp: ""
-        // Music: nivel de lo que suena (undefined = la vista previa lo inventa)
+        // Music: level of what's playing (undefined = the preview makes it up)
         property var level: undefined
         readonly property real k: width / 360
         readonly property var fans: {
@@ -111,9 +111,9 @@ Page {
         Label { x: 338 * cp.k - width; y: 76 * cp.k; text: "FRONT"; visible: (cp.layout.front ?? 0) > 0; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k); font.letterSpacing: 1 }
         Label { x: 22 * cp.k; y: 152 * cp.k; text: "REAR"; visible: (cp.layout.rear ?? 0) > 0; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k); font.letterSpacing: 1 }
         Label { x: 22 * cp.k; y: 318 * cp.k - height; visible: (cp.layout.side ?? 0) > 0; text: `+ ${cp.layout.side} ON THE SIDE PANEL`; color: Theme.textDim; font.pixelSize: Math.max(8, 9.5 * cp.k) }
-        // placa, GPU, RAM, bomba. Vista por el vidrio lateral: frente a la derecha, trasera (tapa de I/O) a la izquierda
+        // board, GPU, RAM, pump. View through the side glass: front on the right, back (I/O cover) on the left
         Rectangle { x: 68 * cp.k; y: 96 * cp.k; width: 196 * cp.k; height: 196 * cp.k; radius: 6 * cp.k; color: Qt.darker(Theme.layer2, 1.1); border.width: 1; border.color: Theme.line }
-        Rectangle { x: 72 * cp.k; y: 98 * cp.k; width: 18 * cp.k; height: 74 * cp.k; radius: 3 * cp.k; color: cp.c(cp.boardLook, 0, 1) }   // logo ROG de la tapa de I/O, la única luz de la placa
+        Rectangle { x: 72 * cp.k; y: 98 * cp.k; width: 18 * cp.k; height: 74 * cp.k; radius: 3 * cp.k; color: cp.c(cp.boardLook, 0, 1) }   // ROG logo on the I/O cover, the board's only light
         Rectangle { x: 102 * cp.k; y: 222 * cp.k; width: 150 * cp.k; height: 26 * cp.k; radius: 4 * cp.k; color: Theme.layer3
             Label { anchors.centerIn: parent; text: "GPU · NO RGB"; color: Theme.textDim; font.pixelSize: Math.max(8, 9 * cp.k) } }
         Repeater {
@@ -137,8 +137,8 @@ Page {
             }
         }
     }
-    // Una fila de Setup: qué es, cómo está y el botón que lo arregla
-    // ---------- escena ----------
+    // A Setup row: what it is, its state and the button that fixes it
+    // ---------- scene ----------
     Section {
         icon: "auto_awesome"; title: "Scene"; subtitle: "What every device shows, unless it has its own"
         Item {
@@ -176,7 +176,7 @@ Page {
                                 Icon { anchors.horizontalCenter: parent.horizontalCenter; text: fxTile.modelData[1]; size: Theme.s(22); color: fxTile.on ? Theme.textOnPrimaryContainer : Theme.textDim }
                                 Label { anchors.horizontalCenter: parent.horizontalCenter; text: fxTile.modelData[2]; font.pixelSize: Theme.s(12); color: fxTile.on ? Theme.textOnPrimaryContainer : Theme.text }
                             }
-                            // Cuántos colores tuyos usa (los de arcoíris no usan ninguno)
+                            // How many of your colors it uses (rainbow ones use none)
                             Row {
                                 anchors { right: parent.right; top: parent.top; margins: Theme.s(6) }
                                 spacing: Theme.s(2)
@@ -202,7 +202,7 @@ Page {
                     ValueSlider { value: page.cfg.scene.speed; from: 1; to: 100; stepSize: 1; suffix: "%"; onMoved: v => page.setScene("speed", v) } }
             }
         }
-        // Colores de la escena (mockups 15 A y 27 A)
+        // Scene colors
         Column {
             width: parent.width; spacing: Theme.s(12); topPadding: Theme.s(6)
             opacity: page.cfg.enabled ? (page.colorCount > 0 ? 1 : 0.55) : 0.4
@@ -222,7 +222,7 @@ Page {
                     color: Theme.textDim; font.pixelSize: Theme.s(12)
                 }
             }
-            // Color 1, 2 (o Auto), 3 y 4
+            // Color 1, 2 (or Auto), 3 and 4
             Row {
                 spacing: Theme.s(10)
                 Repeater {
@@ -251,7 +251,7 @@ Page {
                         }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: page.slot = slotCard.index }
-                        // Los colores 3 y 4 de Gradient se pueden quitar
+                        // Gradient colors 3 and 4 can be removed
                         BarButton {
                             visible: slotCard.index >= 2
                             anchors { right: parent.right; rightMargin: Theme.s(4); verticalCenter: parent.verticalCenter }
@@ -274,7 +274,7 @@ Page {
                     TapHandler { onTapped: page.addSlot() }
                 }
             }
-            // Pares que combinan bien
+            // Pairs that go well together
             Column {
                 visible: page.colorCount >= 2
                 width: parent.width; spacing: Theme.s(8)
@@ -314,7 +314,7 @@ Page {
         }
     }
 
-    // ---------- dispositivos ----------
+    // ---------- devices ----------
     Section {
         icon: "developer_board"; title: "Devices"; subtitle: "Turn off \"Follow scene\" to give one device its own look"
         Repeater {
@@ -347,7 +347,7 @@ Page {
                             Chip { anchors.verticalCenter: parent.verticalCenter; text: devRow.modelData.state[1]; icon: devRow.modelData.state[0] === "ok" ? "check" : devRow.modelData.state[0] === "warn" ? "error" : ""
                                 tone: devRow.modelData.state[0] === "warn" ? Theme.warn : Theme.ok; dim: devRow.modelData.state[0] === "off" } }
                         Label { width: parent.width; text: devRow.modelData.sub; color: Theme.textDim; font.pixelSize: Theme.s(12) }
-                        // Ventiladores de la cadena con su lugar (Layout) y su color actual
+                        // Chain fans with their spot (Layout) and current color
                         Flow {
                             width: parent.width; spacing: Theme.s(4); visible: devRow.modelData.key === "link" && Lighting.members.length > 0
                             Repeater {
@@ -404,7 +404,7 @@ Page {
                     }
                 }
                 Item { visible: !devRow.follow; width: 1; height: Theme.s(10) }
-                // Velocidad de ventiladores y bomba (perfil de OpenLinkHub)
+                // Fan and pump speed (OpenLinkHub profile)
                 Rectangle {
                     id: fanRow
                     readonly property var fanMembers: Lighting.members.filter(m => !m.pump && m.rpm > 0)
@@ -432,7 +432,7 @@ Page {
                     }
                 }
                 Item { visible: devRow.modelData.key === "link"; width: 1; height: Theme.s(8) }
-                // La curva del perfil elegido; con Custom se edita (mockup 30)
+                // The chosen profile's curve; with Custom it's editable
                 Loader {
                     active: devRow.modelData.key === "link"
                     visible: active
@@ -450,7 +450,7 @@ Page {
         LightingLayout { width: parent.width }
     }
 
-    // ---------- pantalla del AIO ----------
+    // ---------- AIO screen ----------
     Process {
         id: lcdPicker
         command: ["zenity", "--file-selection", "--title=Cooler screen image", "--file-filter=Images and GIFs | *.gif *.png *.jpg *.jpeg *.webp"]
@@ -472,7 +472,7 @@ Page {
                 LcdImage {
                     anchors.fill: parent; visible: lcd.mode === "image"
                     playing: visible && page.visible
-                    // Lo que de verdad quedó en la pantalla; si todavía no hay copia, el original con su encuadre
+                    // What actually ended up on the screen; if there's no copy yet, the original with its framing
                     path: lcd.mode === "image" ? page.cfg.lcd.shown : ""
                     fallback: lcd.mode === "image" ? page.cfg.lcd.image : ""; fallbackCrop: page.cfg.lcd.crop
                 }
@@ -542,7 +542,7 @@ Page {
         }
     }
 
-    // ---------- alertas de temperatura (mockup 27 B) ----------
+    // ---------- temperature alerts ----------
     readonly property var alerts: cfg.alerts
     property bool setupOpen: false
     readonly property var levelColors: ["#e0af68", "#ff8a1e", "#f7768e", "#c0283c"]
@@ -576,7 +576,7 @@ Page {
             opacity: page.alerts.enabled ? 1 : 0.45
             Behavior on opacity { NumberAnimation { duration: 150 } }
 
-            // Temperaturas ahora y en qué nivel está cada una
+            // Temperatures now and which level each one is at
             Row {
                 width: parent.width; spacing: Theme.s(10)
                 Repeater {
@@ -586,7 +586,7 @@ Page {
                     Rectangle {
                         id: tcard
                         required property var modelData
-                        // El nivel más alto cuyo número ya pasó este sensor
+                        // The highest level whose number this sensor already passed
                         readonly property int lv: {
                             let out = -1;
                             Thermal.levels.forEach((l, i) => { if (l[tcard.modelData[4]] > 0 && tcard.modelData[3] >= l[tcard.modelData[4]]) out = i; });
@@ -610,12 +610,12 @@ Page {
                 }
             }
 
-            // Cómo se movieron en las últimas horas o días (mockup 31)
+            // How they moved in the last hours or days
             TemperatureHistory { width: parent.width; levelColors: page.levelColors }
 
             Label { topPadding: Theme.s(6); text: "LEVELS · EACH ONE STARTS WHEN ANY SENSOR STAYS ABOVE ITS NUMBER FOR THE TIME SHOWN"; color: Theme.outline; font.pixelSize: Theme.s(10.5); font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
             Label { width: parent.width; wrapMode: Text.Wrap; text: "A Ryzen 9000 runs up to ~95 °C under heavy load by design, so nothing starts there."; color: Theme.textDim; font.pixelSize: Theme.s(11.5) }
-            // Cabecera y filas de la tabla: mismas columnas
+            // Table header and rows: same columns
             Row {
                 x: Theme.s(12); spacing: Theme.s(8)
                 Repeater {
@@ -662,7 +662,7 @@ Page {
                     }
                 }
             }
-            // Probar un nivel (izquierda) y lo secundario, sin fondo, a la derecha
+            // Try a level (left) and the secondary stuff, without background, on the right
             Item {
                 width: parent.width; height: Theme.s(32)
                 Row {
@@ -723,7 +723,7 @@ Page {
     Section {
         id: setupSec
         icon: "build"; title: "Setup"; subtitle: "What the page needs · fixes open a terminal so you see what runs"
-        // Todo bien: una línea de resumen y los detalles plegados. Si falta algo, se ven todas las filas
+        // All good: a summary line and the details folded. If something is missing, every row shows
         readonly property var olh: page.st?.olh ?? null
         readonly property bool allOk: !!page.st && page.st.openrgb.installed && !!olh?.installed && page.st.polkit && page.st.i2c.access && !!page.board
         readonly property bool showRows: !allOk || page.setupOpen

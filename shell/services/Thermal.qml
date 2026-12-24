@@ -4,9 +4,9 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Alertas de temperatura (Settings → Lighting, mockup 27 B). Cada 2 s compara CPU, GPU y líquido con los niveles:
-// uno empieza cuando un sensor pasa su número durante `hold` segundos y termina cuando todos bajan `hysteresis` °C.
-// CPU y GPU salen de Resources (sin procesos nuevos) y el líquido de la API de OpenLinkHub (Lighting.liquid).
+// Temperature alerts (Settings → Lighting). Every 2 s compares CPU, GPU and liquid against the levels:
+// one starts when a sensor passes its number for `hold` seconds and ends when all drop `hysteresis` °C.
+// CPU and GPU come from Resources (no new processes) and liquid from the OpenLinkHub API (Lighting.liquid).
 Singleton {
     id: root
     readonly property var cfg: Config.options.lighting.alerts
@@ -18,12 +18,12 @@ Singleton {
     readonly property real liquid: Lighting.liquid
     readonly property var sensors: [["cpu", "CPU", cpu], ["gpu", "GPU", gpu], ["liquid", "Liquid", liquid]]
 
-    // Nivel activo (-1 = normal) y desde cuándo cada nivel tiene un sensor por encima
+    // Active level (-1 = normal) and since when each level has a sensor above it
     property int level: -1
     property var since: ({})
-    property var pausedUntil: ({})          // Cancel en la cuenta regresiva: ese nivel en pausa 5 min
+    property var pausedUntil: ({})          // Cancel during the countdown: that level paused 5 min
     property real startedAt: 0
-    // Try a level…: simula un nivel 10 s (Emergency solo muestra el aviso, no apaga)
+    // Try a level…: simulates a level for 10 s (Emergency only shows the notice, doesn't power off)
     property int simLevel: -1
     readonly property bool simulating: simLevel >= 0
 
@@ -40,7 +40,7 @@ Singleton {
             const hot = sensors.some(x => over(lv, x[0], x[2], 0));
             if (hot) s[i] = s[i] ?? now; else delete s[i];
             const reached = hot && now - s[i] >= (lv.hold ?? 0) * 1000;
-            // Ya activo: sigue hasta que todo baje `hysteresis` grados
+            // Already active: keeps going until everything drops `hysteresis` degrees
             const holding = i <= level && sensors.some(x => over(lv, x[0], x[2], cfg.hysteresis ?? 5));
             if ((reached || holding) && !((pausedUntil[i] ?? 0) > now)) next = i;
         });
@@ -49,9 +49,9 @@ Singleton {
         sample();
     }
 
-    // ---------- historial (Settings → Temperature alerts, mockup 31) ----------
-    // El máximo de cada minuto de las mismas lecturas, una línea por minuto: "minuto,cpu,gpu,líquido,nivel".
-    // Se guardan 7 días (~250 KB); al iniciar se recorta.
+    // ---------- history (Settings → Temperature alerts) ----------
+    // The per-minute max of the same readings, one line per minute: "minute,cpu,gpu,liquid,level".
+    // Kept 7 days (~250 KB); trimmed at startup.
     readonly property string historyPath: Paths.shellState + "/thermal-history.csv"
     property var minuteMax: [NaN, NaN, NaN]
     property int minuteLevel: -1
@@ -75,7 +75,7 @@ Singleton {
             "sh", historyPath]);
     }
 
-    // Lo que está haciendo ahora, para deshacerlo al bajar
+    // What it's doing now, to undo it when it drops
     property var applied: ({})
     function actionsFor(i) {
         if (i < 0) return [];
@@ -88,7 +88,7 @@ Singleton {
         const prev = level, rising = i > prev;
         level = i;
         const want = actionsFor(i), had = applied;
-        // Ventiladores y luces: se mantienen mientras el nivel (o uno más alto) los pida
+        // Fans and lights: kept while the level (or a higher one) asks for them
         const fans = want.includes("fans"), lights = want.includes("lights");
         if (fans !== !!had.fans) Lighting.alertFans(fans);
         if (lights !== !!had.lights) Lighting.alertLook = lights ? { fx: "breathing", color: "#ff1a1a", color2: "#2a0000", stops: [] } : null;
@@ -96,7 +96,7 @@ Singleton {
         const hottest = worst(i >= 0 ? levels[i] : levels[Math.max(0, prev)]);
         if (i >= 0 && prev < 0) startedAt = Date.now();
         if (rising) {
-            // Avisos, log y apagado: una vez al llegar; si subió varios niveles de golpe, los de todos los del camino
+            // Notices, log and power off: once on arrival; if it jumped several levels, those of every level on the way
             const own = [];
             for (let k = prev + 1; k <= i; k++) for (const a of levels[k]?.actions ?? []) if (!own.includes(a)) own.push(a);
             const tag = (simulating ? "TEST " : "") + levels[i].name.toUpperCase();
@@ -104,13 +104,13 @@ Singleton {
             if (own.includes("notify") || own.includes("notifySound")) notify(i, hottest, own.includes("notifySound"));
             if (own.includes("shutdown")) startCountdown(i, hottest);
         } else {
-            // Se enfrió durante la cuenta regresiva: no se apaga
+            // Cooled down during the countdown: no power off
             if (countdownInfo && !countdownInfo.test && i < countdownInfo.level) { log(`COOLED ${readings()}, shutdown stopped`); stopCountdown(); }
             if (i < 0 && prev >= 0 && actionsFor(prev).includes("log")) log(`NORMAL ${readings()} (${duration(Date.now() - startedAt)})`);
         }
     }
 
-    // El sensor que más se pasó de su número en ese nivel: [nombre, valor]
+    // The sensor most over its number at that level: [name, value]
     function worst(lv) {
         let best = null, gap = -Infinity;
         for (const [key, name, value] of sensors)
@@ -120,7 +120,7 @@ Singleton {
     function readings() { return sensors.map(x => `${x[0]}=${isNaN(x[2]) ? "—" : x[2].toFixed(1)}`).join(" "); }
     function duration(ms) { const m = Math.floor(ms / 60000), s = Math.round(ms / 1000) % 60; return m ? `${m} min ${s} s` : `${s} s`; }
 
-    // ---------- avisos ----------
+    // ---------- warnings ----------
     readonly property var actionText: ({ fans: "fans are at max", lights: "lights went red" })
     function notify(i, hot, loud) {
         const lv = levels[i], what = actionsFor(i).filter(a => actionText[a]).map(a => actionText[a]);
@@ -138,8 +138,8 @@ Singleton {
     }
     function openLog() { Quickshell.execDetached(["sh", "-c", 'touch "$1" && xdg-open "$1"', "sh", logPath]); }
 
-    // ---------- apagado con cuenta regresiva ----------
-    property int countdown: 0               // segundos que faltan (0 = no hay)
+    // ---------- power off with countdown ----------
+    property int countdown: 0               // seconds left (0 = none)
     property var countdownInfo: null        // { level, sensor, value, test }
     function startCountdown(i, hot) {
         countdownInfo = { level: i, sensor: hot[0], value: Math.round(hot[1]), test: simulating };
@@ -155,7 +155,7 @@ Singleton {
             if (root.countdown > 0) return;
             stop();
             if (root.countdownInfo?.test) { root.countdownInfo = null; return; }
-            // Última mirada antes de apagar: si ya se enfrió, evaluate() detiene la cuenta
+            // Last look before powering off: if it cooled down, evaluate() stops the countdown
             root.evaluate();
             if (root.countdownInfo) root.shutdownNow();
         }

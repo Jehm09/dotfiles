@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Resize the active image viewer window ("Shell Image") to <width> <height> keeping its center,
-# without leaving its monitor. Used when the image is rotated: the window is floating, so Hyprland
-# decides its size. Does nothing if the active window is not a viewer.
+# Resizes the active image viewer ("Shell Image") to <width> <height> without moving its center or
+# pushing it off the monitor. Used on rotate: the window is floating and Hyprland decides the size.
 #   viewer-refit.sh <width> <height>
 set -euo pipefail
 W=$1 H=$2

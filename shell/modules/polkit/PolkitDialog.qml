@@ -8,10 +8,10 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Agente polkit: cuando una app pide permisos de administrador (montar un disco, systemctl, Ajustes…) sale
-// esta ventana con la contraseña. Mismo estilo que las ventanas emergentes de Settings (Modal.qml).
-// Solo puede haber un agente por sesión: si otro lo tiene (KDE, GNOME… o el shell anterior aún cerrándose),
-// SessionClaim lo cierra y este se registra de nuevo. En modo "alongside" queda quieto.
+// Polkit agent: when an app asks for admin rights (mounting a disk, systemctl, Settings…) this
+// password window shows up. Same style as the Settings popups (Modal.qml).
+// There can only be one agent per session: if another has it (KDE, GNOME… or the previous shell still closing),
+// SessionClaim closes it and this one registers again. In "alongside" mode it stays idle.
 Scope {
     id: root
     LazyLoader {
@@ -26,8 +26,8 @@ Scope {
     readonly property bool active: agent?.isActive ?? false
     readonly property AuthFlow flow: agent?.flow ?? null
 
-    // Reintento (cada 3 s al arrancar, luego cada minuto): cierra al otro agente y se vuelve a crear. Entre
-    // destruir y crear hay una pausa para que polkit suelte el registro del anterior (si no, choca con él)
+    // Retry (every 3 s at startup, then every minute): closes the other agent and recreates itself. Between
+    // destroying and creating there's a pause so polkit releases the previous registration (otherwise they clash)
     property bool pendingReload: false
     Timer {
         id: retry
@@ -51,7 +51,7 @@ Scope {
         const p = (flow?.inputPrompt ?? "").trim().replace(/:$/, "");
         return p && p.toLowerCase() !== "password" ? p : (flow?.responseVisible ? "Answer" : "Password");
     }
-    // Esperando la respuesta de polkit (tras Enter) hasta que vuelve a pedir o termina
+    // Waiting for polkit's answer (after Enter) until it asks again or finishes
     property bool waiting: false
     property bool failedOnce: false
     Connections {
@@ -85,7 +85,7 @@ Scope {
 
             Connections {
                 target: root
-                // Contraseña mal: se borra, tiembla y vuelve el foco
+                // Wrong password: cleared, shakes and gets focus back
                 function onFailedOnceChanged() { if (root.failedOnce) { field.text = ""; shake.restart(); field.forceActiveFocus(); } }
                 function onFlowChanged() { field.text = ""; field.forceActiveFocus(); }
             }
@@ -126,7 +126,7 @@ Scope {
                     width: parent.width - Theme.s(40)
                     spacing: Theme.s(14)
 
-                    // ---------- encabezado ----------
+                    // ---------- header ----------
                     Item {
                         width: parent.width; height: Math.max(Theme.s(40), headText.implicitHeight)
                         Rectangle {
@@ -149,7 +149,7 @@ Scope {
                         }
                     }
 
-                    // ---------- quién + contraseña ----------
+                    // ---------- who + password ----------
                     Column {
                         width: parent.width
                         spacing: Theme.s(6)
@@ -206,7 +206,7 @@ Scope {
                                 onClicked: { reveal = !reveal; field.forceActiveFocus(); }
                             }
                         }
-                        // Aviso de polkit (p. ej. "Sorry, try again") o el error propio
+                        // polkit notice (e.g. "Sorry, try again") or our own error
                         Label {
                             width: parent.width
                             visible: text !== ""
@@ -217,7 +217,7 @@ Scope {
                         }
                     }
 
-                    // ---------- acción y botones ----------
+                    // ---------- action and buttons ----------
                     Item {
                         width: parent.width; height: Theme.s(32)
                         Label {

@@ -7,8 +7,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Arriba del inicio (mockup 13, variante 3): una tarjeta con las pantallas, cada una con su fondo, y a la derecha
-// los colores con la franja de la que salen.
+// Top of the home page: a card with the screens, each with its wallpaper, and on the right
+// the colors with the strip they come from.
 Rectangle {
     id: root
     signal openPage(string key)
@@ -18,7 +18,7 @@ Rectangle {
     border.width: 1; border.color: Theme.line
     implicitHeight: Math.max(Theme.s(178), head.height + Theme.s(10) + monRow.height, colors.implicitHeight) + cardPad * 2
 
-    // Numerados como Display → Orden (Screens.ordered) pero ubicados como están en el escritorio (Arrange)
+    // Numbered like Display → Order (Screens.ordered) but placed as they sit on the desktop (Arrange)
     readonly property var mons: [...Screens.ordered].sort((a, b) => a.x - b.x || a.y - b.y)
     readonly property bool themed: (IiConfig.palette?.source ?? "") === "theme"
     readonly property var activeTheme: IiConfig.themes.find(t => t.id === (Toggles.darkMode ? IiConfig.palette?.theme?.dark : IiConfig.palette?.theme?.light)) ?? null
@@ -30,7 +30,7 @@ Rectangle {
     Item {
         id: screens
         x: root.cardPad + Theme.s(2); y: root.cardPad
-        width: colors.x - x - Theme.s(36)   // mismo aire a cada lado del separador (está en colors.x - 18)
+        width: colors.x - x - Theme.s(36)   // same breathing room on each side of the divider (it's at colors.x - 18)
         height: parent.height - root.cardPad * 2
 
         Item {
@@ -57,7 +57,7 @@ Rectangle {
             }
         }
 
-        // Pantallas numeradas con su fondo, su pie y, debajo, nombre y resolución
+        // Numbered screens with their wallpaper, their stand and, below, name and resolution
         Row {
             id: monRow
             readonly property real tileW: Math.min(Theme.s(210), (screens.width - spacing * Math.max(0, root.mons.length - 1)) / Math.max(1, root.mons.length))
@@ -90,7 +90,7 @@ Rectangle {
                         }
                         Label { anchors.centerIn: parent; text: Screens.numberOf(mon.modelData.name); font.pixelSize: Theme.s(26); font.weight: Font.DemiBold
                             color: mon.main ? Theme.primary : Theme.textHi; style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35) }
-                        // Pie del monitor
+                        // Monitor stand
                         Rectangle { anchors { top: parent.bottom; topMargin: Theme.s(2); horizontalCenter: parent.horizontalCenter }
                             width: Theme.s(30); height: Theme.s(5); radius: Theme.s(2); color: Theme.outlineDim }
                     }
@@ -101,14 +101,14 @@ Rectangle {
                         Label { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, mon.width + monRow.spacing); horizontalAlignment: Text.AlignHCenter
                             color: Theme.textDim; font.pixelSize: Theme.s(11)
                             text: (mon.modelData.model || mon.modelData.name) + (mon.main ? " · main" : "") }
-                        // En dos líneas: en una no entraba y se cortaba
+                        // On two lines: on one it didn't fit and got cut
                         Label { anchors.horizontalCenter: parent.horizontalCenter; color: Theme.textDim; font.pixelSize: Theme.s(11)
                             text: `${mon.modelData.width}×${mon.modelData.height} · ${Math.round(mon.modelData.refreshRate)} Hz` }
                         Label { anchors.horizontalCenter: parent.horizontalCenter; text: "Change this wallpaper"; color: Theme.primary; font.pixelSize: Theme.s(11)
                             opacity: monArea.containsMouse ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 150 } } }
                     }
-                    // Clic: el fondo de este monitor (Background con "Apply to" en él)
+                    // Click: this monitor's wallpaper (Background with "Apply to" set to it)
                     MouseArea { id: monArea; anchors.fill: monScreen; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: root.wallpaperFor(mon.modelData.name) }
                 }
@@ -116,7 +116,7 @@ Rectangle {
         }
     }
 
-    // ---------- Colores ----------
+    // ---------- Colors ----------
     Rectangle { x: colors.x - Theme.s(18); y: root.cardPad; width: 1; height: parent.height - root.cardPad * 2; color: Theme.line }
     Column {
         id: colors
@@ -125,7 +125,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.s(6)
         Label { text: "COLORS"; color: Theme.textDim; font.pixelSize: Theme.s(10.5); font.weight: Font.DemiBold; font.letterSpacing: Theme.s(0.8) }
-        // La franja de la que salen los colores (un trozo de cada fondo, como la que usa matugen)
+        // The strip the colors come from (a slice of each wallpaper, like the one matugen uses)
         ClippingRectangle {
             width: parent.width; height: Theme.s(44)
             radius: Theme.radiusControl

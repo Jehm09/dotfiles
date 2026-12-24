@@ -4,8 +4,7 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Rendimiento: qué anillos muestra la barra, cuándo se ponen rojos y cada cuánto se miden.
-// Kernel, governor y servicios siguen en el Settings viejo.
+// Performance: which rings the bar shows, when they turn red and how often they're measured.
 Page {
     id: page
     title: "Performance"

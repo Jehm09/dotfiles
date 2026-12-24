@@ -6,8 +6,8 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Notas rápidas (el mismo notes.txt del overlay de end-4). Las líneas "- algo" tienen un botón para
-// copiar ese texto.
+// Quick notes (the same notes.txt as end-4's overlay). "- something" lines get a button to
+// copy that text.
 OverlayWidget {
     id: root
     widgetId: "notes"
@@ -26,7 +26,7 @@ OverlayWidget {
     }
     Timer { id: saveLater; interval: 500; onTriggered: file.setText(editor.text) }
 
-    // Viñetas copiables: posición de cada línea "- texto" (salvo la que se está editando)
+    // Copyable bullets: position of each "- text" line (except the one being edited)
     property var bullets: []
     function findBullets() {
         const out = [], text = editor.text, re = /(.*?)(\r?\n|$)/g;

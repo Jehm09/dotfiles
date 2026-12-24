@@ -4,9 +4,9 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Overlay de widgets (Super+G): si está abierto, en qué monitor, qué widgets hay y dónde.
-// Los fijados quedan a la vista con el overlay cerrado, cada uno en el monitor donde se acomodó o fijó por última vez
-// (entry.screen); abrir el overlay en otro monitor no los mueve.
+// Widget overlay (Super+G): whether it's open, on which monitor, which widgets and where.
+// Pinned ones stay visible with the overlay closed, each on the monitor where it was last placed or pinned
+// (entry.screen); opening the overlay on another monitor doesn't move them.
 Singleton {
     id: root
     property bool open: false
@@ -23,9 +23,9 @@ Singleton {
     ]
     function info(id) { return catalog.find(w => w.id === id) ?? { id: id, icon: "widgets", title: id }; }
 
-    // Posición de arranque (fracción del monitor) y si deja pasar los clics al quedar fijado
-    // Como los dejó Joe en su PC (2560×1440): posición en fracciones y tamaño medido en un monitor de baseHeight de
-    // alto (OverlayWidget lo achica en proporción en monitores más bajos), así queda igual en otra resolución
+    // Starting position (fraction of the monitor) and whether clicks pass through once pinned
+    // As Joe left them on his PC (2560×1440): position in fractions and size measured on a monitor baseHeight
+    // tall (OverlayWidget scales it down on shorter monitors), so it looks the same at another resolution
     readonly property real baseHeight: 1440
     readonly property var defaults: ({
         crosshair: { fx: 0.5, fy: 0.5, clickthrough: true },
@@ -39,11 +39,11 @@ Singleton {
     readonly property var opened: Array.from(store.opened)
     function isOpen(id) { return opened.includes(id); }
     function entry(id) {
-        // baseSize: el tamaño viene de defaults (el usuario no lo cambió en este equipo)
+        // baseSize: the size comes from defaults (the user didn't change it on this machine)
         return Object.assign({ x: -1, y: -1, width: 0, height: 0, pinned: false, clickthrough: false, fx: 0.5, fy: 0.5 },
             defaults[id], store.widgets[id] ?? {}, { baseSize: !((store.widgets[id]?.width ?? 0) > 0) });
     }
-    // Los cambios se hacen con el overlay abierto: el widget pasa a ser de ese monitor
+    // Changes happen with the overlay open: the widget now belongs to that monitor
     function update(id, values) {
         if (open && screenName) values = Object.assign({ screen: screenName }, values);
         store.widgets = Object.assign({}, store.widgets, { [id]: Object.assign({}, store.widgets[id] ?? {}, values) });
@@ -51,10 +51,10 @@ Singleton {
     function toggleWidget(id) { store.opened = isOpen(id) ? opened.filter(w => w !== id) : opened.concat([id]); }
     function closeWidget(id) { store.opened = opened.filter(w => w !== id); }
 
-    // Monitor de un widget fijado (los guardados antes de esto, sin `screen`: el principal)
+    // Monitor of a pinned widget (ones saved before this, without `screen`: the main one)
     function screenOf(id) { return entry(id).screen || Screens.mainName; }
     function pinnedOn(name) { return opened.filter(id => entry(id).pinned && screenOf(id) === name); }
-    // Lo que recibe clics con el overlay cerrado (widgets fijados sin "clics a través"): la máscara de la ventana
+    // What takes clicks with the overlay closed (pinned widgets without "click through"): the window mask
     property var clickable: []
     function setClickable(item, on) {
         const others = clickable.filter(i => i !== item);

@@ -15,9 +15,9 @@
 #   archinstall/user_configuration.json  — disk layout, locale, kernel, mirrors, etc.
 #   packages/apps.conf                   — packages to include in the install
 #
-# Usuario y contraseñas NO van en el repo: se escriben en el menú de archinstall en cada instalación
-# ("User account" y "Root password"). Antes iban cifradas en user_credentials.json, pero cifradas con la
-# misma contraseña de sudo y en un repo público.
+# User and passwords are NOT in the repo: they're typed in the archinstall menu on every install
+# ("User account" and "Root password"). They used to be encrypted in user_credentials.json, but encrypted with the
+# same sudo password and in a public repo.
 #
 # The live ISO is deliberately NOT updated first (`pacman -Syu`): it desyncs the
 # live system from the mirror snapshot archinstall then installs from, and on a
@@ -84,7 +84,7 @@ echo ""
 echo "==> Starting archinstall..."
 echo "    Config : $CONFIG"
 echo ""
-echo "    En el menú: \"User account\" (tu usuario, con sudo) y \"Root password\" antes de \"Install\"."
+echo "    In the menu: \"User account\" (your user, with sudo) and \"Root password\" before \"Install\"."
 echo ""
 
 archinstall --config "$CONFIG"

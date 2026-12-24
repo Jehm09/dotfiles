@@ -3,7 +3,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Campana con el número de notificaciones; resaltada si hay alguna.
+// Bell with the notification count; highlighted when there are any.
 BarButton {
     id: root
     onClicked: GlobalState.sidebarOpen = !GlobalState.sidebarOpen
@@ -14,7 +14,7 @@ BarButton {
     Icon { text: root.has ? "notifications_unread" : "notifications"; fill: root.has; size: Theme.s(16); color: root.has ? Theme.textOnPrimaryContainer : Theme.text; anchors.verticalCenter: parent.verticalCenter }
     Label { visible: root.has; text: Notifs.count; color: Theme.textOnPrimaryContainer; font.weight: Font.DemiBold; font.pixelSize: Theme.s(12); anchors.verticalCenter: parent.verticalCenter }
 
-    // Rebote corto cuando llega una nueva
+    // Short bounce when a new one arrives
     property int lastCount: 0
     Connections {
         target: Notifs

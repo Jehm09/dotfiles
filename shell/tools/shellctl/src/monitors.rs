@@ -1,6 +1,6 @@
-//! Monitores en el orden de Settings → Display (display.order del config.json compartido).
-//! Mismo criterio que `scripts/lib/env.sh`: se identifican por la descripción del EDID, que no
-//! cambia con el driver ni con el puerto; el nombre de conector (DP-3…) queda de respaldo.
+//! Monitors in Settings → Display order (display.order in the shared config.json).
+//! They are identified by EDID description, which doesn't change with the driver or the port;
+//! the connector name (DP-3…) is the fallback.
 
 use serde_json::Value;
 
@@ -17,7 +17,7 @@ pub fn load_config() -> Result<Value, String> {
 
 pub fn str_of<'a>(v: &'a Value, key: &str) -> &'a str { v.get(key).and_then(Value::as_str).unwrap_or("") }
 
-/// El monitor conectado que corresponde a una entrada de la config: por EDID y si no, por nombre.
+/// The connected monitor matching a config entry: by EDID, else by name.
 pub fn live_of<'a>(entry: &Value, live: &'a [Value]) -> Option<&'a Value> {
     let desc = str_of(entry, "desc");
     (!desc.is_empty()).then(|| live.iter().find(|m| str_of(m, "description") == desc)).flatten()
@@ -31,15 +31,15 @@ fn entry_of<'a>(key: &str, entries: &'a [Value]) -> Option<&'a Value> {
 
 pub fn enabled(entry: &Value) -> bool { entry.get("enabled").and_then(Value::as_bool) != Some(false) }
 
-/// Un monitor encendido en el orden de Settings: su conector actual (para comparar con Hyprland) y su
-/// selector para hl.monitor/hl.workspace_rule (`desc:<EDID>`, o el conector si no hay EDID).
+/// A monitor that is on, in Settings order: its current connector (to compare with Hyprland) and its
+/// selector for hl.monitor/hl.workspace_rule (`desc:<EDID>`, or the connector without EDID).
 pub struct Placed { pub name: String, pub selector: String }
 
 pub fn entries(config: &Value) -> Vec<Value> {
     config.pointer("/display/monitors").and_then(Value::as_array).cloned().unwrap_or_default()
 }
 
-/// Selector estable de una entrada: su EDID guardado, si no el del monitor conectado, si no el conector.
+/// Stable selector for an entry: its saved EDID, else the connected monitor's, else the connector.
 pub fn selector_of(entry: &Value, live: &[Value]) -> String {
     let desc = match str_of(entry, "desc") {
         "" => live_of(entry, live).map(|m| str_of(m, "description")).unwrap_or(""),
@@ -47,13 +47,13 @@ pub fn selector_of(entry: &Value, live: &[Value]) -> String {
     };
     if desc.is_empty() { str_of(entry, "name").to_string() } else { format!("desc:{desc}") }
 }
-/// Conector actual de una entrada (el del monitor conectado, o el último que se vio).
+/// Current connector of an entry (the connected monitor's, or the last one seen).
 pub fn name_of(entry: &Value, live: &[Value]) -> String {
     live_of(entry, live).map(|m| str_of(m, "name")).unwrap_or(str_of(entry, "name")).to_string()
 }
 
-/// Los habilitados y conectados, en el orden de display.order; al final, los conectados que la config
-/// no conoce (un monitor nuevo, otro equipo con el mismo config.json).
+/// Enabled and connected ones, in display.order; at the end, connected ones the config doesn't
+/// know (a new monitor, another machine with the same config.json).
 pub fn ordered(config: &Value, live: &[Value]) -> Vec<Placed> {
     let display = config.get("display");
     let empty = Vec::new();

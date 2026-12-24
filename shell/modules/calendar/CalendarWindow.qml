@@ -6,9 +6,9 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Ventana de calendario (fecha/clima de la barra, doble clic en un día del sidebar, ↗ en su tarjeta, avisos de eventos,
-// `ipc call calendarEvents open <día>`). A la izquierda el mes con los eventos de cada día; a la
-// derecha la agenda del día elegido, los próximos 30 días o el clima. Mismo estilo que Settings.
+// Calendar window (bar date/weather, double click on a sidebar day, ↗ on its card, event notices,
+// `ipc call calendarEvents open <day>`). On the left the month with each day's events; on the
+// right the chosen day's agenda, the next 30 days or the weather. Same style as Settings.
 Scope {
     LazyLoader {
         active: GlobalState.calendarOpen
@@ -31,7 +31,7 @@ Scope {
             property string panelMode: "day"          // day | upcoming | weather
             property string expandedUid: ""
 
-            // 42 días desde el lunes de la semana del 1: siempre 6 filas
+            // 42 days from the Monday of the week of the 1st: always 6 rows
             readonly property var cells: {
                 const first = viewMonth, startDow = (first.getDay() + 6) % 7, out = [];
                 for (let i = 0; i < 42; i++) out.push(new Date(first.getFullYear(), first.getMonth(), 1 - startDow + i));
@@ -64,7 +64,7 @@ Scope {
             Shortcut { sequences: ["T", "Home"]; onActivated: win.select(win.today) }
             Shortcut { sequences: ["Escape", "Ctrl+W"]; onActivated: GlobalState.calendarOpen = false }
 
-            // ---------- barra de título ----------
+            // ---------- title bar ----------
             Item {
                 id: titleBar
                 width: parent.width; height: Theme.s(52)
@@ -122,7 +122,7 @@ Scope {
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
             }
 
-            // ---------- mes ----------
+            // ---------- month ----------
             Rectangle {
                 id: monthCard
                 anchors { top: titleBar.bottom; left: parent.left; bottom: parent.bottom; right: side.left; margins: Theme.s(14); rightMargin: Theme.s(10) }
@@ -165,7 +165,7 @@ Scope {
                 WheelHandler { onWheel: ev => win.shiftMonths(ev.angleDelta.y > 0 ? -1 : 1) }
             }
 
-            // ---------- panel lateral ----------
+            // ---------- side panel ----------
             Rectangle {
                 id: side
                 anchors { top: titleBar.bottom; right: parent.right; bottom: parent.bottom; margins: Theme.s(14) }
@@ -189,7 +189,7 @@ Scope {
                     contentHeight: ({ day: dayCol, upcoming: upcomingCol, weather: weatherCol })[win.panelMode].implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
 
-                    // Agenda del día elegido
+                    // Agenda of the chosen day
                     Column {
                         id: dayCol
                         visible: win.panelMode === "day"
@@ -226,7 +226,7 @@ Scope {
                         }
                     }
 
-                    // Próximos 30 días, por día
+                    // Next 30 days, by day
                     Column {
                         id: upcomingCol
                         visible: win.panelMode === "upcoming"
@@ -294,7 +294,7 @@ Scope {
                         }
                     }
 
-                    // Clima: ahora, próximas 24 h y próximos 7 días
+                    // Weather: now, next 24 h and next 7 days
                     Column {
                         id: weatherCol
                         visible: win.panelMode === "weather"
@@ -417,7 +417,7 @@ Scope {
                                     text: day.modelData.min + "°"; color: Theme.textDim }
                                 Label { id: dayMax; width: Theme.s(34); horizontalAlignment: Text.AlignRight; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                                     text: day.modelData.max + "°"; color: Theme.textHi }
-                                // Rango del día dentro del rango de la semana
+                                // The day's range within the week's range
                                 Rectangle {
                                     id: track
                                     anchors { left: dayMin.right; right: dayMax.left; margins: Theme.s(10); verticalCenter: parent.verticalCenter }
@@ -425,7 +425,7 @@ Scope {
                                     color: Theme.layer3
                                     readonly property real span: Math.max(1, weatherCol.weekMax - weatherCol.weekMin)
                                     function xOf(t) { return Math.max(0, Math.min(width, width * (t - weatherCol.weekMin) / span)); }
-                                    // Coloreada por temperatura real (Weather.tempColor): cada tramo con el color de sus grados
+                                    // Colored by real temperature (Weather.tempColor): each segment in the color of its degrees
                                     Rectangle {
                                         id: dayFill
                                         readonly property real lo: day.modelData.min
@@ -443,10 +443,10 @@ Scope {
                                             GradientStop { position: 1; color: dayFill.at(1) }
                                         }
                                     }
-                                    // Ahora: la temperatura actual sobre la barra de hoy
+                                    // Now: the current temperature on today's bar
                                     Rectangle {
                                         visible: day.index === 0
-                                        width: Theme.s(15); height: width; radius: width / 2   // 10 px blanco + aro del fondo
+                                        width: Theme.s(15); height: width; radius: width / 2   // 10 px white + background ring
                                         x: Math.round(track.xOf(Weather.temperature) - width / 2)
                                         anchors.verticalCenter: parent.verticalCenter
                                         color: "white"

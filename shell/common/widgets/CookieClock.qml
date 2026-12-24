@@ -3,7 +3,7 @@ import QtQuick.Shapes
 import Quickshell
 import qs.common
 
-// Reloj de agujas sobre una forma ondulada ("cookie"). Lo usan el escritorio y el bloqueo.
+// Analog clock on a wavy shape ("cookie"). Used by the desktop and the lock screen.
 Item {
     id: root
     property real size: Theme.s(220)
@@ -14,7 +14,7 @@ Item {
     property color hourColor: Theme.primary
     property color minuteColor: Theme.textOnPrimaryContainer
     property color secondColor: Theme.tertiary
-    // Entrada: la forma gira y crece un poco al aparecer
+    // Entrance: the shape spins and grows a bit when it appears
     property real appear: 1
 
     implicitWidth: size
@@ -28,7 +28,7 @@ Item {
     readonly property real radius: size / 2
     readonly property real amplitude: size / 60
 
-    // --- forma ---
+    // --- shape ---
     Shape {
         id: cookie
         anchors.fill: parent
@@ -54,7 +54,7 @@ Item {
         }
     }
 
-    // --- marcas: puntos en las horas, más grandes en 12/3/6/9 ---
+    // --- marks: dots on the hours, bigger at 12/3/6/9 ---
     Repeater {
         model: 12
         Rectangle {
@@ -72,7 +72,7 @@ Item {
         }
     }
 
-    // --- fecha: burbuja a las 3 ---
+    // --- date: bubble at 3 o'clock ---
     Rectangle {
         visible: root.showDate
         width: root.size * 0.2
@@ -91,7 +91,7 @@ Item {
         }
     }
 
-    // --- agujas ---
+    // --- hands ---
     Item {
         id: hands
         anchors.fill: parent

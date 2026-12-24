@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Instala, como root, lo que la pantalla de inicio necesita del shell (el greeter corre como `greeter` y no puede
-# leer $HOME): la config de Hyprland del greeter, una copia de solo lectura del shell, las fuentes que solo
-# están en ~/.local/share/fonts y la carpeta compartida a nombre del usuario (la llena sync-greeter.sh sin sudo).
-# Lo corren Settings → Lock screen → Login screen (con pkexec) y `setup greeter apply` (con sudo).
+# Installs, as root, what the login screen needs from the shell (the greeter runs as `greeter` and can't
+# read $HOME): the greeter's Hyprland config, a read-only copy of the shell, fonts that only live
+# in ~/.local/share/fonts and the shared folder owned by the user (filled by sync-greeter.sh without sudo).
+# Run by Settings → Lock screen → Login screen (with pkexec) and `setup greeter apply` (with sudo).
 #
-# Uso: install-greeter.sh USUARIO
+# Usage: install-greeter.sh USER
 
 set -euo pipefail
 

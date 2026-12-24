@@ -1,15 +1,15 @@
 import QtQuick
 import Quickshell
 
-// Monitor para un panel que sale "donde está el foco" (búsqueda, sidebar, OSD…). Se fija al abrir y
-// no cambia mientras el panel existe: cambiarle `screen` a una ventana viva hace que Quickshell la
-// recree y se cae (crash en ProxyWindowBase::completeWindow al cambiar de monitor enfocado).
+// Monitor for a panel that shows up "where the focus is" (search, sidebar, OSD…). Fixed when it opens and
+// unchanged while the panel exists: changing `screen` on a live window makes Quickshell recreate
+// it and crash (ProxyWindowBase::completeWindow when the focused monitor changes).
 //
 //   FocusedScreen { id: fs; shown: Search.open }
 //   LazyLoader { active: fs.alive; PanelWindow { screen: fs.screen … } }
 //
-// `alive` sigue en true `closeDelay` ms tras cerrar, para la animación de salida. Con `keep`, la ventana sigue
-// creada (oculta) mientras el foco no cambie de monitor: abrirla de nuevo no la arma desde cero.
+// `alive` stays true `closeDelay` ms after closing, for the exit animation. With `keep`, the window stays
+// created (hidden) while focus doesn't change monitors: reopening it doesn't rebuild it from scratch.
 Scope {
     id: root
     property bool shown: false
@@ -26,7 +26,7 @@ Scope {
         } else hide.restart();
     }
     Timer { id: hide; interval: root.closeDelay; onTriggered: if (!root.shown && !(root.keep && root.screen === Screens.focused)) root.alive = false }
-    // Cerrada y el foco pasó a otro monitor: se descarta, la próxima vez se crea en el nuevo
+    // Closed and focus moved to another monitor: drop it, next time it's created on the new one
     Connections {
         target: Screens
         enabled: root.keep

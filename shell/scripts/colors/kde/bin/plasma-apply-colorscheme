@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Reemplazo mínimo de plasma-apply-colorscheme (venía en plasma-workspace, que ya no se instala: sin
-sesión Plasma solo arrastraba KDE de más).
+"""Minimal plasma-apply-colorscheme replacement (it came with plasma-workspace, which is no longer installed:
+without a Plasma session it only pulled in extra KDE).
 
-Copia los grupos de color de un esquema (~/.local/share/color-schemes/<nombre>.colors) a kdeglobals y
-avisa por D-Bus a las apps Qt abiertas (KGlobalSettings.notifyChange, el mismo aviso que manda Plasma);
-plasma-integration las repinta con la paleta nueva. switchwall.sh antepone esta carpeta al PATH, así
-también lo usa kde-material-you-colors, que llama a "plasma-apply-colorscheme" por nombre.
+Copies the color groups of a scheme (~/.local/share/color-schemes/<name>.colors) to kdeglobals and
+notifies open Qt apps over D-Bus (KGlobalSettings.notifyChange, the same signal Plasma sends);
+plasma-integration repaints them with the new palette. switchwall.sh prepends this folder to PATH, so
+kde-material-you-colors, which calls "plasma-apply-colorscheme" by name, uses it too.
 
-Uso: plasma-apply-colorscheme NOMBRE | NOMBRE.colors | /ruta/al/esquema.colors
+Usage: plasma-apply-colorscheme NAME | NAME.colors | /path/to/scheme.colors
 """
 import configparser
 import os
@@ -17,14 +17,14 @@ import sys
 DATA_HOME = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
 CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
 SCHEME_DIRS = [os.path.join(DATA_HOME, "color-schemes"), "/usr/share/color-schemes"]
-# Grupos del esquema que pasan tal cual a kdeglobals (lo mismo que copia KColorSchemeManager).
+# Scheme groups copied as-is to kdeglobals (the same ones KColorSchemeManager copies).
 COPIED_PREFIXES = ("Colors:", "ColorEffects:", "WM")
 PALETTE_CHANGED = 0
 
 
 def ini():
     parser = configparser.ConfigParser(interpolation=None, strict=False)
-    parser.optionxform = str  # KConfig distingue mayúsculas
+    parser.optionxform = str  # KConfig is case sensitive
     return parser
 
 

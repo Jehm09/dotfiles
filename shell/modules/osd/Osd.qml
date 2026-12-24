@@ -5,7 +5,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Píldora de volumen/brillo abajo al centro del monitor enfocado.
+// Volume/brightness pill at the bottom center of the focused monitor.
 Scope {
     FocusedScreen { id: fs; shown: Osd.visible }
 
@@ -14,7 +14,7 @@ Scope {
 
         PanelWindow {
             id: win
-            // Abierto y ya creado (para que las animaciones de entrada corran al crearse)
+            // Open and already created (so entrance animations run on creation)
             property bool ready: false
             readonly property bool open: Osd.visible && ready
             Component.onCompleted: ready = true

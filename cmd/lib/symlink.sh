@@ -37,7 +37,7 @@ EOF
 
 for arg in "$@"; do
     case "$arg" in
-        hyprland)     ;;  # único escritorio; se acepta por compatibilidad
+        hyprland)     ;;  # only desktop; accepted for compatibility
         --dry-run)    DRY_RUN=true   ;;
         --unlink)     UNLINK=true    ;;
         -h|--help)    _usage; exit 0 ;;
@@ -55,14 +55,14 @@ for p in "${_profiles[@]}"; do
 done
 
 # ------------------------------------------------------------------
-# Shell propio (dotfiles/shell)
+# Own shell (dotfiles/shell)
 # ------------------------------------------------------------------
-# Quickshell lo carga como ~/.config/quickshell/shell (qs -p) y Hyprland lee ~/.config/hypr/hyprland.lua.
-# ~/.config/hypr es una carpeta real: junto a los enlaces al repo viven los archivos de cada equipo
-# (monitors.lua, workspaces.lua, keyboard.lua) que escriben Settings → Display / Language.
+# Quickshell loads it as ~/.config/quickshell/shell (qs -p) and Hyprland reads ~/.config/hypr/hyprland.lua.
+# ~/.config/hypr is a real folder: next to the links to the repo live the per-machine files
+# (monitors.lua, workspaces.lua, keyboard.lua) written by Settings → Display / Language.
 SHELL_SRC="$DOTFILES_DIR/shell"
 MACHINE_FILES=(monitors.lua workspaces.lua keyboard.lua hyprland/colors.lua)
-# Clon de end-4 del shell viejo: sus enlaces en ~/.config se quitan (el clon no se toca).
+# end-4 clone of the old shell: its links in ~/.config are removed (the clone is left alone).
 OLD_UPSTREAM="${DOTFILES_UPSTREAM_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/upstream}"
 
 echo "Perfiles: ${_profiles[*]}"
@@ -204,16 +204,16 @@ for SOURCE_DIR in "${SOURCE_DIRS[@]}"; do
     done
 done
 
-# Enlaces que dejó el shell viejo hacia el clon de end-4 (hypr, matugen, fuzzel, Kvantum, wlogout,
-# quickshell/ii, el portal…): se quitan. ~/.config/hypr se convierte en carpeta real y se queda con los
-# archivos de este equipo que vivían dentro del clon.
+# Links the old shell left pointing to the end-4 clone (hypr, matugen, fuzzel, Kvantum, wlogout,
+# quickshell/ii, the portal…): removed. ~/.config/hypr becomes a real folder and keeps this
+# machine's files that lived inside the clone.
 if [[ "$UNLINK" == false ]]; then
     shopt -s nullglob
     for _l in "$TARGET_DIR"/* "$TARGET_DIR"/quickshell/* "$TARGET_DIR"/xdg-desktop-portal/* "$TARGET_DIR"/fuzzel/*; do
         [[ -L "$_l" && "$(readlink "$_l")" == "$OLD_UPSTREAM"/* ]] || continue
         if [[ "$_l" == "$TARGET_DIR/hypr" ]]; then
             _old="$(readlink "$_l")"
-            echo "[migrated]  hypr  (enlace al clon de end-4 → carpeta real con ${MACHINE_FILES[*]})"
+            echo "[migrated]  hypr  (link to the end-4 clone → real folder with ${MACHINE_FILES[*]})"
             if [[ "$DRY_RUN" == false ]]; then
                 rm "$_l"
                 mkdir -p "$_l"
@@ -225,16 +225,16 @@ if [[ "$UNLINK" == false ]]; then
             fi
             continue
         fi
-        echo "[removed]   ${_l#"$TARGET_DIR"/}  (era del shell viejo)"
+        echo "[removed]   ${_l#"$TARGET_DIR"/}  (belonged to the old shell)"
         [[ "$DRY_RUN" == false ]] && rm "$_l"
     done
     shopt -u nullglob
 fi
 
-# hypr: carpeta real con un enlace por cada entrada de shell/hypr.
+# hypr: real folder with one link per entry in shell/hypr.
 if [[ "$UNLINK" == false && -L "$TARGET_DIR/hypr" ]]; then
     if [[ "$DRY_RUN" == false ]]; then
-        echo "ERROR: ~/.config/hypr es un enlace a $(readlink "$TARGET_DIR/hypr"); quítalo y vuelve a correr esto"
+        echo "ERROR: ~/.config/hypr is a link to $(readlink "$TARGET_DIR/hypr"); remove it and run this again"
         exit 1
     fi
     for _f in "$SHELL_SRC"/hypr/*; do echo "[linked]    hypr/$(basename "$_f")"; done
@@ -246,7 +246,7 @@ else
     done
 fi
 
-# ~/.config/quickshell queda como carpeta real (puede haber otras configs al lado); `shell` es la nuestra.
+# ~/.config/quickshell stays a real folder (other configs may live next to it); `shell` is ours.
 if [[ "$UNLINK" == false && -L "$TARGET_DIR/quickshell" ]]; then
     echo "[fixed]     quickshell  (era un symlink a $(readlink "$TARGET_DIR/quickshell"))"
     [[ "$DRY_RUN" == false ]] && rm "$TARGET_DIR/quickshell"
@@ -254,34 +254,34 @@ fi
 [[ "$DRY_RUN" == false && "$UNLINK" == false ]] && mkdir -p "$TARGET_DIR/quickshell"
 process_entry "shell" "$SHELL_SRC" "$TARGET_DIR/quickshell/shell"
 
-# El binario de tools/shellctl (workspaces, pantallas, idle, colores) se compila acá: Hyprland y el shell lo
-# llaman desde target/release y no está en el repo.
+# The tools/shellctl binary (workspaces, displays, idle, colors) is built here: Hyprland and the shell
+# call it from target/release and it's not in the repo.
 if [[ "$UNLINK" == false ]]; then
     if ! command -v cargo &>/dev/null; then
-        echo "[skip]      shellctl  (falta rust: sudo pacman -S rust)"
+        echo "[skip]      shellctl  (rust missing: sudo pacman -S rust)"
     elif [[ "$DRY_RUN" == true ]]; then
-        echo "[dry-run]   shellctl  (se compilaría con cargo build --release)"
+        echo "[dry-run]   shellctl  (would build with cargo build --release)"
     else
         cargo build --release --quiet --manifest-path "$SHELL_SRC/tools/shellctl/Cargo.toml" \
-            && echo "[built]     shellctl" || echo "[error]     shellctl no compiló"
+            && echo "[built]     shellctl" || echo "[error]     shellctl failed to build"
     fi
 fi
 
-# Compartir pantalla: xdg-desktop-portal-hyprland abre el selector del shell (shellctl → modules/sharePicker).
-# Se genera en vez de enlazarse porque xdph no expande ~ ni $HOME en la ruta del binario. Uno ajeno se guarda
-# como .bak y se reemplaza; si cambió, se reinicia xdph para que lo lea.
+# Screen sharing: xdg-desktop-portal-hyprland opens the shell's picker (shellctl → modules/sharePicker).
+# Generated instead of linked because xdph doesn't expand ~ or $HOME in the binary path. A foreign one is saved
+# as .bak and replaced; if it changed, xdph is restarted so it reads it.
 if [[ "$UNLINK" == false ]]; then
     _xdph="$TARGET_DIR/hypr/xdph.conf"
     _picker="$TARGET_DIR/quickshell/shell/tools/shellctl/target/release/shellctl"
-    _want=$(printf '# Generado por setup (cmd/lib/symlink.sh): el selector para compartir pantalla es el del shell.\n# Si el shell no corre, shellctl abre hyprland-share-picker.\nscreencopy {\n    custom_picker_binary = %s\n}' "$_picker")
+    _want=$(printf '# Generated by setup (cmd/lib/symlink.sh): the screen sharing picker is the shell one.\n# If the shell is not running, shellctl opens hyprland-share-picker.\nscreencopy {\n    custom_picker_binary = %s\n}' "$_picker")
     if [[ -e "$_xdph" && "$(cat "$_xdph")" == "$_want" ]]; then
         :
     elif [[ "$DRY_RUN" == true ]]; then
-        echo "[dry-run]   hypr/xdph.conf  (selector para compartir pantalla del shell)"
+        echo "[dry-run]   hypr/xdph.conf  (shell screen sharing picker)"
     else
         if [[ -e "$_xdph" ]] && ! grep -q "shellctl" "$_xdph"; then
             mv "$_xdph" "$_xdph.bak"
-            echo "[backup]    hypr/xdph.conf → hypr/xdph.conf.bak  (era de otro selector)"
+            echo "[backup]    hypr/xdph.conf → hypr/xdph.conf.bak  (belonged to another picker)"
         fi
         mkdir -p "$(dirname "$_xdph")"
         printf '%s\n' "$_want" > "$_xdph"
@@ -290,42 +290,42 @@ if [[ "$UNLINK" == false ]]; then
     fi
 fi
 
-# El shell es el agente polkit y el servidor de notificaciones: se apagan los de otros escritorios que arrancan
-# con la sesión y se cierran los que estén corriendo (el shell, si corre, los retoma solo en menos de un minuto)
+# The shell is the polkit agent and the notification server: other desktops' ones that start
+# with the session are disabled and running ones are closed (the shell, if running, takes them back within a minute)
 if [[ "$UNLINK" == false ]]; then
     for _unit in hyprpolkitagent polkit-gnome-authentication-agent-1 dunst mako swaync; do
         [[ "$(systemctl --user is-enabled "$_unit.service" 2>/dev/null)" == enabled ]] || continue
         if [[ "$DRY_RUN" == true ]]; then
-            echo "[dry-run]   $_unit.service  (se deshabilitaría: lo hace el shell)"
+            echo "[dry-run]   $_unit.service  (would be disabled: the shell does it)"
         else
-            systemctl --user disable --now "$_unit.service" && echo "[disabled]  $_unit.service  (lo hace el shell)"
+            systemctl --user disable --now "$_unit.service" && echo "[disabled]  $_unit.service  (the shell does it)"
         fi
     done
     _claim=("$SHELL_SRC/scripts/session/claim-session.sh" 0)
     [[ "$DRY_RUN" == true ]] && _claim+=(--dry-run)
     while read -r _what _name; do
-        [[ "$DRY_RUN" == true ]] && echo "[dry-run]   $_name  (se cerraría: $_what lo hace el shell)" \
-            || echo "[closed]    $_name  ($_what lo hace el shell)"
+        [[ "$DRY_RUN" == true ]] && echo "[dry-run]   $_name  (would be closed: the shell handles $_what)" \
+            || echo "[closed]    $_name  (the shell handles $_what)"
     done < <("${_claim[@]}")
 fi
 
-# Archivos que cada equipo maneja por su cuenta (monitores, fondo, tema de Zed…): no están en el repo, así un
-# cambio en Settings o en Zed no lo ensucia. La primera vez se copian de una base del repo; después no se tocan.
+# Files each machine manages on its own (monitors, wallpaper, Zed theme…): not in the repo, so a
+# change in Settings or Zed doesn't dirty it. The first time they're copied from a repo base; after that they're left alone.
 seed_file() {   # seed_file <base> <destino>
     local base="$1" target="$2"
     [[ "$UNLINK" == false && -f "$base" && ! -e "$target" ]] || return 0
     if [[ "$DRY_RUN" == true ]]; then
-        echo "[dry-run]   $target  (se crearía desde ${base#"$DOTFILES_DIR"/})"
+        echo "[dry-run]   $target  (would be created from ${base#"$DOTFILES_DIR"/})"
         return 0
     fi
     mkdir -p "$(dirname "$target")"
     cp "$base" "$target"
-    echo "[created]   $target  (desde ${base#"$DOTFILES_DIR"/})"
+    echo "[created]   $target  (from ${base#"$DOTFILES_DIR"/})"
 }
 _qs_settings="$DOTFILES_DIR/dots/hyprland/.config/settings/quickshell"
 seed_file "$_qs_settings/config.default.json" "$_qs_settings/config.json"
 seed_file "$DOTFILES_DIR/dots/hyprland/.config/settings/shell/config.default.json" "$DOTFILES_DIR/dots/hyprland/.config/settings/shell/config.json"
-# Apps por defecto (Settings → Default apps la reescribe): navegador, editor, visor, gestor de archivos…
+# Default apps (rewritten by Settings → Default apps): browser, editor, viewer, file manager…
 seed_file "$DOTFILES_DIR/defaults/mimeapps.list" "$TARGET_DIR/mimeapps.list"
 seed_file "$DOTFILES_DIR/defaults/zed/settings.json" "$TARGET_DIR/zed/settings.json"
 seed_file "$DOTFILES_DIR/defaults/MangoHud/MangoHud.conf" "$DOTFILES_DIR/dots/common/.config/MangoHud/MangoHud.conf"

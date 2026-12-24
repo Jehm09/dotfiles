@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Convierte el tema oscuro y el claro elegidos de themes.json en lo mismo que genera matugen desde el fondo:
+"""Turns the chosen dark and light themes from themes.json into what matugen generates from the wallpaper:
 
-  --matugen  JSON para `matugen json` (renderiza las plantillas: shell, Hyprland, GTK, fuzzel...)
-  --scss     material_colors.scss (lo lee applycolor.sh para kitty: tokens + term0..15)
-  --kde-dir  ThemePreset.colors / ThemePresetAlt.colors (esquema KDE exacto para Dolphin y Qt)
+  --matugen  JSON for `matugen json` (renders the templates: shell, Hyprland, GTK, fuzzel...)
+  --scss     material_colors.scss (read by applycolor.sh for kitty: tokens + term0..15)
+  --kde-dir  ThemePreset.colors / ThemePresetAlt.colors (exact KDE scheme for Dolphin and Qt)
 
-Los tokens Material 3 se derivan de la paleta (fondos, superficies, acentos) para que el shell
-use los colores reales del tema en vez de una paleta generada a partir de una semilla.
-Solo stdlib: corre sin el venv de quickshell.
+Material 3 tokens are derived from the palette (backgrounds, surfaces, accents) so the shell
+uses the theme's real colors instead of a palette generated from a seed.
+Stdlib only: runs without the quickshell venv.
 """
 import argparse
 import json
@@ -27,7 +27,7 @@ def to_hex(rgb):
 
 
 def mix(a, b, t):
-    """t = peso de b (0 = a, 1 = b)."""
+    """t = weight of b (0 = a, 1 = b)."""
     ra, rb = to_rgb(a), to_rgb(b)
     return to_hex(tuple(x + (y - x) * t for x, y in zip(ra, rb)))
 
@@ -47,7 +47,7 @@ def resolve(dark_id, light_id):
 
 
 def tokens(v):
-    """Tokens Material 3 (los 50 que exporta matugen) a partir de la paleta de una variante."""
+    """Material 3 tokens (the 50 matugen exports) from a variant's palette."""
     dark = v["mode"] == "dark"
     bg, fg = v["bg"], v["fg"]
     bg_dim = v["bgDim"]
@@ -63,7 +63,7 @@ def tokens(v):
         "surface_tint": v["primary"], "source_color": v["primary"],
     }
     if dark:
-        # Oscuro: los contenedores suben de nivel aclarándose (como en Material 3).
+        # Dark: containers go up a level by getting lighter (as in Material 3).
         t.update({
             "surface_dim": bg_dim, "surface_bright": s1,
             "surface_container_lowest": bg_deep, "surface_container_low": bg_dim,
@@ -72,7 +72,7 @@ def tokens(v):
             "inverse_primary": mix(v["primary"], bg, 0.45),
         })
     else:
-        # Claro: los contenedores suben de nivel oscureciéndose.
+        # Light: containers go up a level by getting darker.
         t.update({
             "surface_dim": bg_deep, "surface_bright": mix(bg, "#ffffff", 0.5),
             "surface_container_lowest": mix(bg, "#ffffff", 0.6), "surface_container_low": bg,
@@ -96,7 +96,7 @@ def tokens(v):
                 f"{role}_fixed": mix(bg, c, 0.22), f"{role}_fixed_dim": mix(bg, c, 0.4),
                 f"on_{role}_fixed": mix(c, fg, 0.6), f"on_{role}_fixed_variant": c,
             })
-    # matugen no exporta fixed para error: se quitan para no meter claves que no existen.
+    # matugen doesn't export fixed for error: drop them so no nonexistent keys are added.
     for k in ("error_fixed", "error_fixed_dim", "on_error_fixed", "on_error_fixed_variant"):
         t.pop(k, None)
     return t
@@ -107,12 +107,12 @@ def matugen_json(dark, light, mode, image=""):
     current = td if mode == "dark" else tl
     colors = {k: {"dark": {"color": td[k]}, "light": {"color": tl[k]}, "default": {"color": current[k]}}
               for k in td}
-    # Los custom_colors de matugen/config.toml (rojo, verde…; los usa la plantilla de Zed): con un tema fijo
-    # salen de sus colores ANSI (term1..6), así Catppuccin conserva su propio rojo, verde, etc.
+    # custom_colors from matugen/config.toml (red, green…; used by the Zed template): with a fixed theme
+    # they come from its ANSI colors (term1..6), so Catppuccin keeps its own red, green, etc.
     for i, hue in enumerate(("red", "green", "yellow", "blue", "magenta", "cyan"), start=1):
         colors[hue] = {"dark": {"color": dark["term"][i]}, "light": {"color": light["term"][i]},
                        "default": {"color": (dark if mode == "dark" else light)["term"][i]}}
-    # image: lo usan las plantillas wallpaper.txt y kde/color.txt; sin él matugen corta con ResolveError.
+    # image: used by the wallpaper.txt and kde/color.txt templates; without it matugen stops with ResolveError.
     return {"colors": colors, "mode": mode, "is_dark_mode": mode == "dark", "image": image}
 
 
@@ -122,7 +122,7 @@ def camel(key):
 
 
 def scss(variant, term_variant):
-    """material_colors.scss con los nombres que espera applycolor.sh (camelCase + term0..15)."""
+    """material_colors.scss with the names applycolor.sh expects (camelCase + term0..15)."""
     t = tokens(variant)
     lines = [f"$darkmode: {'True' if variant['mode'] == 'dark' else 'False'};", "$transparent: False;"]
     lines += [f"${role}_paletteKeyColor: {variant[src].upper()};" for role, src in (
@@ -137,13 +137,13 @@ def scss(variant, term_variant):
         f"$onSuccessContainer: {mix(success, variant['fg'], 0.5).upper()};",
     ]
     lines += [f"$term{i}: {c.upper()};" for i, c in enumerate(term_variant["term"])]
-    # Fondo y texto de la terminal aparte: el color0 de un tema es su "negro" ANSI, no el fondo.
+    # Terminal background and text separately: a theme's color0 is its ANSI "black", not the background.
     lines += [f"$termBg: {term_variant['bg'].upper()};", f"$termFg: {term_variant['fg'].upper()};"]
     return "\n".join(lines) + "\n"
 
 
 def kde_scheme(v, scheme_id, display_name):
-    """Esquema de color KDE con los colores exactos del tema (Dolphin, diálogos, kcm, pavucontrol-qt)."""
+    """KDE color scheme with the theme's exact colors (Dolphin, dialogs, kcm, pavucontrol-qt)."""
     t = tokens(v)
     fg, bg = v["fg"], v["bg"]
     fore = {
@@ -188,10 +188,10 @@ def kde_scheme(v, scheme_id, display_name):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--dark", default="", help="id del tema oscuro (themes.json)")
-    p.add_argument("--light", default="", help="id del tema claro (themes.json)")
+    p.add_argument("--dark", default="", help="dark theme id (themes.json)")
+    p.add_argument("--light", default="", help="light theme id (themes.json)")
     p.add_argument("--mode", choices=("dark", "light"), required=True)
-    p.add_argument("--term-mode", choices=("dark", "light"), help="forzar la paleta de terminal (forceDarkMode)")
+    p.add_argument("--term-mode", choices=("dark", "light"), help="force the terminal palette (forceDarkMode)")
     p.add_argument("--matugen")
     p.add_argument("--scss")
     p.add_argument("--kde-dir")
@@ -211,7 +211,7 @@ def main():
     if a.kde_dir:
         os.makedirs(a.kde_dir, exist_ok=True)
         name = current["name"]
-        # Dos nombres: plasma-apply-colorscheme no recarga si el esquema "ya está puesto".
+        # Two names: plasma-apply-colorscheme doesn't reload if the scheme is "already set".
         for scheme_id in ("ThemePreset", "ThemePresetAlt"):
             with open(os.path.join(a.kde_dir, f"{scheme_id}.colors"), "w") as f:
                 f.write(kde_scheme(current, scheme_id, name))

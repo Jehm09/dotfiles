@@ -6,8 +6,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Historial de temperaturas (Temperature alerts, mockup 31): CPU, GPU y líquido de la última hora a 7 días, con la
-// línea de Warm y las franjas de los niveles que se activaron. Lo guarda Thermal (máximo de cada minuto).
+// Temperature history (Temperature alerts): CPU, GPU and liquid from the last hour to 7 days, with the
+// Warm line and the bands of the levels that triggered. Thermal saves it (per-minute max).
 Rectangle {
     id: root
     property var levelColors: []
@@ -39,7 +39,7 @@ Rectangle {
     }
     Connections { target: Thermal; function onHistoryWritten() { file.reload(); } }
 
-    // Bins del rango (máximo de cada uno), para que 7 días entren en el ancho
+    // Range bins (max of each), so 7 days fit the width
     readonly property int binCount: Math.min(span, 240)
     readonly property var bins: {
         const start = nowMin - span, per = span / binCount, out = [];
@@ -62,7 +62,7 @@ Rectangle {
         lo = Math.floor((lo - 5) / 10) * 10; hi = Math.ceil((hi + 5) / 10) * 10;
         return [lo, Math.max(hi, lo + 40)];
     }
-    // La línea de Warm (primer nivel) del sensor que esté solo en pantalla, o de la CPU
+    // The Warm (first level) line of the sensor shown alone, or the CPU's
     readonly property string warmKey: shown.length === 1 ? shown[0] : "cpu"
     readonly property real warmValue: Thermal.levels[0]?.[warmKey] ?? 0
     readonly property bool hasData: bins.some(b => b.v.some(x => !isNaN(x)))
@@ -84,7 +84,7 @@ Rectangle {
         for (const r of rows) if (r.m > nowMin - span && !isNaN(r.v[i]) && (!best || r.v[i] > best.v)) best = { v: r.v[i], m: r.m };
         return best;
     })
-    // Veces que empezó cada nivel en el rango y cuánto duró en total
+    // Times each level started in the range and how long it lasted in total
     readonly property string levelsText: {
         const n = {}, mins = {};
         let prev = -1;
@@ -171,7 +171,7 @@ Rectangle {
                     const g = getContext("2d");
                     g.reset();
                     const L = chart.padL, T = chart.padT, W = chart.plotW, H = chart.plotH, bw = W / root.binCount;
-                    // franjas de niveles
+                    // level bands
                     root.bins.forEach((b, i) => {
                         if (b.lv < 0) return;
                         const c = Qt.color(root.levelColors[b.lv] ?? Theme.warn);
@@ -240,7 +240,7 @@ Rectangle {
                 color: Theme.textDim
             }
 
-            // Valores del minuto bajo el mouse
+            // Values of the minute under the mouse
             MouseArea {
                 id: hover
                 anchors.fill: parent
@@ -273,7 +273,7 @@ Rectangle {
             }
         }
 
-        // Picos y niveles alcanzados
+        // Peaks and levels reached
         Row {
             visible: root.hasData
             spacing: Theme.s(26)

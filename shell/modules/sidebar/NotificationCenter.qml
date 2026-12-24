@@ -5,7 +5,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Bloque central del sidebar: historial de notificaciones o mezclador de volumen por app.
+// Middle block of the sidebar: notification history or per-app volume mixer.
 Rectangle {
     id: root
     radius: Theme.radiusCard
@@ -22,7 +22,7 @@ Rectangle {
         tabs: [{ icon: "notifications", text: "Notifications", badge: Notifs.count }, { icon: "tune", text: "Volume mixer" }]
     }
 
-    // --- notificaciones ---
+    // --- notifications ---
     Item {
         anchors { top: tabs.bottom; left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.s(6) }
         visible: tabs.current === 0
@@ -32,11 +32,11 @@ Rectangle {
             anchors { top: parent.top; left: parent.left; right: parent.right; bottom: footer.top }
             clip: true
             spacing: Theme.s(4)
-            // ScriptModel: altas y bajas de a una (con un arreglo la lista se rearma entera y no hay animación)
+            // ScriptModel: additions and removals one at a time (with an array the list rebuilds whole and doesn't animate)
             model: ScriptModel { values: Notifs.list }
             boundsBehavior: Flickable.StopAtBounds
-            // Salida: se desliza a la derecha y se desvanece, después cierra su hueco y recién ahí se descarta
-            // (al descartarla la notificación deja de existir: animarla después dejaría la tarjeta vacía)
+            // Exit: slides right and fades, then closes its gap and only then is dismissed
+            // (dismissing makes the notification stop existing: animating afterwards would leave an empty card)
             delegate: Item {
                 id: row
                 required property var modelData
@@ -46,7 +46,7 @@ Rectangle {
                 height: card.implicitHeight * collapse
                 clip: collapse < 1
                 property bool leaving: false
-                // batch (Clear all): solo sale; el hueco no se cierra para que no suban las de abajo
+                // batch (Clear all): only leaves; the gap doesn't close so the ones below don't rise
                 property bool batch: false
                 function leave(delay, batch) {
                     if (leaving) return;
@@ -75,11 +75,11 @@ Rectangle {
                 }
             }
             add: Transition { ParallelAnimation { Anim { property: "x"; from: list.width; to: 0; duration: 350 } NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } } }
-            // Si una entrada nueva corta la animación de entrada de otra, la desplazada termina visible y en su lugar
+            // If a new entry cuts another's entrance animation, the displaced one ends visible and in place
             displaced: Transition { ParallelAnimation { Anim { property: "y"; duration: 300 } Anim { property: "x"; to: 0; duration: 300 } NumberAnimation { property: "opacity"; to: 1; duration: 200 } } }
 
-            // Borrar todas: las visibles salen en cascada sin cerrar su hueco (si no, las de abajo suben y se
-            // quedan quietas hasta el final); cuando sale la última se descartan todas juntas
+            // Clear all: the visible ones leave in cascade without closing their gap (otherwise the ones below rise and
+            // stay still until the end); when the last one leaves they're all dismissed together
             function clearAll() {
                 let delay = 0;
                 for (let i = 0; i < count; i++) {
@@ -116,7 +116,7 @@ Rectangle {
         }
     }
 
-    // --- mezclador ---
+    // --- mixer ---
     ListView {
         id: mixer
         anchors { top: tabs.bottom; left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.s(10) }

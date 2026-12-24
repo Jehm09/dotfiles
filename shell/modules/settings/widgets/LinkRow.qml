@@ -2,14 +2,14 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-// Fila que lleva a una sub-página: ícono (o el de una app en `lead`), nombre, resumen y › a la derecha.
-// Toda la fila es clicable.
+// Row leading to a sub-page: icon (or an app's in `lead`), name, summary and › on the right.
+// The whole row is clickable.
 Item {
     id: root
     property string icon
     property string label
     property string description
-    property string badge                 // etiqueta chica al lado del nombre ("plays its own")
+    property string badge                 // small label next to the name ("plays its own")
     property bool divider: true
     property alias lead: leadSlot.data
     signal clicked()

@@ -1,7 +1,7 @@
 import QtQuick
 import qs.common
 
-// Interruptor chico de escritorio. La perilla se desliza y crece al encenderse; colores con transición.
+// Small desktop switch. The knob slides and grows when turned on; colors transition.
 Rectangle {
     id: root
     property bool checked: false
@@ -30,7 +30,7 @@ Rectangle {
         Behavior on width { Anim { duration: 220 } }
         Behavior on height { Anim { duration: 220 } }
         Behavior on color { ColorAnim { duration: 220 } }
-        // Halo al pasar el mouse
+        // Halo on hover
         Rectangle {
             anchors.centerIn: parent
             width: Theme.s(26); height: width; radius: width / 2

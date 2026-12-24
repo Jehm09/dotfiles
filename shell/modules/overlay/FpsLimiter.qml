@@ -4,7 +4,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Límite de FPS global de MangoHud (fps_limit en MangoHud.conf). Los juegos abiertos lo recargan solos.
+// MangoHud global FPS limit (fps_limit in MangoHud.conf). Open games reload it by themselves.
 OverlayWidget {
     id: root
     widgetId: "fpsLimiter"
@@ -19,9 +19,9 @@ OverlayWidget {
         id: mango
         path: Paths.home + "/.config/MangoHud/MangoHud.conf"
         watchChanges: true
-        // En el mismo inodo: no reemplaza el symlink al repo ni corta el watch de los juegos abiertos
+        // Same inode: doesn't replace the symlink to the repo or break the open games' watch
         atomicWrites: false
-        // text() espera la lectura: sin eso, con el archivo aún sin cargar, se reescribiría vacío
+        // text() waits for the read: without it, with the file not loaded yet, it would be rewritten empty
         blockLoading: true
         onFileChanged: reload()
         onLoaded: { const m = text().match(root.limitLine); root.current = m ? m[1].trim() : ""; }

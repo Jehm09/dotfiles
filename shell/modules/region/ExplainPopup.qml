@@ -6,9 +6,9 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Traducción al lado de la región elegida con Explain (services/Explain.qml): del color de la página, con el texto
-// en negro o blanco según ella, para que se lea como parte del cómic. Solo la traducción; el botón de abajo
-// despliega el original y las expresiones explicadas. Deja pasar los clics fuera de la tarjeta.
+// Translation next to the region chosen with Explain (services/Explain.qml): in the page's color, with black or
+// white text depending on it, so it reads as part of the comic. Only the translation; the button below
+// expands the original and the explained expressions. Lets clicks through outside the card.
 Variants {
     model: Quickshell.screens
 
@@ -30,7 +30,7 @@ Variants {
 
             readonly property real margin: Theme.s(12)
             readonly property real pad: Theme.s(14)
-            // Texto negro sobre páginas claras y blanco sobre oscuras
+            // Black text on light pages and white on dark ones
             readonly property bool light: Explain.bg.hslLightness > 0.55
             readonly property color fg: light ? "#1c1c1e" : "#f2f2f4"
             readonly property color fgDim: Qt.rgba(fg.r, fg.g, fg.b, 0.6)
@@ -66,7 +66,7 @@ Variants {
                         width: parent.width
                         spacing: Theme.s(10)
 
-                        // Traducción (o estado) y cerrar
+                        // Translation (or state) and close
                         Item {
                             width: parent.width
                             height: Math.max(body.implicitHeight, closeBtn.height)
@@ -103,7 +103,7 @@ Variants {
                             }
                         }
 
-                        // Ver la explicación: original y expresiones
+                        // Show the explanation: original and expressions
                         Rectangle {
                             visible: Explain.status === "ready" && Explain.translation !== ""
                             width: moreRow.implicitWidth + Theme.s(16); height: Theme.s(28); radius: Theme.radiusSmall

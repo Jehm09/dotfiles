@@ -5,8 +5,8 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Settings → Disks, parte de arriba: salud (SMART) de cada disco (services/DiskHealth.qml). Si el servicio del
-// sistema que la lee no está, ofrece instalarlo con la contraseña, en la misma página.
+// Settings → Disks, top part: health (SMART) of each disk (services/DiskHealth.qml). If the system service
+// that reads it is missing, offers to install it with the password, on the same page.
 Column {
     id: root
     width: parent?.width ?? 0
@@ -16,7 +16,7 @@ Column {
         ok: { text: "Healthy", icon: "check_circle", tone: Theme.ok },
         watch: { text: "Watch it", icon: "error", tone: Theme.warn },
         failing: { text: "Failing", icon: "warning", tone: Theme.error } })
-    // Como lo dicen los fabricantes: base 1000
+    // The way manufacturers say it: base 1000
     function tb(bytes) { const t = bytes / 1e12; return t >= 10 ? `${Math.round(t)} TB` : t >= 1 ? `${t.toFixed(1).replace(/\.0$/, "")} TB` : `${Math.round(bytes / 1e9)} GB`; }
     function when(ms) {
         if (!ms) return "Never";
@@ -43,7 +43,7 @@ Column {
         color: Theme.textDim
     }
 
-    // ---- un card por disco ----
+    // ---- one card per disk ----
     Repeater {
         model: DiskHealth.installed ? DiskHealth.drives : []
         Rectangle {
@@ -98,7 +98,7 @@ Column {
         }
     }
 
-    // El servicio se prende/apaga como el hook de paquetes de Cleanup: switch + contraseña en la misma sección
+    // The service turns on/off like Cleanup's package hook: switch + password in the same section
     Section {
         SettingRow { divider: false; label: "Check drive health"
             description: DiskHealth.installed ? "A small system service reads it once a day and at every boot. Turning it off asks for your password"

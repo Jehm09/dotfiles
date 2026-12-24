@@ -7,9 +7,9 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Botones rápidos. Cuáles, en qué orden y de qué tamaño se elige en Settings → Quick
-// (sidebar.tiles / sidebar.wide). Chico = un sexto de fila, solo ícono; ancho = media fila con
-// nombre y estado. Los que tienen detalle (red, bluetooth, audio) lo abren con la flecha o clic derecho.
+// Quick buttons. Which ones, in what order and what size is chosen in Settings → Quick
+// (sidebar.tiles / sidebar.wide). Small = a sixth of a row, icon only; wide = half a row with
+// name and state. Those with details (network, bluetooth, audio) open them with the arrow or right click.
 GridLayout {
     id: root
     signal openPage(string page)
@@ -22,7 +22,7 @@ GridLayout {
     readonly property var wifiNet: wifiDev ? (wifiDev.networks.values.find(n => n.connected) ?? null) : null
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var btDevice: Bluetooth.devices.values.find(d => d.connected) ?? null
-    // Conectando/desconectando ahora mismo: el tile cambia el ícono por la rueda
+    // Connecting/disconnecting right now: the tile swaps its icon for the spinner
     readonly property int wifiChange: root.wired || !Networking.wifiEnabled || !root.wifiDev ? ConnectionState.Unknown
         : [ConnectionState.Connecting, ConnectionState.Disconnecting].includes(root.wifiDev.state) ? root.wifiDev.state : ConnectionState.Unknown
     readonly property var btBusy: Bluetooth.devices.values.find(d => d.pairing || d.state === BluetoothDeviceState.Connecting
@@ -68,7 +68,7 @@ GridLayout {
             toggle: () => { GlobalState.sidebarOpen = false; Recorder.recording ? Recorder.stop() : RegionTools.startAfterClose("record"); } }
     })
 
-    // Modo edición (Settings → Quick): arrastrar para ordenar, clic derecho cambia chico/ancho, × lo saca
+    // Edit mode (Settings → Quick): drag to reorder, right click toggles small/wide, × removes it
     property bool editMode: false
     readonly property var shown: Array.from(Config.options.sidebar.tiles).filter(id => root.catalog[id])
     function moveTile(id, toIndex) {
@@ -81,7 +81,7 @@ GridLayout {
         Config.options.sidebar.wide = wide.includes(id) ? wide.filter(x => x !== id) : [...wide, id];
     }
     function removeTile(id) { Config.options.sidebar.tiles = shown.filter(x => x !== id); }
-    // Índice del botón que está debajo de un punto (en coordenadas de la grilla), o -1
+    // Index of the button under a point (in grid coordinates), or -1
     function indexAt(px, py) {
         for (let i = 0; i < tiles.count; i++) {
             const c = tiles.itemAt(i);
@@ -119,7 +119,7 @@ GridLayout {
                 scale: editArea.drag.active ? 1.04 : 1
                 Behavior on scale { Anim { duration: 150 } }
             }
-            // Dónde caería el que se arrastra
+            // Where the dragged one would land
             Rectangle {
                 anchors.fill: parent
                 visible: root.editMode && root.dropIndex === cell.index && !editArea.drag.active
@@ -133,7 +133,7 @@ GridLayout {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 drag.target: tile
-                preventStealing: true   // dentro de Settings la página no se lleva el arrastre
+                preventStealing: true   // inside Settings the page doesn't take the drag
                 drag.threshold: Theme.s(4)
                 onClicked: ev => { if (ev.button === Qt.RightButton) root.toggleWide(cell.modelData); }
                 onPositionChanged: {
@@ -150,7 +150,7 @@ GridLayout {
                     }
                 }
             }
-            // Sacarlo del sidebar
+            // Remove it from the sidebar
             Rectangle {
                 visible: root.editMode
                 anchors { right: parent.right; top: parent.top; margins: -Theme.s(5) }

@@ -5,25 +5,25 @@ import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.common
 
-// Servidor de notificaciones: historial (lo que queda en el sidebar) y popups (lo que se ve un
-// rato en pantalla). En modo "alongside" no se registra: ese servidor lo tiene el shell actual.
+// Notification server: history (what stays in the sidebar) and popups (what shows on screen for
+// a while). In "alongside" mode it doesn't register: the running shell owns that server.
 Singleton {
     id: root
     readonly property bool enabled: Quickshell.env("SHELL_DEV_ALONGSIDE") !== "1"
     readonly property var list: loader.item ? [...loader.item.trackedNotifications.values].reverse() : []
     readonly property int count: list.length
-    property list<var> popups: []           // notificaciones visibles como popup
-    property var arrived: ({})               // id → Date de llegada
-    property var expiry: ({})                // id → epoch ms en que el popup se va solo (las críticas no tienen)
-    property bool paused: false              // mouse sobre los popups: no se van
+    property list<var> popups: []           // notifications visible as popups
+    property var arrived: ({})               // id → arrival Date
+    property var expiry: ({})                // id → epoch ms when the popup leaves by itself (critical ones have none)
+    property bool paused: false              // mouse over the popups: they don't leave
 
     function clearAll() { for (const n of [...list]) n.dismiss(); }
-    // Popups a la vez (Settings → Notifications): con el máximo, la más vieja sale por abajo de la pila ("overflow")
+    // Popups at once (Settings → Notifications): at the max, the oldest leaves from the bottom of the stack ("overflow")
     readonly property int maxPopups: Math.max(1, Math.min(5, Config.options.notifications.maxPopups ?? 5))
     onMaxPopupsChanged: trimPopups()
     function trimPopups() { for (const p of popups.filter(p => p && !leaving[p.id]).slice(maxPopups)) hidePopup(p, "overflow"); }
-    // Quitar un popup: primero se marca y el popup se va animado (NotificationPopups); al terminar llama a dropPopup
-    property var leaving: ({})               // id → true (se venció o se cerró) | "overflow" (la empujó una nueva)
+    // Removing a popup: it's marked first and leaves animated (NotificationPopups); when done it calls dropPopup
+    property var leaving: ({})               // id → true (expired or closed) | "overflow" (pushed out by a new one)
     function hidePopup(n, how) {
         if (!n || leaving[n.id] || !popups.includes(n)) return;
         leaving = Object.assign({}, leaving, { [n.id]: how ?? true });
@@ -33,8 +33,8 @@ Singleton {
         if (n) { const l = Object.assign({}, leaving); delete l[n.id]; leaving = l; }
     }
 
-    // Cuánto dura un popup: lo que pida la app si es razonable; si no, el valor de Settings
-    // (las de baja prioridad, un poco menos). Las críticas se quedan hasta cerrarlas.
+    // How long a popup lasts: what the app asks if reasonable; otherwise the Settings value
+    // (a bit less for low priority). Critical ones stay until closed.
     function timeoutFor(n) {
         const base = Config.options.notifications.timeout;
         if (n.expireTimeout > 0) return Math.min(n.expireTimeout, base * 2);
@@ -42,7 +42,7 @@ Singleton {
     }
     onPopupsChanged: if (popups.length === 0) paused = false
     onPausedChanged: {
-        // Al sacar el mouse, a cada popup le quedan al menos 2 s
+        // When the mouse leaves, each popup gets at least 2 s
         if (paused) return;
         const now = Date.now(), e = Object.assign({}, expiry);
         for (const id in e) e[id] = Math.max(e[id], now + 2000);
@@ -58,15 +58,15 @@ Singleton {
         }
     }
 
-    // ---------- por app (Settings → Notifications) ----------
+    // ---------- per app (Settings → Notifications) ----------
     readonly property var cfg: Config.options.notifications
-    // Apps que ya suenan solas: el shell no suma el suyo (vienen en "None")
+    // Apps that already make their own sound: the shell doesn't add its own (they come as "None")
     readonly property var ownSoundApps: ["discord", "vesktop", "webcord", "slack", "telegram", "signal", "whatsapp", "zapzap", "teams", "thunderbird", "element"]
-    // Cada app que mandó algo: clave → { name, icon, desktop, last, recent (ms de la última semana), quiet (pidió no sonar) }
+    // Every app that sent something: key → { name, icon, desktop, last, recent (ms in the last week), quiet (asked for silence) }
     readonly property var apps: appsFile.apps
     readonly property var appKeys: Object.keys(apps).sort((a, b) => apps[b].last - apps[a].last)
     function appKey(n) { return (n.desktopEntry || n.appName || "unknown").toLowerCase(); }
-    // Nombre para mostrar: el de su .desktop si se encuentra ("Discord" en vez de "discord")
+    // Display name: the one in its .desktop if found ("Discord" instead of "discord")
     function appName(key) {
         const a = apps[key] ?? {};
         for (const id of [a.desktop, a.name]) { const n = id ? AppIcons.nameFor(id) : ""; if (n && n !== id) return n; }
@@ -101,8 +101,8 @@ Singleton {
         JsonAdapter { id: appsFile; property var apps: ({}) }
     }
 
-    // Qué suena (mockup 23·B): el aviso del shell con su propio evento (USB), nada si la app suena sola o pidió
-    // silencio, y si no el de urgente, alarma, el que trae la notificación o el de notificación
+    // What sounds: the shell's notice with its own event (USB), nothing if the app makes its own sound or asked
+    // for silence, otherwise urgent, alarm, the one the notification carries, or the notification one
     function playSound(n, app, urgent, alarm) {
         const h = n.hints ?? {};
         const event = h["x-shell-event"] ?? "";
@@ -138,8 +138,8 @@ Singleton {
                 root.arrived[n.id] = new Date();
                 const key = root.appKey(n);
                 root.record(n, key);
-                // Siempre queda en la lista del sidebar. Popup: si la app los muestra y, con No molestar, si es
-                // urgente, una alarma o una app permitida (según "During Do not disturb, still show")
+                // It always stays in the sidebar list. Popup: if the app shows them and, with Do not disturb, if it's
+                // urgent, an alarm or an allowed app (per "During Do not disturb, still show")
                 const app = root.appSettings(key);
                 const urgent = n.urgency === NotificationUrgency.Critical;
                 const alarm = /alarm/i.test(n.hints?.category ?? "");

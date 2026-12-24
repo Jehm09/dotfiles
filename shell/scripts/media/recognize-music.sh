@@ -46,7 +46,7 @@ SONGREC_PID=$!
 ( sleep "$TOTAL_DURATION" && kill "$SONGREC_PID" 2>/dev/null ) &
 
 while IFS= read -r line; do
-    # listen --json imprime solo los aciertos, cada uno en una línea de JSON compacto ("matches":[…], sin espacio)
+    # listen --json prints only the matches, each on one line of compact JSON ("matches":[…], no space)
     if [[ $line == \{* && $line == *'"track"'* ]]; then
         echo "$line"
         exit 0

@@ -136,14 +136,14 @@ hl.layer_rule({ match = { namespace = "indicator.*" }, ignore_alpha = 0.6})
 hl.layer_rule({ match = { namespace = "osk[0-9]*" }, blur = true})
 hl.layer_rule({ match = { namespace = "osk[0-9]*" }, ignore_alpha = 0.6})
 
--- Capas del shell (namespace "shell:*"). Las que animan solas no llevan la animación de Hyprland,
--- para que no se sumen dos animaciones.
+-- Shell layers (namespace "shell:*"). The ones that animate themselves don't get Hyprland's animation,
+-- so two animations don't stack.
 hl.layer_rule({ match = { namespace = "shell:.*" }, blur = true })
 hl.layer_rule({ match = { namespace = "shell:.*" }, blur_popups = true })
 hl.layer_rule({ match = { namespace = "shell:.*" }, ignore_alpha = 0.79 })
 hl.layer_rule({ match = { namespace = "shell:bar" }, animation = "slide" })
 hl.layer_rule({ match = { namespace = "shell:(sidebar|notifications|launcher|osd|session|media|lockpreview|region)" }, no_anim = true })
--- Launcher sin blur: sus tarjetas son opacas y, al desvanecerse, el blur se cortaba de golpe a mitad de la animación
+-- Launcher without blur: its cards are opaque and, while fading, the blur cut off abruptly mid-animation
 hl.layer_rule({ match = { namespace = "shell:(clock|background|region|launcher)" }, blur = false })
 hl.layer_rule({ match = { namespace = "shell:(clock|background)" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "shell:session" }, ignore_alpha = 0 })
@@ -151,14 +151,14 @@ hl.layer_rule({ match = { namespace = "shell:session" }, ignore_alpha = 0 })
 -- Launchers need to be FAST
 hl.layer_rule({ match = { namespace = "gtk4-layer-shell" }, no_anim = true})
 
--- Update del sistema (Settings → Update / pantalla de sesión): kitty maximizada, como SUPER+D
+-- System update (Settings → Update / session screen): maximized kitty, like SUPER+D
 hl.window_rule({match = {class = "^(dotfiles-update)$" }, maximize = true})
 
--- Juegos marcados como "game": FreeSync en modo 3 (Settings → Display → "Fullscreen games & video")
--- solo se activa si la ventana declara su tipo, y los juegos de Steam/Proton/Wine (XWayland) nunca
--- lo hacen. steam_app_* = Steam y Proton, gamescope = sesiones de gamescope, *.exe = Wine/Lutris/Heroic.
+-- Games tagged as "game": FreeSync in mode 3 (Settings → Display → "Fullscreen games & video")
+-- only kicks in if the window declares its type, and Steam/Proton/Wine (XWayland) games never
+-- do. steam_app_* = Steam and Proton, gamescope = gamescope sessions, *.exe = Wine/Lutris/Heroic.
 hl.window_rule({match = {class = "^(steam_app_.*|gamescope|.*[.]exe)$" }, content = "game"})
 
--- Transición de colores (quickshell themeTransition): la captura congelada aparece y se va sin la
--- animación de capas de Hyprland, si no se vería un parpadeo al entrar y al salir.
+-- Color transition (quickshell themeTransition): the frozen capture appears and leaves without
+-- Hyprland's layer animation, otherwise it would flicker on enter and exit.
 hl.layer_rule({match = {namespace = "quickshell:themeTransition" }, no_anim = true})

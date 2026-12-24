@@ -5,10 +5,10 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Curva propia de ventiladores y bomba (Lighting → Devices → Custom, mockup 30) sobre la temperatura del líquido.
-// Se arrastran los puntos; doble clic agrega uno a la serie elegida y clic derecho lo quita. Desde 55 °C todo va
-// al 100 % y la bomba no baja de 50 % (lo impone lighting.py; acá se ve igual). Con preset (Quiet/Balanced/
-// Performance) solo muestra esa curva, sin editar; Quiet y Performance son de OpenLinkHub y miden la CPU.
+// Custom fan and pump curve (Lighting → Devices → Custom) over liquid temperature.
+// Drag the points; double click adds one to the chosen series and right click removes it. From 55 °C everything
+// runs at 100 % and the pump doesn't go below 50 % (lighting.py enforces it; shown the same here). With a preset
+// (Quiet/Balanced/Performance) it only shows that curve, read-only; Quiet and Performance come from OpenLinkHub and measure the CPU.
 Rectangle {
     id: root
     width: parent?.width ?? 0
@@ -27,11 +27,11 @@ Rectangle {
     readonly property real pumpMin: Lighting.curves?.pumpMin ?? 50
     readonly property var series: ({ fans: { label: "Fans", tone: Theme.primary }, pump: { label: "Pump", tone: Theme.tertiary } })
 
-    // Puntos editables (los de antes de fullAt); los de fullAt en adelante son fijos
+    // Editable points (the ones before fullAt); from fullAt on they're fixed
     property var fans: []
     property var pump: []
     property string active: "fans"
-    property var snapshot: null       // la curva al abrir, para Reset
+    property var snapshot: null       // the curve when opened, for Reset
 
     function editable(points) { return Array.from(points ?? []).filter(p => p[0] < fullAt).map(p => [p[0], p[1]]); }
     function balanced() { return Lighting.curves?.Balanced ?? null; }
@@ -51,9 +51,9 @@ Rectangle {
 
     function commit() { Lighting.setCustomCurve({ fans: fans, pump: pump }); }
     function full(points) { return points.concat([[fullAt, 100], [maxX, 100]]); }
-    // Lo que se dibuja de una serie: la propia con la zona fija, o la del preset
+    // What's drawn of a series: its own with the fixed zone, or the preset's
     function line(k) { return editing ? full(root[k]) : Array.from(presetCurve?.[k] ?? []).map(p => [p[0], p[1]]); }
-    // % de la serie a una temperatura (interpolación lineal, como se dibuja)
+    // A series' % at a temperature (linear interpolation, as drawn)
     function at(k, t) {
         const p = line(k);
         if (!p.length) return 0;
@@ -75,7 +75,7 @@ Rectangle {
         width: parent.width - Theme.s(24)
         spacing: Theme.s(8)
 
-        // Leyenda (editando, elige la serie a la que se agregan puntos) y ayuda
+        // Legend (when editing, picks the series points are added to) and help
         Item {
             width: parent.width; height: Theme.s(24)
             Row {
@@ -110,7 +110,7 @@ Rectangle {
             }
         }
 
-        // ---- gráfico ----
+        // ---- graph ----
         Item {
             id: chart
             width: parent.width
@@ -144,14 +144,14 @@ Rectangle {
                     g.lineWidth = 1;
                     for (let t = root.minX; t <= root.maxX; t += root.step) { g.beginPath(); g.moveTo(chart.px(t), T); g.lineTo(chart.px(t), T + H); g.stroke(); }
                     for (let v = 0; v <= 100; v += 25) { g.beginPath(); g.moveTo(L, chart.py(v)); g.lineTo(L + W, chart.py(v)); g.stroke(); }
-                    // mínimo de la bomba
+                    // pump minimum
                     if (root.editing) {
                         g.setLineDash([3, 4]);
                         g.strokeStyle = Qt.rgba(Theme.tertiary.r, Theme.tertiary.g, Theme.tertiary.b, 0.25);
                         g.beginPath(); g.moveTo(L, chart.py(root.pumpMin)); g.lineTo(L + W, chart.py(root.pumpMin)); g.stroke();
                         g.setLineDash([]);
                     }
-                    // Las de OpenLinkHub siguen hasta 200 °C: se recortan al gráfico
+                    // OpenLinkHub's go up to 200 °C: clipped to the graph
                     g.save();
                     g.beginPath(); g.rect(L, 0, W, chart.height); g.clip();
                     for (const k of root.active === "fans" ? ["pump", "fans"] : ["fans", "pump"]) {
@@ -207,7 +207,7 @@ Rectangle {
                 text: "Always 100 %"; color: Theme.textDim; font.pixelSize: Theme.s(10.5)
             }
 
-            // Doble clic en el fondo: agrega un punto a la serie elegida
+            // Double click on the background: adds a point to the chosen series
             MouseArea {
                 anchors.fill: parent
                 enabled: root.editing
@@ -278,7 +278,7 @@ Rectangle {
             }
         }
 
-        // ---- ahora y acciones ----
+        // ---- now and actions ----
         Item {
             width: parent.width; height: Theme.s(32)
             Label {
