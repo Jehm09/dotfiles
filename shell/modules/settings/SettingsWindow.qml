@@ -85,7 +85,7 @@ Scope {
                     { key: "interface", icon: "dashboard", title: "Interface", sub: "Search and on-screen display" },
                     { key: "calendar", icon: "calendar_month", title: "Calendar", sub: "Accounts, reminders, holidays" },
                     { key: "lock", icon: "lock", title: "Lock & login", sub: "Fingerprint and keyring" },
-                    { key: "services", icon: "apps", title: "Services", sub: "Weather" } ] },
+                    { key: "services", icon: "apps", title: "Services", sub: "Weather, translation and Claude accounts" } ] },
                 { title: "Maintenance", pages: [
                     { key: "monitor", icon: "monitoring", title: "System monitor", sub: "Live CPU, memory, GPU, disks and network" },
                     { key: "performance", icon: "speed", title: "Performance", sub: "Kernel, CPU and services" },

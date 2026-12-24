@@ -6,14 +6,14 @@ import Quickshell.Hyprland
 import qs.common
 
 // Recortes de pantalla con el selector propio (modules/region): captura al portapapeles, texto (OCR),
-// Google Lens y grabación. Mismos atajos globales que antes.
+// explicación del inglés (Claude Code), Google Lens y grabación. Mismos atajos globales que antes.
 //
 // Flujo: grim congela cada monitor en un PNG → se muestra el selector encima → al elegir la región
 // se recorta ese PNG (así lo que se ve es exactamente lo que se guarda).
 Singleton {
     id: root
     property bool active: false
-    property string action: "copy"        // copy | ocr | search | record | share
+    property string action: "copy"        // copy | ocr | explain | search | record | share
     // Región para compartir pantalla (modules/sharePicker): se avisa en vez de recortar
     signal sharePicked(string output, int x, int y, int w, int h)
     readonly property string dir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/shell-region"
@@ -29,8 +29,11 @@ Singleton {
     // Desde un panel que se está cerrando (sidebar): esperar a que desaparezca antes de congelar la pantalla
     function startAfterClose(kind) { delayedKind = kind; startDelay.restart(); }
     property string delayedKind: ""
+    Timer { id: explainHide; interval: 120; onTriggered: root.capture() }
     Timer { id: startDelay; interval: 450; onTriggered: root.start(root.delayedKind) }
     function capture() {
+        // El popup de Explain no debe salir en la captura nueva
+        if (Explain.active) { Explain.close(); explainHide.restart(); return; }
         const names = Quickshell.screens.map(s => s.name);
         grab.command = ["bash", "-c", "mkdir -p \"$1\"; shift; d=\"$1\"; shift; for o in \"$@\"; do grim -o \"$o\" \"$d/$o.png\" & done; wait",
             "_", dir, dir, ...names];
@@ -103,6 +106,10 @@ Singleton {
             Quickshell.execDetached(["bash", "-c", "cp \"$1\" \"$2\"; a=$2 b=$3 c=$4; shift 4; rm -f \"$@\"; \"$b\" \"$a\" \"$c\"",
                 "_", src, out, Paths.scripts + "/images/ocr-region.sh", px, ...frozenFiles]);
             break;
+        case "explain":
+            // Explain corre explain-region.py (recorta, pregunta a Claude Code, borra la imagen) y muestra el popup
+            Explain.run(screen, x, y, w, h, k, src, out, px, frozenFiles);
+            break;
         case "search":
             Quickshell.execDetached(["bash", "-c",
                 "magick \"$1\" -crop \"$2\" +repage \"$3\" && bash \"$4\" \"$3\" "
@@ -126,6 +133,7 @@ Singleton {
     GlobalShortcut { name: "screenScreenshot"; description: "Screenshot of the screen"; onPressed: root.screenshot(false) }
     GlobalShortcut { name: "screenScreenshotSave"; description: "Screenshot of the screen, saved"; onPressed: root.screenshot(true) }
     GlobalShortcut { name: "regionOcr"; description: "Text recognition"; onPressed: root.start("ocr") }
+    GlobalShortcut { name: "regionExplain"; description: "Explain English text"; onPressed: root.start("explain") }
     GlobalShortcut { name: "regionSearch"; description: "Google Lens"; onPressed: root.start("search") }
     GlobalShortcut { name: "regionRecord"; description: "Record region"; onPressed: root.start("record") }
 
@@ -133,6 +141,7 @@ Singleton {
         target: "region"
         function screenshot(): void { root.start("copy"); }
         function ocr(): void { root.start("ocr"); }
+        function explain(): void { root.start("explain"); }
         function search(): void { root.start("search"); }
         function record(): void { root.start("record"); }
         function cancel(): void { root.cancel(); }

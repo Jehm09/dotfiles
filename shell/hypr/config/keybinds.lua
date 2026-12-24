@@ -324,6 +324,11 @@ hl.bind("SUPER + SHIFT + X", hl.dsp.global("quickshell:regionOcr"), { descriptio
 hl.bind("SUPER + SHIFT + X", hl.dsp.exec_cmd(ocrFallbackCmd))
 hl.bind("SUPER + SHIFT + T", hl.dsp.global("quickshell:regionOcr"), { description = "Utilities: Copy text from a region (OCR)" })
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd(ocrFallbackCmd))
+--# Explicar el inglés de una región (cómics): Claude Code con la suscripción, ver scripts/images/explain-region.py
+hl.bind("SUPER + SHIFT + E", hl.dsp.global("quickshell:regionExplain"), { description = "Utilities: Explain English text in a region" })
+hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd(qsIsAlive ..
+    " || pidof slurp || { f=$(mktemp --suffix=.png) && grim -g \"$(slurp $SLURP_ARGS)\" \"$f\" && python3 -B " ..
+    scripts .. "/images/explain-region.py \"$f\" || rm -f \"$f\"; }"))
 --# Grabar
 hl.bind("SUPER + SHIFT + R", hl.dsp.global("quickshell:regionRecord"),
     { locked = true, description = "Utilities: Record a region (audio: Recorder setting)" })

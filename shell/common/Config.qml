@@ -271,6 +271,14 @@ Singleton {
                 property int refreshMinutes: 15
             }
 
+            // Explain (Super+Shift+E): modelo de Claude Code y días que se guardan las respuestas (0 = siempre)
+            property JsonObject translate: JsonObject {
+                property string model: "haiku"
+                // Cuenta de claude-swap (alias o email) con la que corre; vacío = el login activo
+                property string account: ""
+                property int keepDays: 30
+            }
+
             property JsonObject sound: JsonObject {
                 // Permitir volumen por encima de 100% (hasta 150%)
                 property bool overAmplify: false

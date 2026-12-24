@@ -149,7 +149,7 @@ Scope {
                     focus: true
                     Keys.onEscapePressed: RegionTools.cancel()
                     Keys.onPressed: e => {
-                        const k = { "1": "copy", "2": "ocr", "3": "search", "4": "record" }[e.text];
+                        const k = { "1": "copy", "2": "ocr", "3": "search", "4": "record", "5": "explain" }[e.text];
                         if (k && RegionTools.action !== "share") RegionTools.action = k;
                     }
                     onPositionChanged: m => { if (win.done) return; win.mx = m.x; win.my = m.y; if (pressed && !win.dragging && Math.hypot(m.x - win.sx, m.y - win.sy) > Theme.s(4)) win.dragging = true; }
@@ -188,7 +188,8 @@ Scope {
                                 { k: "copy", icon: "screenshot_region", label: "Screenshot" },
                                 { k: "ocr", icon: "document_scanner", label: "Text" },
                                 { k: "search", icon: "image_search", label: "Lens" },
-                                { k: "record", icon: "videocam", label: "Record" }
+                                { k: "record", icon: "videocam", label: "Record" },
+                                { k: "explain", icon: "translate", label: "Explain" }
                             ]
                             delegate: BarButton {
                                 required property var modelData

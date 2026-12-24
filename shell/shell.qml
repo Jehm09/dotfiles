@@ -44,6 +44,7 @@ ShellRoot {
     CalendarWindow {}
     RegionSelector {}
     RecordingFrame {}
+    ExplainPopup {}
     Lock {}
     PolkitDialog {}
     SharePicker {}

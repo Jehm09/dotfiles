@@ -130,6 +130,8 @@ Item {
         ["lock", "Unlock keyring", "gnome keyring"],
         ["lock", "Preview", "preview lock screen test"],
         ["services", "City", "weather location"],
+        ["services", "Translate", "translate explain english spanish comic manga manhwa claude model cache saved answers super shift e"],
+        ["services", "Claude accounts", "claude accounts cswap claude-swap add login alias usage limit switch work personal"],
         ["calendar", "API key", "holidays festivos keyring token"],
         ["disks", "Health", "disk drive smart nvme ssd failing errors wear life warn"],
         ["disks", "Clean", "disk space free junk cache pacman paccache paru yay mise docker trash coredump journal logs orphans", "Cleanup"],
