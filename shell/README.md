@@ -1,70 +1,43 @@
 # shell
 
-Shell de escritorio propio para Hyprland, hecho con [Quickshell](https://quickshell.org) (paquete
-oficial `quickshell` de Arch). Es el shell por defecto: `setup dotfiles` lo enlaza como
-`~/.config/quickshell/shell` y `hypr/*` dentro de `~/.config/hypr`. El de end-4 quedó en `../backup/` (fuera de git).
+My desktop shell for Hyprland, built with [Quickshell](https://quickshell.org) (the official Arch
+`quickshell` package). `setup dotfiles` links it as `~/.config/quickshell/shell` and links `hypr/*`
+into `~/.config/hypr`.
 
-Para probar cambios sin tocar la sesión:
+Saving any file reloads it live. To try changes without touching the running session:
 
 ```fish
-./dev            # reemplaza al shell actual mientras corre; Ctrl+C lo devuelve
-./dev alongside  # junto al actual (dos barras, sin notificaciones)
-./dev check      # arranca unos segundos, abre cada panel y muestra solo errores
-./session        # desde una TTY: sesión de Hyprland completa con hypr/ de acá y este shell
-./session --nested  # lo mismo, en una ventana dentro de la sesión actual
+./dev               # replaces the current shell while it runs; Ctrl+C brings it back
+./dev alongside     # next to the current one (two bars, no notification server)
+./dev check         # starts for a few seconds, opens every panel and prints only errors
+./session           # from a TTY: a full Hyprland session with this hypr/ and this shell
+./session --nested  # the same, in a window inside the current session
 ```
 
-Al guardar cualquier `.qml` se recarga solo (también en la sesión normal: el enlace apunta al repo).
+IPC from a terminal: `qs -p . ipc show` lists every target (sidebar, search, settings, lock, mpris…).
 
-La pantalla de bloqueo se puede ver sin bloquear: `qs -p . ipc call lock preview` (Esc la cierra), o
-Settings → Lock screen → Preview.
+## Layout
 
-## Estructura
+- `shell.qml`: entry point. `greeter.qml`: the login screen (greetd), same look as the lock screen.
+- `common/`: `Theme` (matugen colors, shapes, curves), `Config` (`~/.config/settings/shell/config.json`),
+  `Paths`, `AppIcons` and the shared `widgets/`.
+- `services/`: system data and logic (audio, media, network, notifications, search, recording,
+  wallpapers, weather, updates…).
+- `modules/`: the UI. `bar/`, `sidebar/` (Super+N), `launcher/` (tap Super), `overview/`, `settings/`
+  (Super+I), `lock/`, `notifications/`, `osd/`, `session/`, `media/`, `region/` (screenshot, OCR,
+  Lens, recording), `overlay/`, `wallpaperSelector/` and a few more.
+- `hypr/`: the Hyprland config in Lua. `hyprland.lua` loads `config/*.lua` in order; per-machine files
+  (`monitors.lua`, `workspaces.lua`, `keyboard.lua`) live in `~/.config/hypr` and are not in the repo.
+- `matugen/`: color templates (shell, Hyprland, GTK, Qt, fuzzel, Zed).
+- `scripts/`: what runs outside QML, grouped by topic; index in [scripts/README.md](scripts/README.md).
+- `tools/shellctl/`: Rust binary for what runs often or all the time (workspaces, displays, idle,
+  colors, camera, Bluetooth player…). Built by `setup dotfiles`, `./dev` and `./session`.
 
-- `shell.qml` — punto de entrada.
-- `common/` — `Theme` (colores de matugen, formas, curvas), `Config` (`~/.config/settings/shell/config.json`),
-  `AppIcons` (íconos de apps y notificaciones, nunca rotos) y `widgets/`.
-- `services/` — datos del sistema y lógica: recursos, clima, grabación, updates, notificaciones,
-  minimizadas, búsqueda (`Search`), música (`Media`), OSD, sesión, fondos, tareas y temporizadores,
-  recortes de pantalla (`RegionTools`), animaciones de Hyprland (`HyprAnimations`).
-- `modules/bar/` — la barra; cada zona y su orden se configuran en `bar.left/center/right` (o en Settings → Bar).
-- `modules/background/` — fondo de pantalla (el de `switchwall.sh`) y reloj del escritorio (se arrastra).
-- `modules/notifications/` — popups de notificación.
-- `modules/sidebar/` — sidebar derecho (Super+N): botones rápidos, sliders, música, notificaciones,
-  mezclador, calendario / tareas / temporizador y páginas de Wi-Fi y Bluetooth.
-- `modules/launcher/` — búsqueda (soltar Super): apps, cálculo, comando, web; `;` portapapeles,
-  `:` emoji; sin texto muestra los workspaces con vista previa (arrastrar ventanas entre ellos).
-- `modules/lock/` — bloqueo (PAM + huella, desbloquea el keyring).
-- `modules/settings/` — Settings (Super+I): inicio en grilla, riel, Ctrl+F; páginas en `pages/`.
-- `modules/osd/`, `modules/session/`, `modules/media/` — volumen/brillo, menú de sesión
-  (Ctrl+Alt+Supr), controles de música (Super+M).
-- `modules/Shortcuts.qml` — atajos globales e IPC sueltos.
-- `hypr/` — config de Hyprland en Lua. `hyprland.lua` solo carga, en orden, `config/variables.lua`
-  (apps), `env.lua`, `autostart.lua`, `general.lua` (aspecto y entrada), `rules.lua`, `keybinds.lua` y
-  `overrides.lua` (lo que cambia el shell, p. ej. modo juego). Lo generado no está acá: las animaciones
-  de Settings van a `~/.local/state/shell/`, y los colores de matugen se leen de ahí
-  (`hypr-colors.lua`, la plantilla de `matugen/`) o, si todavía no existe, de `~/.config/hypr/hyprland/colors.lua`.
-  Pantallas y teclado de cada equipo (`monitors.lua`, `workspaces.lua`, `keyboard.lua`) se leen de `~/.config/hypr`.
-- `matugen/` — config y plantillas propias de matugen (shell, Hyprland, GTK, KDE/Qt, fuzzel, Zed).
-- `scripts/` — lo que se ejecuta por fuera de QML, por tema (`colors/`, `display/`, `idle/`…); índice en `scripts/README.md`.
-- `tools/shellctl/` — binario en Rust para lo que corre muchas veces o todo el tiempo: `ws` (workspaces),
-  `display` (pantallas), `idle`, `colors` (fondo/tema → matugen, kitty, Qt). `setup dotfiles`, `./dev` y
-  `./session` lo compilan con el `rust` de pacman.
+Settings live in `~/.config/settings/shell/config.json` and state in `~/.local/state/shell/`. The
+shared `~/.config/settings/quickshell/config.json` (wallpaper, monitors, theme) is backed up daily to
+`~/.local/state/shell/config-backups`.
 
-IPC desde la terminal: `qs -p . ipc show` lista todo (sidebar, search, settings, lock, mpris, …).
+## Credits
 
-## Compatibilidad con lo que ya existe
-
-Mismos atajos de Hyprland: el shell registra los mismos `GlobalShortcut` (`quickshell:…`) y usa
-los mismos scripts. Sigue usando el archivo de end-4 `~/.config/settings/quickshell/config.json`
-(fondo, monitores, tema: lo escriben los scripts), `states.json` y los colores de matugen. La config
-propia del shell está en `~/.config/settings/shell/config.json` y su estado en `~/.local/state/shell/`.
-
-Sin hacer todavía: teclado en pantalla (Super+K), overlay de widgets (Super+G), selector de región
-propio con recuadros de ventanas (por ahora es `slurp`), y algunas páginas de Settings (editor de
-monitores, calendario, rendimiento, update), que abren las de end-4 desde Settings → Old settings.
-
-## Créditos
-
-Basado en ideas y estructura de [illogical-impulse](https://github.com/end-4/dots-hyprland) de
-end-4 (GPL-3.0), que fue la base de esta configuración hasta diciembre de 2026.
+Built on ideas and structure from [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland)
+(GPL-3.0), which was the base of this setup until December 2026.

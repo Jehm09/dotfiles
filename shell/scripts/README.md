@@ -1,41 +1,51 @@
 # scripts
 
-Todo lo que el shell y Hyprland ejecutan por fuera de QML, agrupado por tema (no por lenguaje).
-Solo está lo que algo usa; si un script deja de llamarse desde ningún lado, se borra.
+Everything the shell and Hyprland run outside QML, grouped by topic (not by language).
+Only what something uses is here; a script nothing calls anymore gets deleted.
 
-| Carpeta | Qué hace | Lo llama |
+| Folder | What it does | Called by |
 |---|---|---|
-| `apps/` | `launch_first_available.sh` (la primera app instalada de una lista), `launch_browser.sh`, `open-in-editor.sh` | `hypr/config/variables.lua`, Settings → Themes |
-| `calendar/` | `calendar_sync.py` (eventos de Evolution → JSON), `notify.sh` (aviso con "abrir"/"unirse") | `services/CalendarEvents` |
-| `colors/` | `switchwall.sh` (cambiar fondo y regenerar colores), matugen/temas fijos (`themes/`), y cómo se aplican a terminal, VS Code, KDE/Qt | Settings → Themes/Background, `services/Wallpapers` |
-| `cursor/` | `cursors.py`: temas de cursor instalados con vistas previas, y aplicar uno (Hyprland, gsettings, `hypr-cursor.lua`) | Settings → Appearance |
+| `apps/` | `launch_first_available.sh` (first installed app from a list), `launch_browser.sh`, `open-in-editor.sh` | `hypr/config/variables.lua`, Settings → Themes |
+| `audio/` | `equalizer.py`, `noise_suppression.py`: PipeWire filter-chains (equalizer, mic RNNoise) | Settings → Sound |
+| `bluetooth/` | `bt_agent.py`: BlueZ pairing agent (PIN / confirm) | Settings → Bluetooth |
+| `calendar/` | `calendar_sync.py` (Evolution events → JSON), `notify.sh` (reminder with "open"/"join") | `services/CalendarEvents` |
+| `colors/` | `switchwall.sh` (change wallpaper and regenerate colors), fixed themes (`themes/`) and how they reach the terminal, VS Code, KDE/Qt | Settings → Themes/Background, `services/Wallpapers` |
+| `cursor/` | `cursors.py`: installed cursor themes with previews, and applying one | Settings → Appearance |
 | `gaming/` | `mangohud-toggle.sh` | Super+Shift+G |
-| `greeter/` | instalar y sincronizar el greeter de greetd | `setup` (`cmd/lib/greeter.sh`) |
-| `hyprland/` | `hyprconfigurator.py`: cambia valores en `hypr/config/overrides.lua` (modo juego) | `services/Toggles` |
-| `idle/` | `resume-repaint.sh` (repinta al volver de suspensión) | `hypr/hypridle.conf` |
-| `images/` | `ocr-region.sh`, `lens-search.sh`, `snip_to_search.sh` (recorte → OCR / Google Lens); `viewer-refit.sh` (visor: ventana al tamaño de la imagen girada); `wallpaper-fit.sh` (copia ajustada de fondos enormes, en ~/.cache/shell/wallpapers) | `services/RegionTools`, Super+Shift+A, `services/ImageViewer`, `services/IiConfig` |
-| `keyring/` | desbloquear y leer secretos del keyring | bloqueo, festivos del calendario |
-| `lighting/` | `lighting.py`: luces RGB (OpenLinkHub para Corsair, OpenRGB para placa y RAM), pantalla del AIO, encender/apagar | `services/Lighting`, Settings → Lighting |
-| `media/` | `recognize-music.sh` (qué canción suena); `cava.conf` (espectro del reproductor, salida raw 0–100) | sidebar → Recognize; `services/Cava.qml` |
-| `search/` | `fuzzel-emoji.sh` (lista de emojis; también la usa la búsqueda `:`) | `services/Search`, atajo de emoji |
-| `session/` | `start_geoclue_agent.sh` (ubicación para clima/luz nocturna) | `hypr/config/autostart.lua` |
-| `user/` | `picture.sh`: tu foto recortada a 512 × 512 (GIF sigue animado) y `~/.face` | Settings → Lock & login |
-| `videos/` | `record.sh` (grabar pantalla o región) | `services/RegionTools`, Ctrl+Alt+R |
+| `greeter/` | install and sync the greetd login screen | `setup` (`cmd/lib/greeter.sh`), Settings → Lock screen |
+| `hyprland/` | `hyprconfigurator.py`: edits values in `hypr/config/overrides.lua` (game mode) | `services/Toggles` |
+| `idle/` | `resume-repaint.sh` (repaints after suspend) | `hypr/hypridle.conf` |
+| `images/` | `ocr-region.sh`, `lens-search.sh`, `snip_to_search.sh` (region → OCR / Google Lens), `explain-region.py` (translate/explain with Claude), `viewer-refit.sh`, `wallpaper-fit.sh` (smaller copies of huge wallpapers), `thumbs.py` (wallpaper thumbnails) | `services/RegionTools`, `services/ImageViewer`, `services/IiConfig`, `common/WallpaperThumbs` |
+| `keyboard/` | `set_layout.sh`: this machine's keyboard layout (Hyprland and greeter) | Settings → Keybinds |
+| `keyring/` | unlock the keyring and read secrets | lock screen, calendar holidays |
+| `lighting/` | `lighting.py`: RGB (OpenLinkHub for Corsair, OpenRGB for board and RAM), AIO screen, on/off | `services/Lighting`, Settings → Lighting |
+| `media/` | `recognize-music.sh` (what song is playing), `cava.conf` (player spectrum, raw 0–100 output) | sidebar, `services/Cava` |
+| `monitor/` | `sample.py`: one JSON sample per second (CPU, RAM, GPU, disks, network, processes) while the page is open | Settings → System monitor |
+| `network/` | `nm.py`: NetworkManager connections and Tailscale | Settings → Network |
+| `search/` | `fuzzel-emoji.sh` (emoji list, also used by the `:` search) | `services/Search`, emoji shortcut |
+| `session/` | `start_geoclue_agent.sh` (location for weather/night light), `claim-session.sh` (closes other desktops' polkit and notification servers) | `hypr/config/autostart.lua`, `services/SessionClaim` |
+| `system/` | `launch-shell.sh`, `shell-update.sh`, `config-backup.sh` (config.json backups); data for Settings: `about.py`, `cleanup.py`, `disk_health.py`, `startup.py` | `autostart.lua`, `services/IiConfig`, `services/ShellRepo`, Settings |
+| `user/` | `picture.sh`: your picture cropped to 512 × 512 (GIFs stay animated) and `~/.face` | Settings → Lock & login |
+| `videos/` | `record.sh` (record the screen or a region) | `services/RegionTools`, Ctrl+Alt+R |
 
-Lo que corre muchas veces o todo el tiempo va en Rust, en `../tools/shellctl` (un solo binario que habla
-directo con el socket de Hyprland):
+What runs often or all the time is in Rust, in `../tools/shellctl` (one binary that talks to the
+Hyprland socket directly):
 
-| Comando | Qué hace | Lo llama |
+| Command | What it does | Called by |
 |---|---|---|
-| `shellctl ws` | workspaces por monitor: slot anterior/siguiente (circular), tecla N, mover ventana; `--dry-run` muestra sin hacer | Super+rueda, Super+1…5, rueda en la barra |
-| `shellctl display watch` | demonio: al guardarse Settings → Display aplica solo lo que cambió (monitores, orden, workspaces) | `hypr/config/autostart.lua` |
-| `shellctl display apply-monitors` / `apply-workspaces [--reset-focus]` | escriben `~/.config/hypr/monitors.lua` / `workspaces.lua` y lo aplican ya; `--dry-run` muestra sin hacer | `display watch` (o a mano) |
-| `shellctl display primary` | primario de XWayland = primero de `display.order` (Steam y juegos X11 abren ahí) | `hypr/hyprland.lua` (al arrancar y al conectar monitores) |
-| `shellctl display sync-greeter` | `display.order` → `/etc/greetd/greeter-output` (si el archivo es tuyo) | `apply-monitors` |
-| `shellctl idle` | demonio: pausa hypridle con una ventana en pantalla completa o "Keep awake", y lo reinicia si cambia `hypridle.conf` | `hypr/config/autostart.lua` |
-| `shellctl camera watch` / `set ID on\|off` / `steady-fps ID on\|off` / `hdr ID on\|off` | cámaras USB: quién las usa (JSON por cambio), apagarlas sin contraseña (`authorized` + rebind de uvcvideo; regla `packages/udev/70-camera-toggle.rules`), fps fijos con poca luz y HDR de la Kiyo Pro | `services/Webcam`, Settings → Camera |
-| `shellctl mic-button` | demonio: el botón de mute de un micrófono USB (BTN_0, Seiren X) alterna el mute de ese micrófono en PipeWire; `--list` muestra los encontrados | `hypr/config/autostart.lua` |
-| `shellctl share-picker` | selector para compartir pantalla: xdph lo lanza sin argumentos (`~/.config/hypr/xdph.conf`, generado por setup); pasa las listas de xdph a JSON, abre `modules/sharePicker` por IPC y devuelve `[SELECTION]…`; sin shell abre `hyprland-share-picker` | xdg-desktop-portal-hyprland |
+| `shellctl ws` | per-monitor workspaces: previous/next slot (wraps), key N, move window; `--dry-run` shows without doing | Super+wheel, Super+1…5, wheel on the bar |
+| `shellctl display watch` | daemon: when Settings → Display is saved, applies only what changed (monitors, order, workspaces) | `hypr/config/autostart.lua` |
+| `shellctl display apply-monitors` / `apply-workspaces [--reset-focus]` | write `~/.config/hypr/monitors.lua` / `workspaces.lua` and apply them; `--dry-run` shows without doing | `display watch` (or by hand) |
+| `shellctl display primary` | XWayland primary = first of `display.order` (Steam and X11 games open there) | `hypr/hyprland.lua` |
+| `shellctl display sync-greeter` | `display.order` → `/etc/greetd/greeter-output` (if the file is yours) | `apply-monitors` |
+| `shellctl idle` | daemon: pauses hypridle while a window is fullscreen or "Keep awake" is on, restarts it when `hypridle.conf` changes | `hypr/config/autostart.lua` |
+| `shellctl camera watch` / `set` / `steady-fps` / `hdr` | USB cameras: who is using them, turn them off without a password, steady fps in low light, Kiyo Pro HDR | `services/Webcam`, Settings → Camera |
+| `shellctl mic-button` | daemon: the mute button of a USB mic (BTN_0, Seiren X) toggles that mic in PipeWire | `hypr/config/autostart.lua` |
+| `shellctl bt-player` | Bluetooth headphone buttons (play/pause, next, previous) reach the active player: registers an MPRIS player with BlueZ | `services/Media` |
+| `shellctl usb-watch` | USB device plugged/unplugged notice: reads udev directly (no `udevadm monitor`), skips hubs and quick repeats | `services/UsbDevices` |
+| `shellctl colors` | wallpaper and color change in one process (rare cases still go through `colors/switchwall.sh`) | `colors/switchwall.sh`, Settings → Themes/Background |
+| `shellctl cache-clean` / `tray rescan` | clean old thumbnails and crash reports / bring back lost tray icons | `modules/Shortcuts` (daily / at startup) |
+| `shellctl share-picker` | screen share picker: xdph runs it, it opens `modules/sharePicker` and returns `[SELECTION]…`; without the shell it opens `hyprland-share-picker` | xdg-desktop-portal-hyprland |
 
-`videos/`, `images/`, `colors/` y `settings/` conservan sus rutas porque los atajos de end-4 las
-llaman por `$qsConfig` mientras corre `./dev`.
+`videos/`, `images/` and `colors/` keep their paths because end-4's keybinds call them through
+`$qsConfig` while `./dev` runs.
