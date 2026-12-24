@@ -22,9 +22,7 @@ Page {
 
     function setMain(desc) {
         // display.order en el config.json compartido; watch.sh lo aplica solo
-        Quickshell.execDetached(["bash", "-c",
-            "f=\"$1\"; jq --arg d \"$2\" '.display.order = ([$d] + ((.display.order // []) - [$d]))' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"",
-            "_", Paths.iiConfigJson, desc]);
+        IiConfig.write(".display.order", [desc, ...IiConfig.displayOrder.filter(d => d !== desc)]);
     }
 
     // ---------- editor de monitores ----------

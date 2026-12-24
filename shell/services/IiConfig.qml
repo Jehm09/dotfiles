@@ -86,20 +86,42 @@ Singleton {
         return unique.length ? unique : (wallpaperPath ? [wallpaperPath] : []);
     }
 
-    // Escribe un valor en el config.json compartido (jq). path estilo jq: ".appearance.palette.type"
-    function write(path, value, then) {
-        const cmd = "f=\"$1\"; jq --argjson v \"$2\" \"" + path + " = \\$v\" \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"" + (then ? " && " + then : "");
-        Quickshell.execDetached(["bash", "-c", cmd, "_", Paths.iiConfigJson, JSON.stringify(value)]);
-    }
-
-    // Varios valores de una vez (un solo jq, sin carreras): { ".a.b": valor, ... }
+    // Escribe en el config.json compartido. path estilo jq: ".appearance.palette.type". El cambio se ve al instante
+    // (data) y se guarda en cola: un solo jq a la vez. Con varios jq sueltos (un slider arrastrándose) se pisaban el
+    // .tmp y el archivo quedaba vacío
+    function write(path, value, then) { writeMany({ [path]: value }, then); }
     function writeMany(values, then) {
-        const paths = Object.keys(values);
-        const expr = paths.map((p, i) => `${p} = $v${i}`).join(" | ");
-        const args = paths.reduce((acc, p, i) => acc.concat(["--argjson", `v${i}`, JSON.stringify(values[p])]), []);
-        const cmd = 'f="$1"; e="$2"; shift 2; jq "$@" "$e" "$f" > "$f.tmp" && mv "$f.tmp" "$f"' + (then ? " && " + then : "");
-        Quickshell.execDetached(["bash", "-c", cmd, "_", Paths.iiConfigJson, expr, ...args]);
+        const d = JSON.parse(JSON.stringify(data));
+        for (const p in values) { setPath(d, p, values[p]); queued[p] = values[p]; }
+        data = d;
+        if (then && !queuedThen.includes(then)) queuedThen.push(then);
+        flushDelay.restart();
     }
+    function setPath(obj, path, value) {
+        const keys = path.split(".").filter(k => k);
+        let o = obj;
+        for (const k of keys.slice(0, -1)) { if (typeof o[k] !== "object" || o[k] === null) o[k] = {}; o = o[k]; }
+        o[keys[keys.length - 1]] = value;
+    }
+    // Objetos JS planos: no se usan en bindings
+    property var queued: ({})
+    property var queuedThen: []
+    Timer { id: flushDelay; interval: 150; onTriggered: root.flush() }
+    function flush() {
+        const paths = Object.keys(queued);
+        if (writer.running || !paths.length) return;
+        const expr = paths.map((p, i) => `${p} = $v${i}`).join(" | ");
+        const args = paths.reduce((acc, p, i) => acc.concat(["--argjson", `v${i}`, JSON.stringify(queued[p])]), []);
+        // Solo se reemplaza el archivo si jq dejó algo (con la entrada vacía sale vacío y con código 0)
+        const cmd = 'f="$1"; e="$2"; shift 2; t=$(mktemp "$f.XXXXXX") || exit 1; '
+            + 'if jq "$@" "$e" "$f" > "$t" && [ -s "$t" ]; then chmod 644 "$t"; mv "$t" "$f"; else rm -f "$t"; exit 1; fi'
+            + queuedThen.map(t => " && " + t).join("");
+        queued = {};
+        queuedThen = [];
+        writer.command = ["bash", "-c", cmd, "_", Paths.iiConfigJson, expr, ...args];
+        writer.running = true;
+    }
+    Process { id: writer; onExited: root.flush() }
 
     // Temas fijos (scripts/colors/themes/themes.json) y cómo aplicarlos: el tema queda como el de su
     // modo y se pasa a ese modo; "wallpaper" vuelve a los colores del fondo (matugen)
@@ -139,13 +161,30 @@ Singleton {
         return src ? "file://" + src : "";
     }
 
+    // Copia de seguridad (scripts/system/config-backup.sh): se guarda un rato después de leerlo bien y, si aparece
+    // vacío o roto (y sigue así unos segundos: no es una escritura a medias), se vuelve a la última copia buena
+    readonly property string backupScript: Paths.scripts + "/system/config-backup.sh"
+    Timer { id: backupDelay; interval: 10000; onTriggered: Quickshell.execDetached([root.backupScript, "save"]) }
+    Timer { id: restoreDelay; interval: 3000; onTriggered: Quickshell.execDetached([root.backupScript, "restore"]) }
+
     FileView {
         path: Paths.iiConfigJson
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
-            try { root.data = JSON.parse(text()); root.ready = true; } catch (e) { console.warn("IiConfig:", e); }
+            try {
+                // Lo que sigue en cola no se pierde si llega antes una versión vieja del archivo
+                const d = JSON.parse(text());
+                for (const p in root.queued) root.setPath(d, p, root.queued[p]);
+                root.data = d;
+                root.ready = true;
+                restoreDelay.stop();
+                backupDelay.restart();
+            } catch (e) { console.warn("IiConfig:", e); restoreDelay.restart(); }
         }
-        onLoadFailed: error => { if (error === FileViewError.FileNotFound) root.ready = true; }
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound) root.ready = true;
+            restoreDelay.restart();
+        }
     }
 }
