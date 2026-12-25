@@ -79,17 +79,44 @@ Rectangle {
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }
             Flow {
-                visible: (root.notification?.actions?.length ?? 0) > 0
+                id: actionsFlow
+                // "default" isn't a button: it's what clicking the notification does (freedesktop spec).
+                // Electron apps (Discord) send it with an empty label.
+                readonly property var buttons: (root.notification?.actions ?? [])
+                    .filter(a => a.identifier !== "default" && (a.text ?? "").trim() !== "")
+                readonly property int count: buttons.length
+                readonly property real buttonPadding: Theme.s(10)
+                // Same-width buttons: one row if every label fits, otherwise two per row (a lone last one takes the row)
+                readonly property real oneRowWidth: (width - spacing * (count - 1)) / Math.max(1, count)
+                readonly property int columns: buttons.every(b => naturalWidth(b.text) <= oneRowWidth) ? count : Math.min(count, 2)
+                function naturalWidth(text) { return metrics.advanceWidth(text) + buttonPadding * 2; }
+                function widthFor(i) {
+                    if (i === count - 1 && count % columns === 1 && columns > 1) return width;
+                    return Math.floor((width - spacing * (columns - 1)) / Math.max(1, columns));
+                }
+                FontMetrics { id: metrics; font.family: Theme.font; font.pixelSize: Theme.s(12) }
+                visible: count > 0
                 width: parent.width
                 spacing: Theme.s(6)
                 topPadding: Theme.s(6)
                 Repeater {
-                    model: root.notification?.actions ?? []
+                    model: actionsFlow.buttons
                     delegate: BarButton {
+                        id: actionButton
                         required property var modelData
+                        required property int index
+                        width: actionsFlow.widthFor(index)
                         baseColor: Theme.layer4
-                        padding: Theme.s(10)
-                        Label { text: modelData.text; font.pixelSize: Theme.s(12) }
+                        padding: actionsFlow.buttonPadding
+                        // Emoji-only label (Discord's quick reaction): Qt doesn't fall back to the emoji font for a lone
+                        // regional indicator (🇦), so the whole label uses it (fontconfig's "emoji" alias)
+                        readonly property bool emojiOnly: /^[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D\u20E3\s]+$/u.test(modelData.text)
+                        Label {
+                            text: actionButton.modelData.text
+                            font.pixelSize: Theme.s(12)
+                            font.family: actionButton.emojiOnly ? "emoji" : Theme.font
+                            width: Math.min(implicitWidth, actionButton.width - actionButton.padding * 2)
+                        }
                         onClicked: modelData.invoke()
                     }
                 }
