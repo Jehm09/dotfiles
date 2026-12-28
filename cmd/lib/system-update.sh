@@ -47,7 +47,7 @@ PACMAN_DB_LOCK="/var/lib/pacman/db.lck"
 # Own sync db for checkupdates, so it never races end-4's Updates.qml on the default one.
 export CHECKUPDATES_DB="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/checkup-db"
 # Seconds to cancel the power off / reboot after a successful run.
-POWER_COUNTDOWN=10
+POWER_COUNTDOWN=5
 # The loader's Cancel button creates it, during the run or the countdown.
 POWER_CANCEL_FILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/dotfiles-system-update.cancel-power"
 
@@ -403,13 +403,17 @@ cmd_run() {
         final=warning
         title="System update finished with AUR failures"
     fi
-    _state "$final" "$msg"
+    # With a power off after, _power writes the final state already carrying the countdown: writing it here first
+    # left a moment with "finished, nothing pending" and the shell dropped the progress before the countdown
+    local powers=false
+    [[ -n "$_then" ]] && ((${#_unsigned[@]} == 0)) && powers=true
+    $powers || _state "$final" "$msg"
     step "Done"
     if [[ "$final" == ok ]]; then success "$msg"; else warn "$msg"; fi
     [[ -n "$reasons" ]] && sed 's/^/      /' <<<"$reasons"
     run_notify "$title" "$msg"
 
-    [[ -n "$_then" ]] && ((${#_unsigned[@]} == 0)) && _power "$final" "$msg"
+    $powers && _power "$final" "$msg"
     return 0
 }
 

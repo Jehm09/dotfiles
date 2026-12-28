@@ -30,6 +30,8 @@ Singleton {
     property string passFile: ""
     property string password: ""
     signal launched()
+    // A status check ended (ok or not)
+    signal checked()
 
     readonly property bool checking: statusProc.running
     property bool starting: false
@@ -40,7 +42,9 @@ Singleton {
     readonly property bool powerPending: powerAt > 0 && lockAlive
     property int powerSecondsLeft: 0
     property bool powerCancelled: false
-    readonly property bool busy: starting || running || powerPending
+    // Read straight from lastRun: through running/powerPending it blinked false for one notification when the run
+    // went from "running" to the countdown (one binding updated before the other), and the session menu left
+    readonly property bool busy: starting || (lockAlive && (lastRun?.state === "running" || (lastRun?.powerAt ?? 0) > 0))
     readonly property string currentStep: lastRun?.state === "running" ? (lastRun?.step ?? "") : ""
     readonly property var steps: lastRun?.state === "running" ? (lastRun?.steps ?? []) : []
     readonly property int stepIndex: steps.indexOf(currentStep)
@@ -114,13 +118,14 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             try {
-                const previous = root.lastRun?.state;
+                const wasActive = root.lastRun?.state === "running" || (root.lastRun?.powerAt ?? 0) > 0;
                 root.lastRun = JSON.parse(text());
                 // A run that fails instantly (preflight) ends before the lock is seen
                 if (root.starting && root.lastRun.state !== "running" && Date.parse(root.lastRun.started) >= root.launchedAt - 5000)
                     root.starting = false;
                 if (root.lastRun.state === "running" || (root.lastRun.powerAt ?? 0) > 0) lockProc.running = true;
-                else if (previous === "running") root.refresh();
+                // Run (or its countdown) over: the pending list changed
+                else if (wasActive) root.refresh();
             } catch (e) { root.lastRun = null; }
         }
         onLoadFailed: root.lastRun = null
@@ -130,9 +135,14 @@ Singleton {
         id: statusProc
         command: [root.setupPath, "update", "system", "--status"]
         stdout: StdioCollector {
-            onStreamFinished: { try { root.status = JSON.parse(text); } catch (e) { root.error = "Couldn't read the update status"; } }
+            onStreamFinished: {
+                try { root.status = JSON.parse(text); }
+                catch (e) { root.error = "Couldn't read the update status"; }
+                root.checked();
+            }
         }
-        onExited: code => { if (code !== 0) root.error = `Status check failed (exit code ${code})`; }
+        // Listeners may get checked() twice on a failure (output and exit): they only act on the first
+        onExited: code => { if (code !== 0) { root.error = `Status check failed (exit code ${code})`; root.checked(); } }
     }
 
     // The password goes in through stdin only: sudo -k checks it and it's left in a 0600 file in
