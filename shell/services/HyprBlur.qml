@@ -12,8 +12,9 @@ Singleton {
     readonly property string file: Paths.shellState + "/hypr-blur.lua"
     readonly property bool enabled: Config.options.appearance.blur
     // Panels with a translucent background; bar popovers are blurred with blur_popups. Not the launcher:
-    // it's opaque and the blur only showed as a sudden cut while it faded (choppy close)
-    readonly property string namespaces: "^shell:(bar|sidebar|notifications|media|osd|session)$"
+    // it's opaque and the blur only showed as a sudden cut while it faded (choppy close). Not the session
+    // menu either: blurred windows turned into a smudge, it uses a dark veil
+    readonly property string namespaces: "^shell:(bar|sidebar|notifications|media|osd)$"
 
     function lua() {
         return [

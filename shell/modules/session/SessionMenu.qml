@@ -112,7 +112,7 @@ Scope {
             Rectangle {
                 id: veil
                 anchors.fill: parent
-                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55)
+                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.82)
                 opacity: win.open ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 220 } }
                 MouseArea { anchors.fill: parent; onClicked: GlobalState.sessionOpen = false }
@@ -128,7 +128,7 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: Theme.s(4)
                     Label { anchors.horizontalCenter: parent.horizontalCenter; text: "Session"; color: Theme.textHi; font.pixelSize: Theme.s(24); font.weight: Font.Medium }
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: Uptime.text; color: Theme.textDim }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: Uptime.text; color: Theme.text }
                 }
 
                 Row {

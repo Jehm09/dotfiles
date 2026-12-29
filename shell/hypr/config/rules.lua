@@ -143,10 +143,10 @@ hl.layer_rule({ match = { namespace = "shell:.*" }, blur_popups = true })
 hl.layer_rule({ match = { namespace = "shell:.*" }, ignore_alpha = 0.79 })
 hl.layer_rule({ match = { namespace = "shell:bar" }, animation = "slide" })
 hl.layer_rule({ match = { namespace = "shell:(sidebar|notifications|launcher|osd|session|media|lockpreview|region)" }, no_anim = true })
+-- Session menu without blur: blurred windows turned into a smudge, it uses a dark veil.
 -- Launcher without blur: its cards are opaque and, while fading, the blur cut off abruptly mid-animation
-hl.layer_rule({ match = { namespace = "shell:(clock|background|region|launcher)" }, blur = false })
+hl.layer_rule({ match = { namespace = "shell:(clock|background|region|launcher|session)" }, blur = false })
 hl.layer_rule({ match = { namespace = "shell:(clock|background)" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "shell:session" }, ignore_alpha = 0 })
 
 -- Launchers need to be FAST
 hl.layer_rule({ match = { namespace = "gtk4-layer-shell" }, no_anim = true})
