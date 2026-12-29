@@ -24,7 +24,7 @@ Only what something uses is here; a script nothing calls anymore gets deleted.
 | `network/` | `nm.py`: NetworkManager connections and Tailscale | Settings → Network |
 | `search/` | `fuzzel-emoji.sh` (emoji list, also used by the `:` search) | `services/Search`, emoji shortcut |
 | `session/` | `start_geoclue_agent.sh` (location for weather/night light), `claim-session.sh` (closes other desktops' polkit and notification servers) | `hypr/config/autostart.lua`, `services/SessionClaim` |
-| `system/` | `launch-shell.sh`, `shell-update.sh`, `config-backup.sh` (config.json backups); data for Settings: `about.py`, `cleanup.py`, `disk_health.py`, `startup.py` | `autostart.lua`, `services/IiConfig`, `services/ShellRepo`, Settings |
+| `system/` | `launch-shell.sh`, `shell-update.sh`, `config-backup.sh` (config.json backups); data for Settings: `about.py`, `cleanup.py`, `disk_health.py`, `drive_specs.py` (rated speed of each drive), `startup.py` | `autostart.lua`, `services/IiConfig`, `services/ShellRepo`, Settings |
 | `user/` | `picture.sh`: your picture cropped to 512 × 512 (GIFs stay animated) and `~/.face` | Settings → Lock & login |
 | `videos/` | `record.sh` (record the screen or a region) | `services/RegionTools`, Ctrl+Alt+R |
 
@@ -47,5 +47,4 @@ Hyprland socket directly):
 | `shellctl cache-clean` / `tray rescan` | clean old thumbnails and crash reports / bring back lost tray icons | `modules/Shortcuts` (daily / at startup) |
 | `shellctl share-picker` | screen share picker: xdph runs it, it opens `modules/sharePicker` and returns `[SELECTION]…`; without the shell it opens `hyprland-share-picker` | xdg-desktop-portal-hyprland |
 
-`videos/`, `images/` and `colors/` keep their paths because end-4's keybinds call them through
-`$qsConfig` while `./dev` runs.
+Before a commit: `./setup check` (or `./setup check --hook` once, to run it on every commit).

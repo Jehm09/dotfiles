@@ -23,6 +23,7 @@ Column {
         const d = new Date(ms), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ms).setHours(0, 0, 0, 0)) / 86400000);
         return (days === 0 ? "Today" : days === 1 ? "Yesterday" : Qt.locale().toString(d, "d MMM")) + " " + Qt.formatTime(d, "HH:mm");
     }
+    function speed(mbs) { return mbs > 0 ? num(mbs) + " MB/s" : ""; }
     function num(n) { return Number(n).toLocaleString(Qt.locale("en_US"), "f", 0).replace(/,/g, " "); }
 
     property bool asking: false
@@ -49,6 +50,7 @@ Column {
         Rectangle {
             id: card
             required property var modelData
+            readonly property var speeds: DiskHealth.speedOf(modelData)
             readonly property var st: root.states[modelData.state] ?? root.states.ok
             width: root.width
             implicitHeight: Theme.s(96)
@@ -68,7 +70,7 @@ Column {
                 spacing: Theme.s(1)
                 Label { width: parent.width; text: `${card.modelData.model.replace(/\s*\d+(\.\d+)?\s*[TG]B$/i, "")} · ${root.tb(card.modelData.bytes)}`; color: Theme.textHi; font.weight: Font.Medium }
                 Label { width: parent.width; color: Theme.textDim; font.pixelSize: Theme.s(12)
-                    text: [DiskHealth.nameOf(card.modelData).replace(/n1$/, ""), DiskHealth.roleOf(card.modelData)].filter(s => s).join(" · ") }
+                    text: [DiskHealth.nameOf(card.modelData).replace(/n1$/, ""), DiskHealth.speedOf(card.modelData).link, DiskHealth.roleOf(card.modelData)].filter(s => s).join(" · ") }
                 Row {
                     topPadding: Theme.s(6)
                     spacing: Theme.s(20)
@@ -78,8 +80,12 @@ Column {
                             { k: "Written", v: root.tb(card.modelData.written ?? 0) },
                             { k: "Powered on", v: root.num(card.modelData.hours ?? 0) + " h" },
                             { k: "Errors", v: card.modelData.newErrors > 0 ? `${card.modelData.newErrors} new` : root.num(card.modelData.errors ?? 0),
-                              warn: card.modelData.newErrors > 0 }
-                        ]
+                              warn: card.modelData.newErrors > 0 },
+                            // The maker's figures; for a model that isn't listed, what its connection allows
+                            { k: "Max read", v: root.speed(card.speeds.read) },
+                            { k: "Max write", v: root.speed(card.speeds.write) },
+                            { k: "Connection limit", v: root.speed(card.speeds.read ? 0 : card.speeds.linkMax) }
+                        ].filter(m => m.v !== "")
                         Column {
                             required property var modelData
                             Label { text: modelData.k; color: Theme.textDim; font.pixelSize: Theme.s(11.5) }

@@ -25,6 +25,8 @@ Singleton {
     readonly property var rank: ({ ok: 0, watch: 1, failing: 2 })
 
     function roleOf(drive) { return roles[drive.serial]?.role ?? ""; }
+    // { link, linkMax, read, write } in MB/s (scripts/system/drive_specs.py)
+    function speedOf(drive) { return roles[drive.serial] ?? {}; }
     function nameOf(drive) { return roles[drive.serial]?.name ?? drive.device.replace("/dev/", ""); }
     function load() {}   // shell.qml calls it at startup so the notice works without opening Settings
 

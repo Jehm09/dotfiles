@@ -17,12 +17,17 @@ Page {
     property var info: null
     Process {
         running: true
-        command: ["python3", Quickshell.shellPath("scripts/system/about.py")]
+        command: ["python3", "-B", Quickshell.shellPath("scripts/system/about.py")]
         stdout: StdioCollector { onStreamFinished: { try { page.info = JSON.parse(text); } catch (e) {} } }
     }
 
     // MemTotal excludes what the firmware reserves: round to a multiple of 2 GB (what the label says)
     function ramText(bytes) { return `${Math.ceil(bytes / 1073741824 / 2) * 2} GB`; }
+    // The maker's speed; for a model that isn't listed, what its connection allows
+    function speedText(d) {
+        const n = mbs => mbs.toLocaleString(Qt.locale("en_US"), "f", 0).replace(/,/g, " ");
+        return d.read ? `up to ${n(d.read)} MB/s read, ${n(d.write)} MB/s write` : d.linkMax ? `connection up to ${n(d.linkMax)} MB/s` : "";
+    }
     function sizeText(bytes) { return bytes >= 1099511627776 ? `${(bytes / 1099511627776).toFixed(1)} TB` : `${Math.round(bytes / 1073741824)} GB`; }
     // ---------- header ----------
     Rectangle {
@@ -82,7 +87,7 @@ Page {
             SettingRow {
                 id: diskRow
                 required property var modelData
-                icon: "hard_drive"; label: "Storage"; description: `${modelData.kind} · /dev/${modelData.dev}`
+                icon: "hard_drive"; label: "Storage"; description: [modelData.link || modelData.kind, `/dev/${modelData.dev}`, page.speedText(modelData)].filter(x => x).join(" · ")
                 Label { text: `${diskRow.modelData.model} · ${diskRow.modelData.sizeText}`; color: Theme.textDim }
             }
         }

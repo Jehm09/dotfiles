@@ -25,7 +25,7 @@ ExecStart=/usr/bin/python3 -B {LIB} check
 Nice=10
 IOSchedulingClass=idle
 """
-TIMER_TEXT = f"""[Unit]
+TIMER_TEXT = """[Unit]
 Description=Read disk health (SMART) daily and at boot
 
 [Timer]
@@ -142,8 +142,10 @@ def short(model):
 
 
 def cmd_roles(_):
-    """{ serial: { name, model, role } } with what's on each disk"""
-    tree = json.loads(subprocess.run(["lsblk", "-J", "-o", "NAME,TYPE,FSTYPE,MOUNTPOINTS,UUID,MODEL,SERIAL"],
+    """{ serial: { name, model, role, link, read, write… } } with what's on each disk and its speed"""
+    # Here and not above: the root copy in /usr/local/lib only runs `check` and has no drive_specs.py beside it
+    from drive_specs import specs
+    tree = json.loads(subprocess.run(["lsblk", "-J", "-b", "-o", "NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,UUID,MODEL,SERIAL"],
                                      capture_output=True, text=True, check=True).stdout)["blockdevices"]
     disks = [d for d in tree if d["type"] == "disk" and not d["name"].startswith(("zram", "loop"))]
     parts = {d["name"]: d.get("children", []) for d in disks}
@@ -166,7 +168,9 @@ def cmd_roles(_):
                 roles += [m for m in mounts if m != "/"]
         roles = sorted(dict.fromkeys(roles), key=lambda r: not r.startswith("Linux system"))
         role = ", ".join(roles[:-1]) + " and " + roles[-1] if len(roles) > 1 else (roles[0] if roles else "Not in use")
-        out[(d.get("serial") or d["name"]).strip()] = {"name": d["name"], "model": (d.get("model") or "").strip(), "role": role}
+        out[(d.get("serial") or d["name"]).strip()] = {
+            "name": d["name"], "model": (d.get("model") or "").strip(), "role": role,
+            **specs(d["name"], d.get("model") or "", int(d.get("size") or 0))}
     print(json.dumps(out))
 
 

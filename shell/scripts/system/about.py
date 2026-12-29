@@ -6,6 +6,8 @@ import os
 import re
 import subprocess
 
+from drive_specs import specs
+
 
 def read(path, default=""):
     try:
@@ -93,7 +95,7 @@ def disks():
             continue
         model = read(f"{base}/device/model") or dev
         kind = "NVMe" if dev.startswith("nvme") else ("HDD" if read(f"{base}/queue/rotational") == "1" else "SSD")
-        out.append({"dev": dev, "model": model, "size": size, "sizeText": size_text(size), "kind": kind})
+        out.append({"dev": dev, "model": model, "size": size, "sizeText": size_text(size), "kind": kind, **specs(dev, model, size)})
     return out
 
 
