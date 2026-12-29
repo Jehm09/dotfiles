@@ -1,4 +1,13 @@
 
+# Homebrew (macOS): before asdf, whose shims must win
+for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew
+    if test -x $_brew
+        $_brew shellenv fish | source
+        break
+    end
+end
+set --erase _brew
+
 # ASDF configuration code
 if test -z $ASDF_DATA_DIR
     set _asdf_shims "$HOME/.asdf/shims"
@@ -30,7 +39,7 @@ end
 # Commands to run in interactive sessions can go here
 if status is-interactive
     # Path
-    set -gx PATH /home/joe/.local/bin $PATH
+    set -gx PATH $HOME/.local/bin $PATH
 
     # Tools
     bash ~/.config/fastfetch/random.sh
@@ -58,10 +67,11 @@ if status is-interactive
     alias clear "printf '\033[2J\033[3J\033[1;1H'"
     alias celar "printf '\033[2J\033[3J\033[1;1H'"
     alias claer "printf '\033[2J\033[3J\033[1;1H'"
-    alias pamcan pacman
-    alias q 'qs -c ii'
-    # The Arch package installs Zed as `zeditor` (`zed` clashes with another binary)
-    alias zed zeditor
+    if test (uname) = Linux
+        alias pamcan pacman
+        # The Arch package installs Zed as `zeditor` (`zed` clashes with another binary)
+        alias zed zeditor
+    end
     if test "$TERM" != "linux"
         alias ls 'eza --icons'
     end

@@ -437,7 +437,7 @@ cmd_check() {
     step "Hyprland greeter config parses"
     if [[ ! -f "$HYPRLAND_GREETER_CONF" ]]; then
         error "$HYPRLAND_GREETER_CONF missing — run 'setup greeter apply'"; fail=1
-    elif Hyprland --verify-config -c "$HYPRLAND_GREETER_CONF" 2>&1 | grep -qx 'config ok'; then
+    elif grep -qx 'config ok' <<<"$(Hyprland --verify-config -c "$HYPRLAND_GREETER_CONF" 2>&1)"; then
         success "$HYPRLAND_GREETER_CONF accepted"
     else
         error "Hyprland rejects $HYPRLAND_GREETER_CONF:"
@@ -450,7 +450,7 @@ cmd_check() {
     # The greeter runs as `greeter`. libseat prefers seatd when its socket exists
     # and will NOT fall back to logind if it cannot read it.
     if systemctl is-enabled seatd &>/dev/null; then
-        if id -nG greeter 2>/dev/null | grep -qw seat; then
+        if grep -qw seat <<<"$(id -nG greeter 2>/dev/null)"; then
             success "seatd enabled and greeter is in the seat group"
         else
             error "seatd is enabled but greeter is not in the seat group"

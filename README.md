@@ -34,6 +34,22 @@ It installs the desktop and app packages, the boot menu (Limine), the login scre
 config links and fish as the login shell. Any step can be re-run alone:
 `./setup post --only greeter`, `./setup post --skip apps,hwfix`.
 
+### macOS
+
+With [Homebrew](https://brew.sh) installed:
+
+```bash
+./setup mac --dry-run   # what would change
+./setup mac             # tools, configs (kitty, fish, yazi, Zed, AeroSpace…) and fish as login shell
+```
+
+### Only the development tools (Arch or macOS)
+
+```bash
+./setup dev --dry-run   # what is missing
+./setup dev
+```
+
 ### Only the configs
 
 On an Arch system that already has the packages:

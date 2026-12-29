@@ -12,13 +12,13 @@
 #   1   multilib   enable the [multilib] repo (Steam, 32-bit apps)
 #   2   aur        install yay / paru / both — steps 3+ install through it
 #   3   desktop    deps-hyprland + deps-quickshell + Python venv
-#   4   apps       everything in apps.conf (official + AUR)
+#   4   apps       everything in apps.conf (official + AUR) and dev-tools.conf
 #   5   boot       Limine: menu entries, UKIs with the Arch logo, Secure Boot (cmd/lib/limine.sh)
 #   6   greeter    greetd + sysc-greet (Hyprland)
 #   7   hooks      install packages/hooks/enabled/ to /etc/pacman.d/hooks
 #   8   dotfiles   symlink ~/.config — dots/common + dots/hyprland
 #   9   shell      set fish as the login shell
-#   10  hwfix      udev rules from packages/udev + polkit/modules-load + Logitech mouse blacklist + initramfs
+#   10  hwfix      udev rules from packages/udev + polkit/modules-load/tmpfiles + Logitech mouse blacklist + initramfs
 #
 # Usage:
 #   setup post                        Pick steps in a menu
@@ -54,7 +54,7 @@ declare -A STEP_DESC=(
     [multilib]="1. base     [multilib] repo — Steam, 32-bit apps"
     [aur]="2. base     paru/yay — every step below installs through it"
     [desktop]="3. desktop  graphical stack — Hyprland/Quickshell"
-    [apps]="4. apps     browsers, editors, games — apps.conf"
+    [apps]="4. apps     browsers, dev tools, games — apps.conf, dev-tools.conf"
     [boot]="5. boot     Limine menu, Arch logo, Secure Boot"
     [greeter]="6. login    greetd + sysc-greet"
     [hooks]="7. system   pacman hooks from hooks/enabled/"
@@ -345,11 +345,10 @@ if [[ $_do_desktop == true ]]; then
     step "Python virtualenv for the shell's helper scripts"
 
     # shell/hypr/config/env.lua exports this path as ILLOGICAL_IMPULSE_VIRTUAL_ENV.
-    # Wallpaper colour extraction, thumbnail generation and region detection all
-    # shell out to it, and fail quietly when it is missing.
+    # The wallpaper colours need it, and fail quietly when it is missing.
     _venv="$HOME/.local/state/quickshell/.venv"
     if ! command -v uv &>/dev/null; then
-        warn "uv not installed — skipping the venv (colour and thumbnail scripts will fail)"
+        warn "uv not installed — skipping the venv (wallpaper colours will fail)"
     else
         [[ -d "$_venv" ]] || uv venv "$_venv"
         uv pip install --python "$_venv/bin/python" -r "$REPO_ROOT/packages/requirements.txt"
@@ -375,6 +374,7 @@ if [[ $_do_apps == true ]]; then
         else
             warn "No packages found in apps.conf"
         fi
+        bash "$REPO_ROOT/cmd/lib/dev-tools.sh" || warn "Some development tools failed — run 'setup dev' again"
     fi
 fi
 
@@ -420,23 +420,6 @@ if [[ $_do_greeter == true ]]; then
         fi
     done
 
-    # NVIDIA Wayland environment variables
-    if lspci 2>/dev/null | grep -qi nvidia; then
-        info "Writing NVIDIA Wayland environment variables..."
-        sudo tee /etc/environment > /dev/null <<'ENV'
-XDG_SESSION_TYPE=wayland
-LIBVA_DRIVER_NAME=nvidia
-GBM_BACKEND=nvidia-drm
-__GLX_VENDOR_LIBRARY_NAME=nvidia
-WLR_NO_HARDWARE_CURSORS=1
-QT_QPA_PLATFORM=wayland
-QT_WAYLAND_DISABLE_WINDOWDECORATION=1
-GDK_BACKEND=wayland,x11
-MOZ_ENABLE_WAYLAND=1
-NIXOS_OZONE_WL=1
-ENV
-    fi
-
     # XDG desktop portals
     sudo systemctl --global enable xdg-desktop-portal || true
 
@@ -480,7 +463,7 @@ if [[ $_do_shell == true ]]; then
     step "Default shell"
     FISH_BIN="$(command -v fish 2>/dev/null || true)"
     if [[ -z "$FISH_BIN" ]]; then
-        warn "fish not found — install it first (it should be in apps.conf)"
+        warn "fish not found — install it first (it should be in dev-tools.conf)"
     elif [[ "$(getent passwd "$USER" | cut -d: -f7)" == "$FISH_BIN" ]]; then
         info "fish is already the default shell"
     else
@@ -518,7 +501,7 @@ if [[ $_do_hwfix == true ]]; then
     fi
 
     # Settings → Camera: 70-camera-toggle.rules lets the video group turn the camera on/off
-    if ! id -nG "$USER" | grep -qw video; then
+    if ! grep -qw video <<<"$(id -nG "$USER")"; then
         info "Adding $USER to the video group (Settings → Camera, applies on next login)..."
         sudo usermod -aG video "$USER"
     fi
@@ -526,16 +509,19 @@ if [[ $_do_hwfix == true ]]; then
     # Settings → Lighting: passwordless OpenLinkHub (polkit) and i2c-dev for the RAM (OpenRGB)
     # And shutdown: hung user services are killed after 10 s (systemd/user.conf.d)
     # Settings → Display: shell-outputs connects for the session the screens that boot turned off (the TV)
+    # Memory: 2 MB pages only for programs that ask for them (tmpfiles)
     _units_changed=false
     for _src in "$REPO_ROOT"/packages/polkit/*.rules "$REPO_ROOT"/packages/modules-load/*.conf \
                 "$REPO_ROOT"/packages/systemd/user.conf.d/*.conf "$REPO_ROOT"/packages/systemd/system/*.service \
-                "$REPO_ROOT"/packages/systemd/system/*.d/*.conf "$REPO_ROOT"/packages/systemd/sbin/*; do
+                "$REPO_ROOT"/packages/systemd/system/*.d/*.conf "$REPO_ROOT"/packages/systemd/sbin/* \
+                "$REPO_ROOT"/packages/tmpfiles/*.conf; do
         _mode=644
         case "$_src" in
             */user.conf.d/*) _dst="/etc/systemd/user.conf.d/$(basename "$_src")" ;;
             */systemd/system/*.d/*) _dst="/etc/systemd/system/$(basename "$(dirname "$_src")")/$(basename "$_src")" ;;
             */systemd/system/*) _dst="/etc/systemd/system/$(basename "$_src")" ;;
             */systemd/sbin/*) _dst="/usr/local/sbin/$(basename "$_src")"; _mode=755 ;;
+            */tmpfiles/*) _dst="/etc/tmpfiles.d/$(basename "$_src")" ;;
             *.rules) _dst="/etc/polkit-1/rules.d/$(basename "$_src")" ;;
             *) _dst="/etc/modules-load.d/$(basename "$_src")" ;;
         esac
@@ -543,6 +529,7 @@ if [[ $_do_hwfix == true ]]; then
         info "Installing $_dst..."
         sudo install -Dm"$_mode" "$_src" "$_dst"
         [[ "$_dst" == /etc/systemd/system/* ]] && _units_changed=true
+        [[ "$_dst" == /etc/tmpfiles.d/* ]] && sudo systemd-tmpfiles --create "$_dst"
         [[ "$_dst" == /etc/systemd/system/bluetooth.service.d/* ]] && _bt_changed=true
     done
     [[ $_units_changed == true ]] && sudo systemctl daemon-reload
@@ -556,7 +543,7 @@ if [[ $_do_hwfix == true ]]; then
         info "Turning off mpris-proxy (headphone buttons now go to the last player that played)..."
         systemctl --user disable --now mpris-proxy.service
     fi
-    lsmod | grep -q '^i2c_dev' || sudo modprobe i2c-dev
+    grep -q '^i2c_dev' <<<"$(lsmod)" || sudo modprobe i2c-dev
 
     # OpenLinkHub decodes every GIF in its folder at startup: only the one Settings uploads (shell.gif) stays.
     # The package's sample ones are deleted and pacman doesn't reinstall them on update (NoExtract)

@@ -7,7 +7,7 @@
 #
 # Usage: ./setup [subcommand] [options]
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 REPO_ROOT="$(pwd)"
 export REPO_ROOT
 
@@ -36,7 +36,18 @@ Subcommands:
                   check | all | system | pkgs | dotfiles
                   ('setup update --help')
 
+    dev           Development tools from packages/dev-tools.conf, on Arch or macOS
+                  --dry-run shows what is missing without installing it
+
+    check         Lint the scripts changed in git (shellcheck, ruff, clippy + tests)
+                  --all | --staged | --hook  ('setup check --help')
+
+    mac           macOS: development tools, configs (kitty, fish, Zed, AeroSpace…)
+                  and fish as login shell. Re-run it to update; --dry-run previews.
+                  On macOS only mac, dev, dotfiles and check work.
+
     dotfiles      Link dots/common + dots/hyprland + the shell to ~/.config
+                  (dots/common + dots/mac on macOS)
 
     grub          Boot menu entry that starts a TTY instead of the graphical
                   session, so a broken greeter cannot lock you out; and the
@@ -240,6 +251,13 @@ _show_tools_menu() {
 # ------------------------------------------------------------------
 # Subcommand dispatch
 # ------------------------------------------------------------------
+if [[ "$(uname -s)" == Darwin ]]; then
+    case "${1:-help}" in
+        mac|dev|check|dotfiles|dots|help|-h|--help) set -- "${1:-help}" "${@:2}" ;;
+        *) error "'setup $1' is only for Arch. On macOS: mac, dev, dotfiles, check"; exit 1 ;;
+    esac
+fi
+
 case "${1:-}" in
     install)
         shift
@@ -259,6 +277,23 @@ case "${1:-}" in
     dotfiles|dots)
         shift
         bash "$REPO_ROOT/cmd/lib/symlink.sh" "$@"
+        ;;
+
+    dev)
+        shift
+        prevent_root
+        bash "$REPO_ROOT/cmd/lib/dev-tools.sh" "$@"
+        ;;
+
+    mac)
+        shift
+        prevent_root
+        bash "$REPO_ROOT/cmd/mac/setup.sh" "$@"
+        ;;
+
+    check)
+        shift
+        bash "$REPO_ROOT/cmd/check.sh" "$@"
         ;;
 
     update)

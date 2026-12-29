@@ -1,15 +1,18 @@
 [opener]
 
 image = [
-  { run = 'viewnior "$@"', desc = "Viewnior", block = false }
+  { run = 'viewnior "$@"', desc = "Viewnior", block = false, for = "linux" },
+  { run = 'open "$@"', for = "macos" }
 ]
 
 code = [
-  { run = 'code "$@"', desc = "VS Code", block = false }
+  { run = 'code "$@"', desc = "VS Code", block = false, for = "linux" },
+  { run = 'zed "$@"', for = "macos" }
 ]
 
 video = [
-  { run = 'mpv "$@"', block = false }
+  { run = 'mpv "$@"', block = false, for = "linux" },
+  { run = 'open "$@"', for = "macos" }
 ]
 
 [open]

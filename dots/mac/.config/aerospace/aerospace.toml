@@ -1,0 +1,65 @@
+# Hyprland shortcuts (shell/hypr/config/keybinds.lua) for macOS, with Option as Super: same place on the
+# keyboard, and Cmd is taken by macOS. Reference: https://nikitabobko.github.io/AeroSpace/guide
+#
+# Different on purpose:
+# - Arrows need Ctrl+Option: Option+arrows moves by word when editing text.
+# - Option+E, N, U, I and ` are left free: they type accents and ñ on the US layout.
+config-version = 2
+start-at-login = true
+
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+persistent-workspaces = ['1', '2', '3', '4', '5']
+
+[gaps]
+inner.horizontal = 8
+inner.vertical = 8
+outer.left = 5
+outer.right = 5
+outer.top = 5
+outer.bottom = 5
+
+[mode.main.binding]
+# Apps
+alt-enter = 'exec-and-forget open -na kitty'
+alt-t = 'exec-and-forget open -na kitty'
+alt-c = 'exec-and-forget open -a Zed'
+
+# Window
+alt-q = 'close'
+alt-h = 'macos-native-minimize'
+alt-d = 'fullscreen'
+alt-f = 'macos-native-fullscreen'
+ctrl-alt-space = 'layout floating tiling'
+alt-semicolon = 'resize smart -50'
+alt-quote = 'resize smart +50'
+
+# Focus and move
+ctrl-alt-left = 'focus left'
+ctrl-alt-right = 'focus right'
+ctrl-alt-up = 'focus up'
+ctrl-alt-down = 'focus down'
+alt-leftSquareBracket = 'focus left'
+alt-rightSquareBracket = 'focus right'
+ctrl-alt-shift-left = 'move left'
+ctrl-alt-shift-right = 'move right'
+ctrl-alt-shift-up = 'move up'
+ctrl-alt-shift-down = 'move down'
+
+# Workspaces
+alt-1 = 'workspace 1'
+alt-2 = 'workspace 2'
+alt-3 = 'workspace 3'
+alt-4 = 'workspace 4'
+alt-5 = 'workspace 5'
+alt-pageUp = 'workspace --wrap-around prev'
+alt-pageDown = 'workspace --wrap-around next'
+alt-shift-1 = 'move-node-to-workspace 1'
+alt-shift-2 = 'move-node-to-workspace 2'
+alt-shift-3 = 'move-node-to-workspace 3'
+alt-shift-4 = 'move-node-to-workspace 4'
+alt-shift-5 = 'move-node-to-workspace 5'
+alt-shift-pageUp = 'move-node-to-workspace --wrap-around prev'
+alt-shift-pageDown = 'move-node-to-workspace --wrap-around next'

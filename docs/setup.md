@@ -9,13 +9,13 @@ Details behind `./setup`. The short version is in the [README](../README.md).
 | `multilib` | Enables `[multilib]` for Steam and 32-bit apps |
 | `aur` | Installs yay, paru or both; the package steps install through it |
 | `desktop` | `deps-hyprland.conf` + `deps-quickshell.conf` and the Python venv |
-| `apps` | `packages/apps.conf` (official + AUR) |
+| `apps` | `packages/apps.conf` (official + AUR) and `packages/dev-tools.conf` |
 | `boot` | Limine: menu entries, UKIs with the Arch logo, Secure Boot |
 | `greeter` | greetd + sysc-greet (Hyprland) |
 | `hooks` | Pacman hooks from `packages/hooks/enabled/` |
 | `dotfiles` | Symlinks into `~/.config` and builds `shellctl` |
 | `shell` | Sets fish as the login shell |
-| `hwfix` | udev rules from `packages/udev/`, Logitech mouse blacklist + initramfs rebuild |
+| `hwfix` | udev rules from `packages/udev/`, memory page setting from `packages/tmpfiles/`, Logitech mouse blacklist + initramfs rebuild |
 
 The order is the dependency order: each step assumes the ones above it. With an AUR helper already
 installed the `aur` step starts unchecked; with none it is forced on (`--aur-helper=` picks it
@@ -34,6 +34,7 @@ is not a terminal.
 |---|---|
 | `dots/common/` | kitty, fish, yazi, mpv, fastfetch, starship, fontconfig, MangoHud, browser/editor flags |
 | `dots/hyprland/` | `settings/`, the systemd target, `auto-Hypr.fish` |
+| `dots/mac/` | AeroSpace (macOS) |
 | `shell/` | linked as `~/.config/quickshell/shell`, and `shell/hypr/*` into `~/.config/hypr` |
 
 `systemd/user`, `xdg-desktop-portal`, `fish` and `fuzzel` stay real directories with their files
@@ -270,7 +271,7 @@ get a whiptail checklist.
 | 2 | AUR helper | Installs paru (or yay) by cloning and `makepkg -si` |
 | 3 | Desktop packages | `deps-hyprland.conf` + `deps-quickshell.conf` |
 | 3b | Python venv | Builds the venv for the shell's helper scripts from `requirements.txt` |
-| 4 | Apps | Everything in `apps.conf`, AUR included, through paru/yay |
+| 4 | Apps | Everything in `apps.conf` and `dev-tools.conf`, AUR included, through paru/yay |
 | 5 | Login screen | Hands over to `cmd/lib/greeter.sh`: installs the packages, writes the config, adds the GRUB console entry, switches `display-manager.service` |
 | 6 | Pacman hooks | Copies `packages/hooks/enabled/*.hook` to `/etc/pacman.d/hooks` (currently empty; move one out of `disabled/` to activate it) |
 | 7 | Dotfiles | Calls `symlink.sh` |
@@ -336,10 +337,58 @@ profile's symlink replaces the first's and one of the two configs disappears.
 
 ## Adding packages
 
-Everything the user installs lives in `packages/apps.conf`. Packages above the
+Desktop apps live in `packages/apps.conf`; terminal and development tools, in
+`packages/dev-tools.conf` (see below). Packages above the
 `# AUR only` marker are injected into the archinstall config by `setup install`;
 everything in the file is installed by `setup post`, which uses paru/yay and so
 handles official repos and the AUR transparently.
+
+### Development tools (Arch and macOS)
+
+`packages/dev-tools.conf` has one line per tool with its Arch and Homebrew names
+(`-` = not on that system, `cask:` = Homebrew cask, `asdf:` = language runtime).
+
+```bash
+./setup dev --dry-run   # what is missing
+./setup dev             # install it
+```
+
+### Checking the scripts
+
+```bash
+./setup check           # what changed in git: shellcheck, ruff, clippy + tests
+./setup check --all     # everything
+./setup check --hook    # run it (and gitleaks) before every commit in this clone
+```
+
+### macOS
+
+Install [Homebrew](https://brew.sh) first. `mac`, `dev`, `dotfiles` and `check` work there; the rest is for Arch.
+
+```bash
+./setup mac --dry-run   # preview
+./setup mac             # setup dev + setup dotfiles + fish as login shell
+```
+
+Run it again after a `git pull` to install and link what is new. An existing config is moved to
+`~/.config/backup/`; `./setup dotfiles --unlink` puts it back.
+
+| What | On macOS |
+|---|---|
+| kitty, fish, starship, atuin, yazi, fastfetch | the same files as on Arch (`dots/common/`). kitty reads `macos.conf` instead of `linux.conf`: fixed Tokyo Night theme |
+| Zed | copied once from `defaults/zed/settings.json`, with this machine's paths |
+| Shortcuts | `dots/mac/.config/aerospace/aerospace.toml`: the Hyprland ones, with Option as Super |
+
+| Hyprland | macOS |
+|---|---|
+| Super+1…5, Super+Shift+1…5 | Option+1…5, Option+Shift+1…5 |
+| Super+PageUp/PageDown | Option+PageUp/PageDown |
+| Super+arrows, Super+Shift+arrows | Ctrl+Option+arrows, Ctrl+Option+Shift+arrows |
+| Super+Return, C, Q, H, D, F, [, ], ;, ' | the same with Option |
+| Super+Alt+Space (float) | Ctrl+Option+Space |
+
+By hand, once: allow AeroSpace in System Settings → Privacy & Security → Accessibility, and `colima start`
+to use Docker.
 
 ### Desktop dependencies
 

@@ -260,8 +260,8 @@ sudo_unlock_once() {
         sudo_keepalive
         return
     fi
-    local pw="" file="" attempt
-    for attempt in 1 2 3; do
+    local pw="" file=""
+    for _ in 1 2 3; do
         read -rsp "[sudo] password for $USER: " pw
         echo
         if printf '%s\n' "$pw" | sudo -S -k -p '' -v 2>/dev/null; then
@@ -302,4 +302,16 @@ hypr_reload_errors() {
     hyprctl reload >/dev/null 2>&1 || true
     sleep 1
     hyprctl configerrors 2>/dev/null | sed '/^[[:space:]]*$/d' || true
+}
+
+# macOS: a fresh Homebrew isn't on PATH until the shell config loads it.
+load_homebrew() {
+    local brew
+    for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        command -v brew &>/dev/null && return 0
+        [[ -x "$brew" ]] && eval "$("$brew" shellenv)"
+    done
+    command -v brew &>/dev/null && return 0
+    error "Homebrew is missing. Install it from https://brew.sh and run this again."
+    return 1
 }

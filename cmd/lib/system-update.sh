@@ -40,7 +40,6 @@ source "$DOTFILES_DIR/cmd/lib/utils.sh"
 source "$DOTFILES_DIR/cmd/lib/run-common.sh"
 source "$DOTFILES_DIR/cmd/lib/secureboot.sh"
 
-SETUP="$DOTFILES_DIR/setup"
 STATE_FILE="$STATE_DIR/system-update.json"
 RUN_LOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/dotfiles-system-update.lock"
 PACMAN_DB_LOCK="/var/lib/pacman/db.lck"
@@ -140,7 +139,7 @@ _state() {   # _state <state> <message>
     mkdir -p "$STATE_DIR"
     jq -n --arg state "$state" --arg step "$_step" --arg message "$message" \
         --arg started "$_started" --arg finished "$finished" --arg log "$_log" \
-        --arg then "$_then" --argjson unattended "$_unattended" --argjson changed "$changed" \
+        --arg 'then' "$_then" --argjson unattended "$_unattended" --argjson changed "$changed" \
         --argjson powerAt "$_power_at" \
         --argjson reboot "$reboot" --argjson pacnew "$pacnew" \
         --argjson aurFailed "$(printf '%s\n' "${_aur_failed[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')" \
@@ -165,7 +164,8 @@ _not_powering_off() {
 
 _fail_msg() {
     trap - ERR
-    local msg="$1$(_not_powering_off)"
+    local msg
+    msg="$1$(_not_powering_off)"
     error "$msg"
     _state error "$msg"
     run_notify "System update failed" "$msg"
@@ -177,7 +177,8 @@ _fail_unexpected() {
     # set -E hands the trap to $(...) subshells too: only the main process reports.
     [[ "$BASHPID" == "$$" ]] || exit "$rc"
     trap - ERR
-    local msg="Failed during '$_step' (exit $rc).$(_not_powering_off) Log: $_log"
+    local msg
+    msg="Failed during '$_step' (exit $rc).$(_not_powering_off) Log: $_log"
     error "$msg"
     _state error "$msg"
     run_notify "System update failed" "$msg"
