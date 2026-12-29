@@ -16,9 +16,8 @@ Scope {
 
         PanelWindow {
             id: win
-            property bool ready: false
-            readonly property bool open: GlobalState.sidebarOpen && ready
-            Component.onCompleted: ready = true
+            readonly property bool open: GlobalState.sidebarOpen && firstFrame.done
+            FirstFrame { id: firstFrame }
             screen: fs.screen
             anchors { top: true; right: true; bottom: true }
             implicitWidth: Theme.s(440)
@@ -50,7 +49,8 @@ Scope {
                 width: parent.width - Theme.s(8)
                 height: parent.height - Theme.s(16)
                 x: win.open || Theme.reduceMotion ? 0 : parent.width + Theme.s(10)
-                Behavior on x { Anim { duration: win.open ? 380 : 260; easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
+                // Same both ways: a Behavior reads `win.open` before it changes, so it would pick the other direction's curve
+                Behavior on x { Anim { duration: 380 } }
                 opacity: win.open || !Theme.reduceMotion ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 200 } }
                 radius: Theme.radiusWindow

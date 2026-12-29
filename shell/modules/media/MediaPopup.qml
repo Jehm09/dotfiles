@@ -18,10 +18,8 @@ Scope {
 
         PanelWindow {
             id: win
-            // Open and already created (so entrance animations run on creation)
-            property bool ready: false
-            readonly property bool open: GlobalState.mediaOpen && ready
-            Component.onCompleted: ready = true
+            readonly property bool open: GlobalState.mediaOpen && firstFrame.done
+            FirstFrame { id: firstFrame }
             screen: fs.screen
             anchors.top: true
             margins.top: Theme.s(Config.options.bar.height) + Theme.s(8)
