@@ -4,22 +4,19 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 import qs.common.widgets
-import qs.services
 
-// Quick notes (the same notes.txt as end-4's overlay). "- something" lines get a button to
-// copy that text.
-OverlayWidget {
+// Quick notes (notes.txt). "- something" lines get a button to copy that text.
+Column {
     id: root
-    widgetId: "notes"
-    showCenter: true
-    minWidth: Theme.s(280)
-    minHeight: Theme.s(180)
-    defaultWidth: Theme.s(440)
-    defaultHeight: Theme.s(300)
+    property bool inPiece: false
+    spacing: Theme.s(8)
 
     property bool loaded: false
     FileView {
         id: file
+        printErrors: false      // no notes yet
+        watchChanges: true      // the pinned copy and the one in the bar are the same notes
+        onFileChanged: reload()
         path: Paths.state + "/quickshell/user/notes.txt"
         onLoaded: { if (!editor.activeFocus || !root.loaded) editor.text = text(); root.loaded = true; }
         onLoadFailed: root.loaded = true
@@ -42,9 +39,10 @@ OverlayWidget {
     }
     Timer { id: bulletsLater; interval: 60; onTriggered: root.findBullets() }
 
+    PanelHeader { panel: "notes"; title: "Notes"; inPiece: root.inPiece }
     Rectangle {
-        anchors.fill: parent
-        radius: Theme.radiusCard
+        width: parent.width; height: Theme.s(200)
+        radius: Theme.radiusControl
         color: Theme.layer2
 
         Flickable {
@@ -61,7 +59,7 @@ OverlayWidget {
             TextEdit {
                 id: editor
                 width: flick.width
-                padding: Theme.s(14)
+                padding: Theme.s(10)
                 rightPadding: Theme.s(40)
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
@@ -82,7 +80,7 @@ OverlayWidget {
                     width: editor.width - editor.padding * 2
                     wrapMode: Text.WordWrap; elide: Text.ElideNone
                     verticalAlignment: Text.AlignTop
-                    text: "Write something here…\nStart a line with \"- \" to get a copy button:\n\n- 4x Slab\n- 1x Sticky Piston"
+                    text: "Write something here…\nStart a line with \"- \" to get a copy button"
                     color: Theme.textDim
                 }
             }

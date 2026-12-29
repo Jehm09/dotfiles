@@ -7,7 +7,7 @@ import qs.modules.settings.widgets
 Page {
     id: page
     title: "Interface"
-    description: "Search, on-screen display, notifications, music player and the widget overlay."
+    description: "Search, on-screen display, notifications, music player and the game bar."
     readonly property var l: Config.options.launcher
     readonly property var ov: Config.options.overlay
     readonly property var search: IiConfig.data?.search ?? ({})
@@ -136,15 +136,13 @@ Page {
                 onMoved: v => Config.options.osd.timeout = v } }
     }
     Section {
-        icon: "widgets"; title: "Widget overlay"
-        SettingRow { divider: false; label: "Open it"; description: "Super+G. Pinned widgets stay on screen with the overlay closed."
+        icon: "sports_esports"; title: "Game bar"
+        SettingRow { divider: false; label: "Open it"; description: "Super+G. Pinned pieces stay on screen with the bar closed."
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
-                Label { text: "Open" } onClicked: OverlayState.toggle() } }
+                Label { text: "Open" } onClicked: OverlayState.toggleOpen() } }
         SettingRow { label: "Darken the screen"
             Switch { checked: page.ov.darken; onToggled: page.ov.darken = !page.ov.darken } }
-        SettingRow { label: "Zoom in when opening"
-            Switch { checked: page.ov.zoomIn; onToggled: page.ov.zoomIn = !page.ov.zoomIn } }
-        SettingRow { label: "Pinned widgets that let clicks through"; description: "How visible they are while you play or work"
+        SettingRow { label: "Pinned panels that let clicks through"; description: "How visible they are while you play or work"
             ValueSlider { value: page.ov.clickthroughOpacity; from: 0.2; to: 1; stepSize: 0.05; suffix: "%"; displayFactor: 100
                 onMoved: v => page.ov.clickthroughOpacity = v } }
         SettingRow { label: "Crosshair code"; description: "A Valorant crosshair code (Settings → Crosshair → Copy profile code in the game)"

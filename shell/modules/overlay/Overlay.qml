@@ -1,17 +1,16 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Qt.labs.qmlmodels
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.common
+import qs.common.widgets
 import qs.services
 
-// Widget overlay (Super+G), like end-4's: a bar on top to open widgets and the widgets
-// floating above everything. Esc or a click on the background closes it; pinned widgets stay visible
-// on their monitor. One window per monitor, created only while needed (it never changes `screen`):
-// `editing` on the monitor where it was opened; on the others, only their pinned ones.
+// Game bar (Super+G) and the pieces on top of everything. Esc or a click on the background closes it; pinned pieces
+// stay visible on their monitor. One window per monitor, created only while needed (it never changes `screen`):
+// `editing` on the monitor where it was opened; on the others, only their pinned pieces.
 Scope {
     id: root
 
@@ -21,12 +20,15 @@ Scope {
             id: perScreen
             required property ShellScreen modelData
             readonly property bool editing: OverlayState.open && OverlayState.screenName === modelData.name
-            readonly property var pinnedHere: OverlayState.pinnedOn(modelData.name)
-            readonly property bool wanted: editing || pinnedHere.length > 0
+            readonly property var pieces: OverlayState.piecesOn(modelData.name, editing)
+            readonly property bool wanted: editing || pieces.length > 0
             // Stays a moment after closing, for the fade out
             property bool alive: false
             onWantedChanged: if (wanted) { linger.stop(); alive = true; } else linger.restart()
+            property bool barAlive: false
+            onEditingChanged: if (editing) { barLinger.stop(); barAlive = true; } else barLinger.restart()
             Timer { id: linger; interval: 250; onTriggered: perScreen.alive = perScreen.wanted }
+            Timer { id: barLinger; interval: 250; onTriggered: perScreen.barAlive = perScreen.editing }
 
             LazyLoader {
                 active: perScreen.alive
@@ -39,7 +41,7 @@ Scope {
                     WlrLayershell.layer: WlrLayer.Overlay
                     WlrLayershell.namespace: "shell:overlay"
                     readonly property bool editing: perScreen.editing
-                    // This window's pinned widgets that take clicks (the list covers every monitor)
+                    // This window's pinned pieces that take clicks (the list covers every monitor)
                     readonly property var clickableHere: OverlayState.clickable.filter(i => {
                         for (let p = i; p; p = p.parent) if (p === content) return true;
                         return false;
@@ -47,7 +49,7 @@ Scope {
                     WlrLayershell.keyboardFocus: editing ? WlrKeyboardFocus.Exclusive
                         : clickableHere.length > 0 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-                    // Open: the whole screen. Closed: only the pinned widgets that take clicks
+                    // Open: the whole screen. Closed: only the pinned pieces that take clicks
                     Component { id: regionC; Region {} }
                     mask: Region {
                         item: win.editing ? content : null
@@ -68,6 +70,8 @@ Scope {
                         anchors.fill: parent
                         focus: true
                         Keys.onEscapePressed: OverlayState.open = false
+                        Keys.onLeftPressed: barLoader.item?.step(-1)
+                        Keys.onRightPressed: barLoader.item?.step(1)
 
                         Rectangle {
                             anchors.fill: parent
@@ -80,33 +84,29 @@ Scope {
                         Item {
                             id: canvas
                             anchors.fill: parent
-                            // Read by OverlayWidget and OverlayTaskbar (they're direct children)
+                            // Read and written by the pieces (they're direct children)
                             readonly property bool editing: win.editing
-                            // Entrance: zooms in a bit when the window is created
-                            scale: Config.options.overlay.zoomIn && !Theme.reduceMotion ? 1.05 : 1
-                            Component.onCompleted: scale = 1
-                            Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-
-                            OverlayTaskbar {
-                                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Theme.s(48) }
-                            }
+                            property string selected: ""
+                            property real guideX: -1
+                            property real guideY: -1
+                            onEditingChanged: selected = ""
 
                             Repeater {
-                                model: ScriptModel {
-                                    values: (win.editing ? OverlayState.opened : perScreen.pinnedHere).map(id => ({ widget: id }))
-                                    objectProp: "widget"
-                                }
-                                delegate: DelegateChooser {
-                                    role: "widget"
-                                    DelegateChoice { roleValue: "crosshair"; Crosshair {} }
-                                    DelegateChoice { roleValue: "fpsLimiter"; FpsLimiter {} }
-                                    DelegateChoice { roleValue: "floatingImage"; FloatingImage {} }
-                                    DelegateChoice { roleValue: "recorder"; RecorderWidget {} }
-                                    DelegateChoice { roleValue: "resources"; ResourcesWidget {} }
-                                    DelegateChoice { roleValue: "notes"; Notes {} }
-                                    DelegateChoice { roleValue: "volumeMixer"; VolumeMixer {} }
-                                }
+                                model: ScriptModel { values: perScreen.pieces.map(id => ({ widget: id })); objectProp: "widget" }
+                                Piece { required property var modelData; widget: modelData.widget }
                             }
+                            // Where a dragged piece snaps
+                            Rectangle { visible: canvas.guideX >= 0; x: canvas.guideX; width: 1; height: parent.height; color: Theme.primary }
+                            Rectangle { visible: canvas.guideY >= 0; y: canvas.guideY; width: parent.width; height: 1; color: Theme.primary }
+                        }
+
+                        FirstFrame { id: firstFrame }
+                        Loader {
+                            id: barLoader
+                            active: perScreen.barAlive
+                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.s(28) }
+                            z: 1
+                            sourceComponent: GameBar { open: win.editing && firstFrame.done; maxPanelHeight: win.height * 0.75 }
                         }
                     }
                 }
@@ -116,8 +116,10 @@ Scope {
 
     IpcHandler {
         target: "overlay"
-        function toggle(): void { OverlayState.toggle(); }
+        function toggle(): void { OverlayState.toggleOpen(); }
         function close(): void { OverlayState.open = false; }
+        // resources | recorder | volumeMixer | fpsLimiter | notes | screen
+        function panel(id: string): void { OverlayState.panel = id; }
     }
-    GlobalShortcut { name: "overlayToggle"; description: "Toggle the widget overlay"; onPressed: OverlayState.toggle() }
+    GlobalShortcut { name: "overlayToggle"; description: "Toggle the game bar"; onPressed: OverlayState.toggleOpen() }
 }

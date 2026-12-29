@@ -56,6 +56,7 @@ Singleton {
     // Last `historyLength` readings, newest at the end
     readonly property int historyLength: 60
     property var cpuHistory: []
+    property var gpuHistory: []
     property var ramHistory: []
     property var swapHistory: []
     function push(list, v) { const out = list.concat([v]); return out.length > historyLength ? out.slice(-historyLength) : out; }
@@ -179,6 +180,7 @@ Singleton {
             root.ramHistory = root.push(root.ramHistory, root.ram);
             root.swapHistory = root.push(root.swapHistory, root.swap);
             if (root.gpuSource === "amd") { gpuFile.reload(); root.gpu = Number(gpuFile.text().trim()) / 100 || 0; }
+            root.gpuHistory = root.push(root.gpuHistory, root.gpu);
             if (root.detailsActive) root.readDetails();
             else if (root.tempWatchers > 0) root.readTemps();
         }

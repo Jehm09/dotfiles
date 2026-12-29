@@ -186,8 +186,7 @@
     "crosshair": "0;P;d;1;0l;10;0o;2;1b;0",
     "darken": true,
     "image": "",
-    "imageScale": 0.5,
-    "zoomIn": true
+    "imageScale": 0.5
   },
   "performance": {
     "barGpu": "auto",

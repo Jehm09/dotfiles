@@ -204,11 +204,10 @@ Singleton {
                 property bool blur: true
             }
 
-            // Widget overlay (Super+G). Where each widget is goes apart, in ~/.local/state/shell/overlay.json
+            // Game bar (Super+G). Where each piece is goes apart, in ~/.local/state/shell/overlay.json
             property JsonObject overlay: JsonObject {
                 property bool darken: true
-                property bool zoomIn: true
-                // Opacity of pinned click-through widgets, with the overlay closed
+                // Opacity of pinned click-through panels, with the bar closed
                 property real clickthroughOpacity: 0.8
                 // Valorant-style crosshair code
                 property string crosshair: "0;P;d;1;0l;10;0o;2;1b;0"

@@ -122,7 +122,7 @@ Item {
         ["notifications", "Sound during Do not disturb", "dnd sound silent"],
         ["notifications", "Apps", "notifications by app discord telegram popups per app sound"],
         ["sound/sounds", "System sounds", "sounds beep tick volume change notification sound theme ocean freedesktop shutter usb connected"],
-        ["interface", "Widget overlay", "super g overlay widgets pinned"],
+        ["interface", "Game bar", "super g overlay widgets pinned pieces gaming"],
         ["interface", "Crosshair code", "crosshair valorant mira"],
         ["interface", "Floating image", "gif picture overlay"],
         ["lock", "Your picture", "avatar photo user profile picture gif face image account"],

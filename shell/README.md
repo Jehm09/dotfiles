@@ -25,7 +25,7 @@ IPC from a terminal: `qs -p . ipc show` lists every target (sidebar, search, set
   wallpapers, weather, updates…).
 - `modules/`: the UI. `bar/`, `sidebar/` (Super+N), `launcher/` (tap Super), `overview/`, `settings/`
   (Super+I), `lock/`, `notifications/`, `osd/`, `session/`, `media/`, `region/` (screenshot, OCR,
-  Lens, recording), `overlay/`, `wallpaperSelector/` and a few more.
+  Lens, recording), `overlay/` (game bar, Super+G), `wallpaperSelector/` and a few more.
 - `hypr/`: the Hyprland config in Lua. `hyprland.lua` loads `config/*.lua` in order; per-machine files
   (`monitors.lua`, `workspaces.lua`, `keyboard.lua`) live in `~/.config/hypr` and are not in the repo.
 - `matugen/`: color templates (shell, Hyprland, GTK, Qt, fuzzel, Zed).
