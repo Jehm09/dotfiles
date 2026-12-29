@@ -10,7 +10,7 @@ img=${1:?usage: lens-search.sh <image>}
 [[ -s $img ]] || { echo "lens-search: no image at $img" >&2; exit 1; }
 
 dir=${XDG_RUNTIME_DIR:-/tmp}/ii-lens
-mkdir -p -m 700 "$dir"
+mkdir -p "$dir" && chmod 700 "$dir"
 find "$dir" -name 'lens-*.html' -mmin +5 -delete 2>/dev/null || true
 page=$(mktemp "$dir/lens-XXXXXXXX.html")
 

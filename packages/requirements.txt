@@ -1,33 +1,8 @@
-# Python virtualenv for the Quickshell helper scripts.
+# Python virtualenv for the wallpaper colours (scripts/colors/generate_colors_material.py and
+# scheme_for_image.py). 'setup post' installs it into ~/.local/state/quickshell/.venv, which
+# shell/hypr/config/env.lua exports as ILLOGICAL_IMPULSE_VIRTUAL_ENV.
 #
-# Installed by 'setup post' into ~/.local/state/quickshell/.venv, which
-# hypr/hyprland/env.lua exports as ILLOGICAL_IMPULSE_VIRTUAL_ENV.
-#
-# Consumers:
-#   quickshell/ii/scripts/colors/generate_colors_material.py   material palette
-#   quickshell/ii/scripts/colors/switchwall.sh                  wallpaper switch
-#   quickshell/ii/scripts/images/{find-regions,least-busy-region,text-color}-venv.sh
-#   quickshell/ii/scripts/thumbnails/thumbgen-venv.sh
-#
-# Kept in sync with sdata/uv/requirements.in upstream; check it after a
-# 'setup upstream update' if a colour or thumbnail script starts failing.
+# Every other script uses the system Python: don't add packages here for them.
 
-build
+materialyoucolor>=2.0.10,<3     # 3.x removed the API generate_colors_material.py uses
 pillow
-setuptools-scm
-wheel
-pywayland
-psutil
-materialyoucolor
-libsass
-material-color-utilities
-setproctitle
-click
-loguru
-pycairo
-pygobject
-tqdm
-numpy
-opencv-contrib-python
-google-auth
-requests

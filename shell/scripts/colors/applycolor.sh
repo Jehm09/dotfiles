@@ -5,7 +5,6 @@ XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 # Own shell folder (SHELL_DIR is exported by hyprland.lua; otherwise relative to the script)
 CONFIG_DIR="${SHELL_DIR:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)}"
-CACHE_DIR="$XDG_CACHE_HOME/quickshell"
 STATE_DIR="$XDG_STATE_HOME/quickshell"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TERMINAL_THEME_DIR="$STATE_DIR/user/generated/terminal"
@@ -24,16 +23,10 @@ if [ ! -d "$STATE_DIR"/user/generated ]; then
 fi
 cd "$CONFIG_DIR" || exit
 
-colornames=''
-colorstrings=''
-colorlist=()
-colorvalues=()
-
-colornames=$(cat $STATE_DIR/user/generated/material_colors.scss | cut -d: -f1)
-colorstrings=$(cat $STATE_DIR/user/generated/material_colors.scss | cut -d: -f2 | cut -d ' ' -f2 | cut -d ";" -f1)
+scss="$STATE_DIR/user/generated/material_colors.scss"
+mapfile -t colorlist < <(cut -d: -f1 "$scss")
+mapfile -t colorvalues < <(cut -d: -f2 "$scss" | cut -d ' ' -f2 | cut -d ';' -f1)
 IFS=$'\n'
-colorlist=($colornames)     # Array of color names
-colorvalues=($colorstrings) # Array of color values
 
 # Terminal background/text: fixed themes send them separately ($termBg/$termFg) because their color0
 # is ANSI "black", not the background. With wallpaper colors they stay term0/term7.

@@ -79,7 +79,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut target_group = group;
     let mut target_slot = slot.unwrap_or(current_slot);
     if let Some(dir) = args.slot_dir { target_slot = (current_slot - 1 + dir).rem_euclid(size) + 1; }
-    if let Some(dir) = args.group_dir { if !cycle_only { target_group = (group + dir).max(0); } }
+    if let Some(dir) = args.group_dir && !cycle_only { target_group = (group + dir).max(0); }
     let target = ws_id(target_monitor, target_group, target_slot);
 
     // The group's workspaces stay pinned to their monitor

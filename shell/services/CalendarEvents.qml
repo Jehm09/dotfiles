@@ -11,7 +11,7 @@ import qs.common
 Singleton {
     id: root
 
-    // With ./dev alongside, ii keeps syncing and notifying: don't duplicate
+    // With ./dev alongside, the usual shell keeps syncing and notifying: don't duplicate
     readonly property bool owner: Quickshell.env("SHELL_DEV_ALONGSIDE") !== "1"
     readonly property var options: Config.options.calendar
 

@@ -55,8 +55,11 @@ fn age(path: &Path) -> Option<Duration> {
     SystemTime::now().duration_since(fs::metadata(path).ok()?.modified().ok()?).ok()
 }
 
-/// (orphaned, over the cap) with their size
-fn thumbnails(root: &Path) -> (Vec<(PathBuf, u64)>, Vec<(PathBuf, u64)>) {
+/// Files with their size
+type SizedFiles = Vec<(PathBuf, u64)>;
+
+/// (orphaned, over the cap)
+fn thumbnails(root: &Path) -> (SizedFiles, SizedFiles) {
     let mut orphans = Vec::new();
     let mut kept = Vec::new(); // (path, size, last use)
     for dir in fs::read_dir(root).into_iter().flatten().flatten() {
@@ -97,12 +100,11 @@ fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(b) = u8::from_str_radix(std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or(""), 16) {
-                out.push(b);
-                i += 3;
-                continue;
-            }
+        if bytes[i] == b'%' && i + 2 < bytes.len()
+            && let Ok(b) = u8::from_str_radix(std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or(""), 16) {
+            out.push(b);
+            i += 3;
+            continue;
         }
         out.push(bytes[i]);
         i += 1;
@@ -135,4 +137,16 @@ fn dir_size(path: &Path) -> u64 {
         Ok(m) => m.len(),
         Err(_) => 0,
     }).sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_percent() {
+        assert_eq!(percent_decode("/home/a%20b/ni%C3%B1o.png"), "/home/a b/niño.png");
+        assert_eq!(percent_decode("100%"), "100%");
+        assert_eq!(percent_decode("%zz%4"), "%zz%4");
+    }
 }

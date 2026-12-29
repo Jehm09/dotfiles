@@ -207,7 +207,7 @@ def sync(directory, refresh=False, only_calendar=None):
         time.sleep(REFRESH_SETTLE)
 
     events, read_ok = [], set()
-    for (source, account, cal), client in zip(to_read, clients):
+    for (source, account, cal), client in zip(to_read, clients, strict=True):
         if client is None:
             continue
         try:

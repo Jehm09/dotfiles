@@ -244,7 +244,7 @@ def disk():
 
 def measure(ids):
     with cf.ThreadPoolExecutor(max_workers=6) as pool:
-        results = dict(zip(ids, pool.map(measure_item, ids)))
+        results = dict(zip(ids, pool.map(measure_item, ids), strict=True))
     return {k: v for k, v in results.items() if v is not None}, [k for k, v in results.items() if v is None]
 
 
@@ -336,9 +336,7 @@ def plan(ids, orphans):
         elif item == "docker":
             lines.append("Docker: docker builder prune -af; docker image prune -af (no containers or volumes)")
         else:
-            for p in user_paths(item):
-                if os.path.isdir(p):
-                    lines.append(f"{LABELS[item]}: contents of {p}")
+            lines.extend(f"{LABELS[item]}: contents of {p}" for p in user_paths(item) if os.path.isdir(p))
     return lines
 
 

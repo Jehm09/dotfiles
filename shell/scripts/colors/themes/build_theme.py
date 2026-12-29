@@ -29,7 +29,7 @@ def to_hex(rgb):
 def mix(a, b, t):
     """t = weight of b (0 = a, 1 = b)."""
     ra, rb = to_rgb(a), to_rgb(b)
-    return to_hex(tuple(x + (y - x) * t for x, y in zip(ra, rb)))
+    return to_hex(tuple(x + (y - x) * t for x, y in zip(ra, rb, strict=True)))
 
 
 def resolve(dark_id, light_id):

@@ -371,7 +371,7 @@ fn prune(dir: &Path, keep: usize) {
         let e = e.ok()?;
         Some((e.metadata().ok()?.modified().ok()?, e.path()))
     }).collect();
-    files.sort_by(|a, b| b.0.cmp(&a.0));
+    files.sort_by_key(|f| std::cmp::Reverse(f.0));
     for (_, f) in files.into_iter().skip(keep) { let _ = fs::remove_file(f); }
 }
 
@@ -658,3 +658,34 @@ fn capture(program: &str, args: &[&str]) -> String {
     Command::new(program).args(args).stderr(Stdio::null()).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default()
 }
 fn run_quiet(cmd: &mut Command) { let _ = cmd.stdout(Stdio::null()).stderr(Stdio::null()).status(); }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recognizes_hex_and_videos() {
+        assert!(is_hex("#7aa2f7"));
+        assert!(!is_hex("#7aa2") && !is_hex("#zzzzzz") && !is_hex("transparent"));
+        assert!(is_video("/w/loop.mp4") && !is_video("/w/photo.png"));
+    }
+
+    #[test]
+    fn picks_the_wallpaper_of_the_mode() {
+        let dir = std::env::temp_dir().join(format!("shellctl-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        for name in ["a-dark.png", "a-light.png", "b.png"] { fs::write(dir.join(name), "").unwrap(); }
+        let at = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        assert_eq!(mode_variant(&at("a-dark.png"), "light"), at("a-light.png"));
+        assert_eq!(mode_variant(&at("b.png"), "dark"), at("b.png"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn darkens_and_writes_colors() {
+        let c = "#804020".parse::<Rgb>().unwrap();
+        assert_eq!(hex(c), "#804020");
+        assert_eq!(hex(darken_rgb(c, 1.0)), "#804020");
+        assert_eq!(hex(darken_rgb(c, 2.0)), "#402010");
+    }
+}

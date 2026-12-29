@@ -70,8 +70,8 @@ blocked too. On 2026-12-05 the Insights Workspace allowed it.
 
 Commands:
 
-- Sync now: `qs -c ii ipc call calendar sync`
-- Open the window on a given day: `qs -c ii ipc call calendar open 2026-12-24`
+- Sync now: `qs -p ~/.config/quickshell/shell ipc call calendarEvents sync`
+- Open the window on a given day: `qs -p ~/.config/quickshell/shell ipc call calendarEvents open 2026-12-24`
 
 ## Known limits
 

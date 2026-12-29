@@ -447,7 +447,7 @@ def openrgb_apply(looks, brightness, speed, tries=1):
             args += ["-c", led(look["color"]), "-b", str(int(brightness)), "-s", str(int(speed))]
     if not args:
         return
-    for i in range(tries):
+    for _ in range(tries):
         if openrgb(*args, timeout=25 if tries > 1 else 60) is not None:
             return
         time.sleep(5)

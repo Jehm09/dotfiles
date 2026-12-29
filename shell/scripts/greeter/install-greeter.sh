@@ -24,10 +24,10 @@ rsync -a --delete --exclude=target --exclude=.runtime --exclude=__pycache__ --ch
     "$shell_dir/" /usr/share/dotfiles-greeter/shell/
 
 install -d -m755 /usr/local/share/fonts
-for font in "$home/.local/share/fonts/illogical-impulse-google-sans-flex"; do
-    [[ -d "$font" ]] || continue
-    rsync -a --delete --chown=root:root --chmod=Da+rx,Fa+r "$font/" "/usr/local/share/fonts/$(basename "$font")/"
-done
+font="$home/.local/share/fonts/illogical-impulse-google-sans-flex"
+if [[ -d "$font" ]]; then
+    rsync -a --delete --chown=root:root --chmod=Da+rx,Fa+r "$font/" "/usr/local/share/fonts/${font##*/}/"
+fi
 fc-cache -f /usr/local/share/fonts >/dev/null
 
 install -d -m755 -o "$user" -g "$group" /var/lib/greeter/shared

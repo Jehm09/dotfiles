@@ -1,50 +1,36 @@
 #!/usr/bin/env bash
-# Runs the new shell to try it out, without touching the current one (ii).
+# Tries the shell while working on it. Quickshell reloads by itself when a file is saved.
 #
-#   ./dev            replaces the current shell while it runs (shortcuts included); on exit (Ctrl+C) the usual one comes back
-#   ./dev alongside  runs it next to the current one (two bars; no notification server)
-#   ./dev check      starts it for a few seconds next to the current one and shows only errors and warnings
-#
-# Quickshell reloads by itself when any file is saved, so you can edit with this running.
+#   ./dev            replaces the running shell and shows its log here; on exit (Ctrl+C) the usual one comes back
+#   ./dev alongside  runs a second one next to it (two bars; no notification server)
+#   ./dev check      starts a second one for a few seconds and shows only errors and warnings
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CURRENT=ii
+# The path Hyprland's shortcuts use (`qs -p … ipc`): by any other path they wouldn't reach it
+LIVE="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell"
+SHELLCTL="$DIR/tools/shellctl/target/release/shellctl"
 # shellctl (tools/shellctl, Rust from the pacman `rust` package): cargo only rebuilds if something changed
 cargo build --release --quiet --manifest-path "$DIR/tools/shellctl/Cargo.toml" \
     || { echo "Could not build shellctl (is the rust package installed?)" >&2; exit 1; }
 
-# Hyprland shortcuts call the shell as `qs -c $qsConfig …` and its scripts as
-# ~/.config/quickshell/$qsConfig/scripts/…: while the new one runs, $qsConfig points to it
-# (a temporary link in ~/.config/quickshell) and on exit it goes back to ii.
-LINK_NAME=shell-dev
-LINK="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/$LINK_NAME"
-made_link=0
-
-point_hyprland_to() { hyprctl eval "hl.env(\"qsConfig\", \"$1\")" >/dev/null 2>&1 || true; }
-
-start_current() {
-    point_hyprland_to "$CURRENT"
-    [[ $made_link == 1 ]] && rm -f "$LINK"
-    if ! qs list --all 2>/dev/null | grep -q "quickshell/$CURRENT/shell.qml"; then
-        setsid -f qs -c "$CURRENT" >/dev/null 2>&1
-        # Discord and other Electron apps don't return to the tray of the returning shell on their own
-        setsid -f bash -c "sleep 3; exec '$DIR/tools/shellctl/target/release/shellctl' tray rescan" >/dev/null 2>&1
-        echo "Current shell ($CURRENT) is back."
-    fi
+start_usual() {
+    setsid -f "$LIVE/scripts/system/launch-shell.sh" >/dev/null 2>&1
+    # Discord and other Electron apps don't return to the tray of the returning shell on their own
+    setsid -f bash -c "sleep 3; exec '$SHELLCTL' tray rescan" >/dev/null 2>&1
+    echo "The usual shell is back."
 }
 
 case "${1:-swap}" in
     swap)
-        qs kill -c "$CURRENT" >/dev/null 2>&1 || true
-        # kill doesn't wait: if ii is still alive, it keeps the notification server
+        [[ "$(readlink -f "$LIVE")" == "$DIR" ]] || { echo "$LIVE is not this folder: run 'setup dotfiles'" >&2; exit 1; }
+        qs kill -p "$LIVE" >/dev/null 2>&1 || true
+        # kill doesn't wait: while the old one is alive, it keeps the notification server
         for _ in $(seq 30); do
-            qs list --all 2>/dev/null | grep -q "quickshell/$CURRENT/shell.qml" || break
+            grep -q "$LIVE/shell.qml" <<<"$(qs list --all 2>/dev/null)" || break
             sleep 0.1
         done
-        trap start_current EXIT
-        if [[ ! -e $LINK ]]; then ln -s "$DIR" "$LINK"; made_link=1; fi
-        point_hyprland_to "$LINK_NAME"
-        qs -c "$LINK_NAME"
+        trap start_usual EXIT
+        "$LIVE/scripts/system/launch-shell.sh"
         ;;
     alongside)
         SHELL_DEV_ALONGSIDE=1 qs -p "$DIR"
@@ -52,18 +38,18 @@ case "${1:-swap}" in
     check)
         log=$(mktemp)
         SHELL_DEV_ALONGSIDE=1 timeout "${2:-14}" qs -p "$DIR" >"$log" 2>&1 &
-        # Opens the sidebar for a moment so its parts load too
-        sleep 2; qs -p "$DIR" ipc call sidebar open >/dev/null 2>&1 || true
-        sleep 2; qs -p "$DIR" ipc call sidebar close >/dev/null 2>&1 || true
-        # And the other panels (the lock in preview mode: it never locks the session)
-        for panel in "lock preview:lock endPreview" "search open:search close" "session open:session close" "media open:media close" "settings open:settings close"; do
-            qs -p "$DIR" ipc call ${panel%%:*} >/dev/null 2>&1 || true; sleep 1
-            qs -p "$DIR" ipc call ${panel##*:} >/dev/null 2>&1 || true
+        # Opens the panels for a moment so their parts load too (the lock in preview mode: it never locks the session)
+        sleep 2
+        for panel in "sidebar open:sidebar close" "lock preview:lock endPreview" "search open:search close" \
+            "session open:session close" "media open:media close" "settings open sound:settings close" \
+            "overlay toggle:overlay close"; do
+            # shellcheck disable=SC2086  # several arguments
+            { qs -p "$DIR" ipc call ${panel%%:*}; sleep 1; qs -p "$DIR" ipc call ${panel##*:}; } >/dev/null 2>&1 || true
         done
         wait || true
         grep -E ' (WARN|ERROR|FATAL)|qml:|\.qml:[0-9]+' "$log" | grep -v 'Hyprland IPC' || echo "No errors or warnings."
         rm -f "$log"
         ;;
     *)
-        sed -n '2,8p' "$0"; exit 1 ;;
+        sed -n '2,6p' "$0"; exit 1 ;;
 esac

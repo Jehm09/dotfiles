@@ -34,8 +34,7 @@ def find_via_interfaces():
             for line in handle:
                 if line.startswith("HID_NAME="):
                     name = line.strip().split("=", 1)[1]
-        for node in os.listdir(os.path.join(device, "hidraw")):
-            found.append(("/dev/" + node, name))
+        found.extend(("/dev/" + node, name) for node in os.listdir(os.path.join(device, "hidraw")))
     return found
 
 
