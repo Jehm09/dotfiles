@@ -348,9 +348,14 @@ hl.bind("SUPER + SHIFT + G", hl.dsp.exec_cmd(SHELL_DIR .. "/scripts/gaming/mango
 
 --##! Session
 -- Locks directly in the shell (loginctl goes through hypridle, which is paused in fullscreen or with Keep awake;
--- without the shell, hyprlock) and turns off the screens without suspending
-hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.global(\"quickshell:lock\")'; pidof qs quickshell >/dev/null || hyprlock & sleep 0.5; hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'"),
-    { description = "Session: Lock" })
+-- without the shell, hyprlock)
+local function lockCmd(shortcut)
+    return "hyprctl dispatch 'hl.dsp.global(\"quickshell:" .. shortcut .. "\")'; pidof qs quickshell >/dev/null || hyprlock"
+end
+hl.bind("SUPER + L", hl.dsp.exec_cmd(lockCmd("lock")), { description = "Session: Lock" })
+-- For leaving a game running overnight: screens and RGB off, never suspends. The lights come back on unlock
+hl.bind("SUPER + CTRL + L", hl.dsp.exec_cmd(lockCmd("lockDark") .. " & sleep 0.5; hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'"),
+    { locked = true, description = "Session: Lock, screens and lights off" })
 -- sleep 1: without it, releasing the key aborts S3
 hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd("bash -c 'sleep 1; systemctl suspend || loginctl suspend'"),
     { locked = true, description = "Session: Sleep" })

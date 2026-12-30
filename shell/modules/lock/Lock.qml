@@ -144,6 +144,9 @@ Scope {
         function focus(): void { root.refocus(); }
     }
     GlobalShortcut { name: "lock"; description: "Lock the screen"; onPressed: root.lock() }
+    // Super+Ctrl+L: also the RGB off until unlocking (the keybind turns off the screens)
+    GlobalShortcut { name: "lockDark"; description: "Lock with the lights off"; onPressed: { root.lock(); Lighting.dark = true; } }
+    onLockedChanged: if (!locked) Lighting.dark = false
     Connections { target: GlobalState; function onLockRequested() { root.lock(); } }
     // Back from suspend (hypridle): give focus back to the password field
     GlobalShortcut { name: "lockFocus"; description: "Refocus the lock screen"; onPressed: root.refocus() }

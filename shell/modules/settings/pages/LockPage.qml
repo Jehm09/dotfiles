@@ -9,7 +9,7 @@ import qs.modules.settings.widgets
 Page {
     id: page
     title: "Lock screen"
-    description: "Super+L, after 15 minutes idle, and before sleeping."
+    description: "Super+L, after 15 minutes idle, and before sleeping. Super+Ctrl+L also turns off the screens and lights."
     readonly property var lk: Config.options.lock
     property bool enrolled: false
     Process {

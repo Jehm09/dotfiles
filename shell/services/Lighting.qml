@@ -37,9 +37,13 @@ Singleton {
     // Active temperature alert (Thermal): everything shows this look until it cools down
     property var alertLook: null
     onAlertLookChanged: if (cfg.enabled) run(["apply", payload()])
+    // Locked with the lights off (Super+Ctrl+L). OpenLinkHub keeps running: it drives the fans, and without it
+    // the hub goes back to its own colors
+    property bool dark: false
+    onDarkChanged: if (cfg.enabled) run(["apply", payload()])
     function payload() {
         const scene = sceneLook();
-        return JSON.stringify({ enabled: cfg.enabled, wallpaper,
+        return JSON.stringify({ enabled: cfg.enabled && !dark, wallpaper,
             scene: Object.assign({}, scene, { brightness: alertLook ? Math.max(60, cfg.scene.brightness) : cfg.scene.brightness, speed: alertLook ? 70 : cfg.scene.speed }),
             devices: alertLook ? {} : Object.keys(cfg.devices).reduce((all, k) => { all[k] = Object.assign({}, cfg.devices[k], { color: resolve(cfg.devices[k].color ?? "#ffffff") }); return all; }, {}),
             layout: cfg.layout,
@@ -159,7 +163,7 @@ Singleton {
 
     // Music: fans pulse with what's playing (cava bass). Only runs with something playing; in silence
     // they stay dim in color 1 (lighting.py leaves it) and nothing is sent
-    readonly property bool musicOn: cfg.enabled && !alertLook && look("link").fx === "music"
+    readonly property bool musicOn: cfg.enabled && !dark && !alertLook && look("link").fx === "music"
     onMusicOnChanged: { Cava.hold("lighting", musicOn, false); if (musicOn) checkSensors(); }
     Component.onCompleted: if (musicOn) Cava.hold("lighting", true, false)
     property real musicLevel: 0
