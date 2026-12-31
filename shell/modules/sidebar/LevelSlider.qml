@@ -42,8 +42,8 @@ Item {
             function update(y) { root.moved(Math.max(0, Math.min(1, (height - width / 2 - y) / (height - width)))); }
             onPressed: m => update(m.y)
             onPositionChanged: m => { if (pressed) update(m.y); }
-            // Not a WheelHandler: it doesn't get the real mouse wheel on Wayland. 5 points per notch
-            onWheel: ev => root.moved(Math.max(0, Math.min(1, root.value + ev.angleDelta.y / 120 * 0.05)))
+            // Not a WheelHandler: it doesn't get the real mouse wheel on Wayland. 5 points per notch; Audio sets the top (150 % if amplified)
+            onWheel: ev => root.moved(Math.max(0, root.value + ev.angleDelta.y / 120 * 0.05))
         }
         MouseArea {
             id: muteArea

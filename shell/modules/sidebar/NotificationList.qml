@@ -14,6 +14,11 @@ Item {
         for (const n of Notifs.list) if (n) { const k = Notifs.appKey(n); byApp[k] = [...(byApp[k] ?? []), n]; }
         return byApp;
     }
+    // An app with nothing left starts folded next time
+    onGroupsChanged: {
+        const kept = Object.keys(openApps).filter(k => groups[k]);
+        if (kept.length < Object.keys(openApps).length) openApps = kept.reduce((all, k) => Object.assign(all, { [k]: openApps[k] }), {});
+    }
     readonly property var shown: Object.keys(groups).reduce((all, k) => all.concat(openApps[k] ? groups[k] : [groups[k][0]]), [])
     implicitHeight: header.height + Theme.s(8) + (list.count ? list.contentHeight : Theme.s(60))
     Timer { interval: 30000; running: root.visible; repeat: true; onTriggered: root.now = new Date() }
@@ -70,6 +75,8 @@ Item {
                 out.delay = delay ?? 0;
                 out.start();
             }
+            // Replaced halfway out by a newer one of its app, or the panel closed: what its X removes still goes
+            Component.onDestruction: if (closing.length) Notifs.dismissSoon([...closing].reverse())
             NotificationItem {
                 id: card
                 width: parent.width
@@ -102,7 +109,9 @@ Item {
                 ScriptAction { script: {
                     if (row.batch) return;
                     // Oldest first: the row itself goes last, so no other one takes its place for a moment
-                    for (const n of [...row.closing].reverse()) n?.dismiss();
+                    const items = [...row.closing].reverse();
+                    row.closing = [];
+                    for (const n of items) n?.dismiss();
                 } }
             }
         }

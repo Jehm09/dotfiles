@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.common
 
 // Monitor for a panel that shows up "where the focus is" (search, sidebar, OSD…). Fixed when it opens and
 // unchanged while the panel exists: changing `screen` on a live window makes Quickshell recreate
@@ -14,7 +15,7 @@ Scope {
     id: root
     property bool shown: false
     property bool keep: false
-    property int closeDelay: 450
+    property int closeDelay: Math.round(450 * Math.max(1, Theme.motion))      // slower panels need longer to leave
     property ShellScreen screen: null
     property bool alive: false
 

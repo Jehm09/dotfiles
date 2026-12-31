@@ -17,6 +17,10 @@ Singleton {
     property var expiry: ({})                // id → epoch ms when the popup leaves by itself (critical ones have none)
     property bool paused: false              // mouse over the popups: they don't leave
 
+    // Safe while a list is updating (a row on its way out): they go on the next turn of the event loop
+    property var pending: []
+    function dismissSoon(items) { pending = [...pending, ...items]; Qt.callLater(dismissPending); }
+    function dismissPending() { const items = pending; pending = []; for (const n of items) n?.dismiss(); }
     function clearAll() { for (const n of [...list]) n.dismiss(); }
     // Popups at once (Settings → Notifications): at the max, the oldest leaves from the bottom of the stack ("overflow")
     readonly property int maxPopups: Math.max(1, Math.min(5, Config.options.notifications.maxPopups ?? 5))

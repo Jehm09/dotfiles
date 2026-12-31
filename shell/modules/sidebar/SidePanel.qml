@@ -12,6 +12,7 @@ Item {
     property bool active: true
     property real maxHeight: Theme.s(1000)
     signal pageRequested(string page)      // "" = back
+    readonly property bool resizing: zoneAnim.running     // the panel follows it as is: animating its height too would lag behind
     readonly property bool roomy: maxHeight > Theme.s(840)
     // The list takes what's left, and from there it scrolls
     implicitHeight: Math.min(maxHeight, top.height + notifications.anchors.topMargin + Math.max(Theme.s(110), notifications.implicitHeight))
@@ -26,7 +27,7 @@ Item {
             id: zone
             width: parent.width
             height: root.page ? Math.max(home.height, Theme.s(420)) : home.height
-            Behavior on height { enabled: root.active && !Theme.reduceMotion; Anim { duration: 300 } }
+            Behavior on height { enabled: root.active && !Theme.reduceMotion; Anim { id: zoneAnim; duration: 300 } }
             clip: true
             Column {
                 id: home

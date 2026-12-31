@@ -109,7 +109,7 @@ Scope {
                         x: rail.x - win.gap - width; y: win.floating ? 0 : win.gap
                         width: Theme.s(400)
                         height: side.implicitHeight + win.pad * 2
-                        Behavior on height { enabled: win.open && !Theme.reduceMotion; Anim { duration: 300 } }
+                        Behavior on height { enabled: win.open && !side.resizing && !Theme.reduceMotion; Anim { duration: 300 } }
                         color: Theme.bg
                         radius: Math.round(Theme.radiusWindow * 1.6)
                         border.width: 1; border.color: Theme.line
