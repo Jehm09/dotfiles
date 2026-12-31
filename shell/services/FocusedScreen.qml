@@ -26,6 +26,8 @@ Scope {
             alive = true;
         } else hide.restart();
     }
+    // Still open but asked from another monitor: closes here and is created there
+    function reopen() { alive = false; screen = Screens.focused; alive = shown; }
     Timer { id: hide; interval: root.closeDelay; onTriggered: if (!root.shown && !(root.keep && root.screen === Screens.focused)) root.alive = false }
     // Closed and focus moved to another monitor: drop it, next time it's created on the new one
     Connections {

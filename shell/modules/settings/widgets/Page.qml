@@ -127,7 +127,7 @@ Flickable {
     maximumFlickVelocity: Theme.s(3500)
     onMovementStarted: { scrollAnim.stop(); pickedSection = null; revealTarget = null; revealRetry.stop(); }
     clip: true
-    Anim { id: scrollAnim; target: root; property: "contentY"; duration: Theme.ms(350) }
+    Anim { id: scrollAnim; target: root; property: "contentY"; duration: Theme.ms(250) }
 
     // Width on the right covered by "On this page": the page reaches the edge (so the wheel over that index
     // scrolls the page and not the left rail) but its content doesn't go under it

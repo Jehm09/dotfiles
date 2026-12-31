@@ -87,7 +87,7 @@ Page {
     }
 
     Component.onCompleted: refresh(true)
-    // Reflects changes from outside (sidebar, a cable, a VPN app) while it's open
+    // Reflects changes from outside (its panel, a cable, a VPN app) while it's open
     Timer { running: true; repeat: true; interval: 5000; onTriggered: page.refresh(false) }
     Timer { id: refreshSoon; interval: 2500; onTriggered: page.refresh(true) }
     Connections { target: Networking; function onWifiEnabledChanged() { refreshSoon.restart(); } }

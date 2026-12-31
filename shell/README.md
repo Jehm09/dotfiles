@@ -23,7 +23,7 @@ IPC from a terminal: `qs -p . ipc show` lists every target (sidebar, search, set
   `Paths`, `AppIcons` and the shared `widgets/`.
 - `services/`: system data and logic (audio, media, network, notifications, search, recording,
   wallpapers, weather, updates…).
-- `modules/`: the UI. `bar/`, `sidebar/` (Super+N), `launcher/` (tap Super), `overview/`, `settings/`
+- `modules/`: the UI. `bar/`, `sidebar/` (panels of the bar; the controls with Super+N), `launcher/` (tap Super), `overview/`, `settings/`
   (Super+I), `lock/`, `notifications/`, `osd/`, `session/`, `media/`, `region/` (screenshot, OCR,
   Lens, recording), `overlay/` (game bar, Super+G), `wallpaperSelector/` and a few more.
 - `hypr/`: the Hyprland config in Lua. `hyprland.lua` loads `config/*.lua` in order; per-machine files

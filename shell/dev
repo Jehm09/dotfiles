@@ -40,7 +40,7 @@ case "${1:-swap}" in
         SHELL_DEV_ALONGSIDE=1 timeout "${2:-14}" qs -p "$DIR" >"$log" 2>&1 &
         # Opens the panels for a moment so their parts load too (the lock in preview mode: it never locks the session)
         sleep 2
-        for panel in "sidebar open:sidebar close" "lock preview:lock endPreview" "search open:search close" \
+        for panel in "sidebar open:sidebar panel calendar" "sidebar panel weather:sidebar panel music" "sidebar panel wifi:sidebar panel output" "sidebar panel bluetooth:sidebar close" "lock preview:lock endPreview" "search open:search close" \
             "session open:session close" "media open:media close" "settings open sound:settings close" \
             "overlay toggle:overlay close"; do
             # shellcheck disable=SC2086  # several arguments

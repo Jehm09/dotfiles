@@ -43,8 +43,8 @@ Scope {
                 border.color: Theme.line
                 opacity: win.open ? 1 : 0
                 scale: win.open || Theme.reduceMotion ? 1 : 0.94
-                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 150 : 250) } }
-                Behavior on scale { Anim { duration: Theme.ms(250) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 120 : 180) } }
+                Behavior on scale { Anim { duration: Theme.ms(180) } }
 
                 Rectangle {
                     id: track

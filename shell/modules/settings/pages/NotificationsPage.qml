@@ -5,7 +5,7 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.widgets
 
-// Notifications: popups, Do not disturb and each app. They always go to the sidebar list;
+// Notifications: popups, Do not disturb and each app. They always go to the notification list;
 // this decides whether they show as popups and whether they make a sound (each event's sound, in Sound → System sounds).
 Page {
     id: page
@@ -24,10 +24,10 @@ Page {
         SettingRow { divider: false; label: "Popup duration"; description: "Critical ones stay until closed; low priority ones go a bit sooner"
             ValueSlider { value: page.cfg.timeout; from: 2000; to: 12000; stepSize: 500; suffix: " s"; displayFactor: 0.001; decimals: 1
                 onMoved: v => page.cfg.timeout = v } }
-        SettingRow { label: "Popups on screen"; description: "At most this many at once; older ones go to the sidebar list"
+        SettingRow { label: "Popups on screen"; description: "At most this many at once; older ones go to the notification list"
             ValueSlider { value: page.cfg.maxPopups; from: 1; to: 5; stepSize: 1
                 onMoved: v => page.cfg.maxPopups = Math.round(v) } }
-        SettingRow { label: "Do not disturb"; description: "Popups are hidden (they still go to the sidebar list)"
+        SettingRow { label: "Do not disturb"; description: "Popups are hidden (they still go to the notification list)"
             Switch { checked: GlobalState.doNotDisturb; onToggled: GlobalState.doNotDisturb = !GlobalState.doNotDisturb } }
         SettingRow { label: "During Do not disturb, still show"; description: "Urgent ones always. Which apps: in each app"
             Segmented {

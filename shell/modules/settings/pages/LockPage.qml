@@ -18,7 +18,7 @@ Page {
         stdout: StdioCollector { onStreamFinished: page.enrolled = text.includes("Fingerprints for user") }
     }
 
-    // Your picture: Settings, sidebar, lock screen, login screen and polkit; without a picture, the initial
+    // Your picture: Settings, controls, lock screen, login screen and polkit; without a picture, the initial
     readonly property var user: Config.options.user
     Process {
         id: picker
@@ -32,7 +32,7 @@ Page {
         Item {
             // label/description/divider: so search finds and highlights it like a SettingRow
             readonly property string label: "Your picture"
-            readonly property string description: "Settings, sidebar, lock and login screens · a GIF plays"
+            readonly property string description: "Settings, controls, lock and login screens · a GIF plays"
             readonly property bool divider: false
             width: parent.width; height: Theme.s(76)
             Avatar {

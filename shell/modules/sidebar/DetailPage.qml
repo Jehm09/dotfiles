@@ -3,7 +3,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Sidebar detail page (Wi-Fi, Bluetooth, sound): back, title, shortcut to its Settings page,
+// Detail page of a panel (Wi-Fi, Bluetooth, sound): back, title, shortcut to its Settings page,
 // switch and a list.
 Item {
     id: root
@@ -14,7 +14,9 @@ Item {
     property bool showSwitch: true
     property string settingsPage: ""      // key of the Settings page the gear opens
     property bool refreshable: false      // refresh button (spins while `busy`)
+    property real bodyHeight: Theme.s(300)      // what its content needs; with less, it scrolls
     default property alias content: body.data
+    implicitHeight: header.height + Theme.s(8) + bodyHeight
     signal back()
     signal toggleEnabled()
     signal refresh()
@@ -44,7 +46,7 @@ Item {
             implicitWidth: Theme.s(32); implicitHeight: Theme.s(32)
             tooltip: "More in Settings"
             Icon { text: "settings"; size: Theme.s(18); color: Theme.textDim }
-            onClicked: { GlobalState.sidebarOpen = false; GlobalState.openSettings(root.settingsPage); }
+            onClicked: { GlobalState.panel = ""; GlobalState.openSettings(root.settingsPage); }
         }
         Switch { id: sw; visible: root.showSwitch; width: visible ? implicitWidth : 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             checked: root.enabledState; onToggled: root.toggleEnabled() }

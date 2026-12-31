@@ -19,7 +19,7 @@ Item {
     readonly property date selectedDate: { const [y, m, d] = selectedKey.split("-").map(Number); return new Date(y, m - 1, d); }
     readonly property date month: new Date(clock.date.getFullYear(), clock.date.getMonth() + offset, 1)
     function reset() { offset = 0; selected = ""; }
-    function openWindow(key) { CalendarEvents.openWindow(key); GlobalState.sidebarOpen = false; }
+    function openWindow(key) { CalendarEvents.openWindow(key); GlobalState.panel = ""; }
     onMonthChanged: { Holidays.ensureYear(month.getFullYear()); Holidays.ensureYear(month.getFullYear() + 1); }
     Component.onCompleted: Holidays.ensureYear(month.getFullYear())
 

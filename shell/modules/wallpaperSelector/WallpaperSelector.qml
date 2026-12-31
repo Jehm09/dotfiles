@@ -220,8 +220,8 @@ Scope {
                 border.color: Theme.line
                 opacity: win.open ? 1 : 0
                 y: win.open || Theme.reduceMotion ? 0 : -Theme.s(12)
-                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 180 : 140) } }
-                Behavior on y { Anim { duration: Theme.ms(300) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 150 : 130) } }
+                Behavior on y { Anim { duration: Theme.ms(200) } }
 
                 // Mouse back/forward buttons
                 MouseArea {

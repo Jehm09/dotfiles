@@ -29,9 +29,9 @@ Variants {
         // Where the bar ends: tooltips (ToolTipLabel) hang below this
         readonly property int tooltipBelow: gap + barH
         // Auto-hide (Settings → Bar): reserves no space and hides at the top; shows when the mouse reaches
-        // the edge, with the sidebar open or while Super is held
+        // the edge, with a panel open or while Super is held
         readonly property bool autoHide: cfg.autoHide
-        readonly property bool revealed: !autoHide || hover.hovered || GlobalState.sidebarOpen || GlobalState.superHeld || hideLater.running
+        readonly property bool revealed: !autoHide || hover.hovered || GlobalState.panel !== "" || GlobalState.superHeld || hideLater.running
         exclusiveZone: autoHide ? 0 : barH + gap
         exclusionMode: autoHide ? ExclusionMode.Ignore : ExclusionMode.Normal
         property real slideY: revealed || Theme.reduceMotion ? 0 : -implicitHeight
@@ -51,7 +51,7 @@ Variants {
 
         readonly property var registry: ({
             start: startC, workspaces: workspacesC, app: appC,
-            resources: resourcesC, clock: clockC, media: mediaC,
+            resources: resourcesC, clock: clockC,
             tray: trayC, updates: updatesC, status: statusC, notifications: notificationsC
         })
 
@@ -60,7 +60,6 @@ Variants {
         Component { id: appC; ActiveApp { screen: bar.screen } }
         Component { id: resourcesC; ResourcesModule {} }
         Component { id: clockC; ClockWeather {} }
-        Component { id: mediaC; MediaChip {} }
         Component { id: trayC; Tray {} }
         Component { id: updatesC; UpdatesModule {} }
         Component { id: statusC; StatusIcons {} }
@@ -112,7 +111,7 @@ Variants {
             }
             Zone { id: rightZone; anchors.right: parent.right; anchors.rightMargin: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; modules: bar.cfg.right }
 
-            // Sidebar zones (Settings → Bar), side by side: center = its modules; right = from the end of
+            // Free-click and volume zones (Settings → Bar), side by side: center = its modules; right = from the end of
             // the center to the edge; left = from the edge to the center. If the center grows, the other
             // two shrink. Spans in x: [from, to]
             readonly property real pad: Theme.s(4)
@@ -122,9 +121,8 @@ Variants {
                 // The config list isn't a JS array (no flatMap): copy it
                 return Array.from(bar.cfg.sidebarZones).map(z => spans[z]).filter(sp => sp && sp[1] - sp[0] > 1);
             }
-            function inSidebarZone(x) { return zoneSpans.some(([a, b]) => x >= a && x < b); }
 
-            // A free click opens the sidebar and the wheel changes volume. They go BELOW the modules: buttons
+            // A free click opens the controls and the wheel changes volume. They go BELOW the modules: buttons
             // keep their click and the workspaces keep their wheel; over icons that don't use the wheel,
             // the event falls through to here.
             Repeater {
@@ -134,19 +132,19 @@ Variants {
                     z: -1
                     x: modelData[0]; width: modelData[1] - modelData[0]; height: parent.height
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: GlobalState.sidebarOpen = !GlobalState.sidebarOpen
+                    onClicked: GlobalState.togglePanel("controls", panel, true)
                     // In steps of 2, rounded to even (from 63 %, the first step leaves it at 64 / 62)
                     onWheel: ev => { if (ev.angleDelta.y !== 0) Audio.setVolume(Math.round((Audio.volume + (ev.angleDelta.y > 0 ? 0.02 : -0.02)) * 50) / 50); }
                 }
             }
-            // The bar is outside the sidebar's focus grab: a click outside its zones closes it as
-            // before, and the click goes on to the module below
+            // The bar is part of the panel's focus grab: a press on it closes the panel and the click goes on to the module below.
+            // Not over an item with its own panel: closed for a moment, the keyboard went back to the app and Esc didn't reach the new one
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
-                enabled: GlobalState.sidebarOpen
                 onPressed: ev => {
-                    if (!panel.inSidebarZone(ev.x)) GlobalState.sidebarOpen = false;
+                    GlobalState.panelAtPress = "";
+                    if (!GlobalState.panelItem) { GlobalState.panelAtPress = GlobalState.panel; GlobalState.panel = ""; }
                     ev.accepted = false;
                 }
             }

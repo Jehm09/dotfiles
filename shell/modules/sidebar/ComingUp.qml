@@ -36,7 +36,7 @@ Column {
             Label { id: time; anchors { right: parent.right; rightMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
                 text: root.when(row.modelData); color: Theme.textDim; font.pixelSize: Theme.s(12) }
             MouseArea { id: hover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                onClicked: { CalendarEvents.openWindow(CalendarEvents.isoDate(CalendarEvents.startOf(row.modelData))); GlobalState.sidebarOpen = false; } }
+                onClicked: { CalendarEvents.openWindow(CalendarEvents.isoDate(CalendarEvents.startOf(row.modelData))); GlobalState.panel = ""; } }
         }
     }
 }

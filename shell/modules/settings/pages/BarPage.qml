@@ -16,14 +16,17 @@ Page {
 
     readonly property var names: ({
         start: ["change_history", "Start button"], workspaces: ["more_horiz", "Workspaces"], app: ["title", "App name"],
-        resources: ["monitoring", "Resources"], clock: ["schedule", "Clock · Weather"], media: ["music_note", "Media"],
+        resources: ["monitoring", "Resources"], clock: ["schedule", "Clock · Weather"],
         tray: ["apps", "System tray"], updates: ["deployed_code", "Updates"], status: ["wifi", "Status"],
         notifications: ["notifications", "Notifications"]
     })
     readonly property var zones: ["left", "center", "right"]
+    // Without modules that no longer exist (an old config can still have them)
+    function known(list) { return list.filter(m => names[m]); }
+    function shownIn(list) { return known(list).filter(m => !bar.hidden.includes(m)); }
     // Modules in no zone: listed as off at the end of the right one
     readonly property var unplaced: Object.keys(names).filter(k => !zones.some(z => bar[z].includes(k)))
-    function modulesOf(zone) { return zone === "right" ? [...bar.right, ...unplaced] : [...bar[zone]]; }
+    function modulesOf(zone) { return zone === "right" ? [...known(bar.right), ...unplaced] : known(bar[zone]); }
     function isOn(mod) { return !bar.hidden.includes(mod) && !unplaced.includes(mod); }
     function setOn(mod, on) {
         if (on && unplaced.includes(mod)) bar.right = [...bar.right, mod];
@@ -49,7 +52,7 @@ Page {
     }
     function drop() {
         if (dragMod !== "" && dropZone >= 0) {
-            const lists = { left: [...bar.left], center: [...bar.center], right: [...bar.right] };
+            const lists = { left: known(bar.left), center: known(bar.center), right: known(bar.right) };
             const from = lists[dragZone].indexOf(dragMod);
             let index = dropIndex;
             if (from >= 0) {
@@ -76,9 +79,9 @@ Page {
             color: Theme.bg
             border.width: 1; border.color: Theme.line
             clip: true
-            readonly property var shownLeft: page.bar.left.filter(m => !page.bar.hidden.includes(m))
-            readonly property var shownCenter: page.bar.center.filter(m => !page.bar.hidden.includes(m))
-            readonly property var shownRight: page.bar.right.filter(m => !page.bar.hidden.includes(m))
+            readonly property var shownLeft: page.shownIn(page.bar.left)
+            readonly property var shownCenter: page.shownIn(page.bar.center)
+            readonly property var shownRight: page.shownIn(page.bar.right)
             // If it doesn't fit with names (narrow window), the pills become icon only.
             // Measured with invisible copies with names so it doesn't depend on its own mode.
             readonly property bool compact: Math.max(fullL.width, fullR.width) + fullC.width / 2 + Theme.s(16) > width / 2
@@ -200,7 +203,7 @@ Page {
 
     Section {
         id: zoneSection
-        icon: "right_panel_open"; title: "Sidebar & volume zone"
+        icon: "right_panel_open"; title: "Controls & volume zone"
         HoverHandler { onHoveredChanged: GlobalState.previewSidebarArea = hovered }
 
         // The bar's three zones with their modules: click to add or remove one. While the mouse is
@@ -221,7 +224,7 @@ Page {
             }
             Item {
                 opacity: 0
-                BarPreviewZone { id: mC; compact: true; names: page.names; modules: page.bar.center.filter(m => !page.bar.hidden.includes(m)) }
+                BarPreviewZone { id: mC; compact: true; names: page.names; modules: page.shownIn(page.bar.center) }
             }
             Repeater {
                 model: [
@@ -247,7 +250,7 @@ Page {
                     BarPreviewZone {
                         id: zoneMods
                         compact: true; names: page.names
-                        modules: zoneBtn.modelData.mods.filter(m => !page.bar.hidden.includes(m))
+                        modules: page.shownIn(zoneBtn.modelData.mods)
                         // The modules where they sit on the bar: left, center or right
                         x: zoneBtn.modelData.key === "left" ? Theme.s(10) : zoneBtn.modelData.key === "right" ? zoneBtn.width - width - Theme.s(10) : (zoneBtn.width - width) / 2
                         anchors.verticalCenterOffset: Theme.s(8)
@@ -258,7 +261,7 @@ Page {
             }
         }
         SettingRow { divider: false; label: "What the zones do"
-            description: "A click on a free spot opens the sidebar; the mouse wheel changes the volume, also while the sidebar is open. Buttons keep their own click, and the wheel over the workspaces still switches workspaces." }
+            description: "A click on a free spot opens the controls; the mouse wheel changes the volume, also with a panel open. Buttons keep their own click, and the wheel over the workspaces still switches workspaces." }
     }
 
     Section {
@@ -299,7 +302,7 @@ Page {
             label: "Right click"
             Dropdown {
                 options: [{ value: "launcher", label: "Launcher", icon: "search" }, { value: "menu", label: "Window menu", icon: "select_window" },
-                    { value: "sidebar", label: "Sidebar", icon: "right_panel_open" }, { value: "none", label: "Nothing", icon: "block" }]
+                    { value: "sidebar", label: "Controls", icon: "right_panel_open" }, { value: "none", label: "Nothing", icon: "block" }]
                 value: page.bar.startRight; onPicked: v => page.bar.startRight = v
             }
         }
@@ -323,8 +326,8 @@ Page {
             Segmented { options: [{ value: "corner", label: "Icon in corner" }, { value: "hide", label: "Number only" }]; value: page.bar.superIcons; onPicked: v => page.bar.superIcons = v } }
         SettingRow { icon: "title"; label: "App name"; description: "Window class and title"
             Segmented { options: [{ value: "class", label: "Class" }, { value: "classTitle", label: "Class + title" }]; value: page.bar.appName; onPicked: v => page.bar.appName = v } }
-        SettingRow { icon: "music_note"; label: "Media"; description: "Only visible while something is playing"
-            Segmented { options: [{ value: "chip", label: "Chip" }, { value: "icon", label: "Icon only" }, { value: "off", label: "In sidebar" }]; value: page.bar.mediaMode; onPicked: v => page.bar.mediaMode = v } }
+        SettingRow { icon: "music_note"; label: "Music"; description: "With the status icons, only while something is playing; a click opens the player"
+            Segmented { options: [{ value: "chip", label: "Chip" }, { value: "icon", label: "Icon only" }, { value: "off", label: "In the controls" }]; value: page.bar.mediaMode; onPicked: v => page.bar.mediaMode = v } }
         SettingRow { icon: "graphic_eq"; label: "Media spectrum"; description: "Small live bars next to the song (cava runs only while music plays)"
             Switch { checked: Config.options.media.chipSpectrum; onToggled: Config.options.media.chipSpectrum = !Config.options.media.chipSpectrum } }
         SettingRow { icon: "monitoring"; label: "Resources"; description: "Values shown next to each ring"
@@ -343,7 +346,7 @@ Page {
             ValueSlider { value: page.bar.cornerRadius; from: 6; to: 28; stepSize: 1; suffix: "px"; onMoved: v => page.bar.cornerRadius = v } }
         SettingRow { label: "Height"
             ValueSlider { value: page.bar.height; from: 28; to: 56; stepSize: 1; suffix: "px"; onMoved: v => page.bar.height = v } }
-        SettingRow { label: "Auto-hide"; description: "Windows use the whole screen; the bar shows when the mouse touches the top edge, with the sidebar open or while holding Super"
+        SettingRow { label: "Auto-hide"; description: "Windows use the whole screen; the bar shows when the mouse touches the top edge, with a panel open or while holding Super"
             Switch { checked: page.bar.autoHide; onToggled: page.bar.autoHide = !page.bar.autoHide } }
     }
 }

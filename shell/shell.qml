@@ -17,7 +17,6 @@ import qs.modules.osd
 import qs.modules.overlay
 import qs.modules.polkit
 import qs.modules.region
-import qs.modules.session
 import qs.modules.settings
 import qs.modules.sharePicker
 import qs.modules.sidebar
@@ -38,7 +37,6 @@ ShellRoot {
     MediaPopup {}
     Osd {}
     Overlay {}
-    SessionMenu {}
     ThermalCountdown {}
     SettingsWindow {}
     CalendarWindow {}

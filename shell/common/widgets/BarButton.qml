@@ -1,5 +1,6 @@
 import QtQuick
 import qs.common
+import qs.services
 
 // Clickable bar container: hover/press layer and content in a row.
 Rectangle {
@@ -14,6 +15,8 @@ Rectangle {
     readonly property alias mouseX: mouse.mouseX
     readonly property alias mouseY: mouse.mouseY
     property string tooltip: ""
+    property bool opensPanel: false        // a click opens a panel of the bar (GlobalState.togglePanel)
+    onHoveredChanged: if (opensPanel) { if (hovered) GlobalState.panelItem = root; else if (GlobalState.panelItem === root) GlobalState.panelItem = null; }
     signal clicked(var mouse)
 
     implicitWidth: Math.max(height, row.implicitWidth + padding * 2)
@@ -47,6 +50,6 @@ Rectangle {
 
     ToolTipLabel {
         text: root.tooltip
-        shown: root.tooltip !== "" && mouse.containsMouse
+        shown: root.tooltip !== "" && mouse.containsMouse && !(root.opensPanel && GlobalState.panel !== "")     // it would cover the panel
     }
 }

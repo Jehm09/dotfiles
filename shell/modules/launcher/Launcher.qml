@@ -55,7 +55,7 @@ Scope {
                 id: veil
                 anchors.fill: parent
                 color: Qt.rgba(0, 0, 0, win.open ? 0.25 : 0)
-                Behavior on color { ColorAnim { duration: 200 } }
+                Behavior on color { ColorAnim { duration: Theme.ms(150) } }
                 MouseArea { anchors.fill: parent; onClicked: Search.open = false }
             }
 
@@ -70,9 +70,9 @@ Scope {
                 opacity: win.open ? 1 : 0
                 scale: win.open || Theme.reduceMotion ? 1 : 0.97
                 // On close, a bit longer and with the exit curve: at 120 ms frames were dropped and it felt cut
-                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 200 : 170); easing.type: win.open ? Easing.OutCubic : Easing.InOutQuad } }
-                Behavior on y { Anim { duration: Theme.ms(win.open ? 300 : 200); easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
-                Behavior on scale { Anim { duration: Theme.ms(win.open ? 300 : 200); easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 150 : 140); easing.type: win.open ? Easing.OutCubic : Easing.InOutQuad } }
+                Behavior on y { Anim { duration: Theme.ms(win.open ? 220 : 160); easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
+                Behavior on scale { Anim { duration: Theme.ms(win.open ? 220 : 160); easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
 
                 // ---------- search bar ----------
                 Rectangle {

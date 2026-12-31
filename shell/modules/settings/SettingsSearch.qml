@@ -30,13 +30,17 @@ Item {
     })
     // { file: [{ label, description, section }] } as they're read; parsed gathers each page's
     property var parsedFiles: ({})
+    // Read on the first use: with every opening of the window it cost a ~60 ms pause
+    property bool used: false
+    onActiveChanged: if (active) used = true
     readonly property var parsed: {
         const out = {};
         for (const key in files) out[key] = [].concat(...Array.from(files[key], f => parsedFiles[f] ?? []));
         return out;
     }
     Instantiator {
-        model: [].concat(...Object.keys(root.files).map(k => Array.from(root.files[k])))
+        asynchronous: true
+        model: !root.used ? [] : [].concat(...Object.keys(root.files).map(k => Array.from(root.files[k])))
         delegate: FileView {
             required property string modelData
             path: Quickshell.shellPath("modules/settings/pages/" + modelData + ".qml")
@@ -63,7 +67,7 @@ Item {
         ["bar", "Media", "music chip spectrum cava bars"],
         ["bar", "Height", "bar size"],
         ["bar", "Style", "bar hug inverted corners flat floating round"],
-        ["bar", "Sidebar & volume zone", "right left center side click wheel volume open sidebar area range zones"],
+        ["bar", "Controls & volume zone", "sidebar right left center side click wheel volume open sidebar area range zones"],
         ["bar", "Center on", "center alignment middle module workspaces"],
         ["animations", "Windows", "window animations open close popin slide"],
         ["animations", "Switch", "workspace animation slide"],
@@ -105,15 +109,14 @@ Item {
         ["display", "Scale", "monitor zoom hidpi fractional"],
         ["display", "HDR (experimental)", "hdr 10 bit color brightness"],
         ["display", "On", "turn a monitor off disable enable"],
-        ["quick", "Sidebar buttons", "toggles tiles order reorder edit"],
+        ["quick", "Controls buttons", "sidebar toggles tiles order reorder edit"],
         ["quick", "Power profile", "performance balanced saver"],
         ["quick", "Game mode", "gaming"],
         ["quick", "Do not disturb", "notifications dnd"],
         ["quick", "Keep awake", "idle inhibit"],
         ["keybinds", "Keyboard shortcuts", "keys cheatsheet keybinds", "Window"],
         ["interface", "Web search", "google search engine"],
-        ["interface", "Sidebar card", "music player style media vinyl spectrum cava ambient visualizer"],
-        ["interface", "Bar player", "music player popup"],
+        ["interface", "Style", "sidebar card bar player music player style media vinyl spectrum cava ambient visualizer"],
         ["interface", "Terminal", "kitty"],
         ["interface", "On-screen display", "volume popup osd"],
         ["interface", "Position", "search launcher height center"],

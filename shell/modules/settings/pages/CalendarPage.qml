@@ -12,7 +12,7 @@ import qs.modules.settings.widgets
 Page {
     id: page
     title: "Calendar"
-    description: "Events from your Evolution accounts, reminders and holidays. Shown in the sidebar and the calendar window."
+    description: "Events from your Evolution accounts, reminders and holidays. Shown in the panel of the date and the calendar window."
     readonly property var cal: Config.options.calendar
     property string editingColor: ""
     readonly property var swatches: ["#d50000", "#e67c73", "#f4511e", "#f6bf26", "#33b679", "#0b8043",

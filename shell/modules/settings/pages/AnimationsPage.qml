@@ -285,7 +285,7 @@ Page {
     // ---------- shell ----------
     Section {
         icon: "widgets"; title: "Shell"
-        SettingRow { divider: false; label: "Panels and popovers"; description: "Sidebar, launcher, menus, volume, notifications and this window. 0% turns their animation off."
+        SettingRow { divider: false; label: "Panels and popovers"; description: "Bar panels, launcher, menus, volume, notifications and this window. 0% turns their animation off."
             ValueSlider { value: page.a.panelsSpeed; from: 0; to: 200; stepSize: 10; suffix: "%"; onMoved: v => page.a.panelsSpeed = v } }
         SettingRow { label: "Reduce motion"; description: "Panels, popups and the lock screen fade in instead of sliding or zooming"
             Switch { checked: page.a.reduceMotion; onToggled: page.a.reduceMotion = !page.a.reduceMotion } }

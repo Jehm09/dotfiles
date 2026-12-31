@@ -68,14 +68,13 @@ Scope {
     }
     IpcHandler {
         target: "session"
-        function toggle(): void { GlobalState.sessionOpen = !GlobalState.sessionOpen; }
-        function open(): void { GlobalState.sessionOpen = true; }
-        function close(): void { GlobalState.sessionOpen = false; }
+        function toggle(): void { GlobalState.togglePanel("session", null); }
+        function open(): void { GlobalState.show("session"); }
+        function close(): void { if (GlobalState.panel === "session") GlobalState.panel = ""; }
     }
 
     GlobalShortcut { name: "barToggle"; description: "Toggle bar"; onPressed: GlobalState.barVisible = !GlobalState.barVisible }
     GlobalShortcut { name: "mediaControlsToggle"; description: "Toggle media controls"; onPressed: GlobalState.mediaOpen = !GlobalState.mediaOpen }
-    GlobalShortcut { name: "sessionToggle"; description: "Toggle session menu"; onPressed: GlobalState.sessionOpen = !GlobalState.sessionOpen }
     GlobalShortcut { name: "toggleLightDark"; description: "Toggle light/dark mode"; onPressed: Toggles.toggleDarkMode() }
     GlobalShortcut { name: "cheatsheetToggle"; description: "Keybinds"; onPressed: GlobalState.openSettings("keybinds") }
     GlobalShortcut { name: "wallpaperSelectorToggle"; description: "Change wallpaper"; onPressed: GlobalState.wallpaperSelectorOpen = !GlobalState.wallpaperSelectorOpen }

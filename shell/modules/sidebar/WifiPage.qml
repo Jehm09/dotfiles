@@ -13,6 +13,8 @@ DetailPage {
     enabledState: Networking.wifiEnabled
     busy: rescanning.running
     refreshable: true
+    // Counted, not list.contentHeight: that one grows while the rows get built, and the panel with it
+    bodyHeight: Math.max(Theme.s(80), networks.length * Theme.s(46) + (asking ? Theme.s(44) : 0))
     onToggleEnabled: Networking.wifiEnabled = !Networking.wifiEnabled
     onRefresh: { Quickshell.execDetached(["nmcli", "device", "wifi", "rescan"]); rescanning.restart(); }
     Timer { id: rescanning; interval: 4000 }
@@ -20,9 +22,12 @@ DetailPage {
 
     // Scan only while the page is visible. Done through a binding (not onVisibleChanged): if the
     // page is born visible, the change never arrives and it didn't scan
-    readonly property bool wantScan: visible && Networking.wifiEnabled && !!dev
+    // and once the panel is in place: turning it on and its first results cost a ~45 ms frame
+    property bool settled: false
+    Timer { running: true; interval: Theme.ms(300) + 200; onTriggered: root.settled = true }
+    readonly property bool wantScan: settled && visible && Networking.wifiEnabled && !!dev
     onWantScanChanged: if (dev) dev.scannerEnabled = wantScan
-    Component.onCompleted: if (wantScan) dev.scannerEnabled = true
+    Component.onDestruction: if (dev) dev.scannerEnabled = false      // closed with its panel: `visible` never changes
 
     // Recent failures per network ({ name: { text, t } }), 6 s. Kept in the page: the list reorders and rows get recreated
     property var failures: ({})
@@ -51,7 +56,8 @@ DetailPage {
         anchors.fill: parent
         clip: true
         spacing: Theme.s(2)
-        model: root.networks
+        // ScriptModel: every signal change gives a new array, and with it as is the whole list was rebuilt
+        model: ScriptModel { values: root.networks }
         delegate: Rectangle {
             id: row
             required property var modelData

@@ -42,9 +42,9 @@ PopupWindow {
         opacity: root.open ? 1 : 0
         scale: root.open ? 1 : 0.97
         transformOrigin: root.centered ? Item.Top : Item.TopLeft
-        transform: Translate { y: root.open ? 0 : -Theme.s(6); Behavior on y { Anim { duration: Theme.ms(root.open ? 320 : 180) } } }
-        Behavior on opacity { Anim { duration: Theme.ms(root.open ? 220 : 180); easing.bezierCurve: root.open ? Theme.curveDecel : Theme.curveAccel } }
-        Behavior on scale { Anim { duration: Theme.ms(root.open ? 320 : 180); easing.bezierCurve: root.open ? Theme.curveDecel : Theme.curveAccel } }
+        transform: Translate { y: root.open ? 0 : -Theme.s(6); Behavior on y { Anim { duration: Theme.ms(root.open ? 200 : 130) } } }
+        Behavior on opacity { Anim { duration: Theme.ms(root.open ? 150 : 130); easing.bezierCurve: root.open ? Theme.curveDecel : Theme.curveAccel } }
+        Behavior on scale { Anim { duration: Theme.ms(root.open ? 200 : 130); easing.bezierCurve: root.open ? Theme.curveDecel : Theme.curveAccel } }
 
         Item {
             id: body

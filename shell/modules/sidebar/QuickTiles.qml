@@ -12,13 +12,14 @@ import qs.services
 GridLayout {
     id: root
     signal openPage(string page)
-    // Rail: a column with the main ones, icons only
-    property bool compact: false
-    readonly property int mainCount: 5
-    columns: compact ? 1 : 2
+    // "card": every button (two columns) · "row": the first three, with their state · "circle": the next five and "All"
+    property string look: "card"
+    readonly property int rowCount: 3
+    readonly property int circleCount: 5
+    columns: look === "row" ? 1 : look === "circle" ? circleCount + 1 : 2
     uniformCellWidths: true
     rowSpacing: Theme.s(8)
-    columnSpacing: Theme.s(8)
+    columnSpacing: Theme.s(look === "circle" ? 2 : 8)
 
     readonly property var wifiDev: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var wired: Networking.devices.values.find(d => d.type === DeviceType.Wired && d.connected) ?? null
@@ -64,18 +65,18 @@ GridLayout {
         nightLight: { icon: "nightlight", status: Toggles.nightLight ? Config.options.sidebar.nightLightTemp + " K" : "Off",
             on: Toggles.nightLight, toggle: () => Toggles.toggleNightLight() },
         gameMode: { icon: "sports_esports", status: root.onOff(Toggles.gameMode), on: Toggles.gameMode, toggle: () => Toggles.toggleGameMode() },
-        colorPicker: { icon: "colorize", status: "Pick from screen", on: false, toggle: () => { GlobalState.sidebarOpen = false; Toggles.pickColor(); } },
+        colorPicker: { icon: "colorize", status: "Pick from screen", on: false, toggle: () => { GlobalState.panel = ""; Toggles.pickColor(); } },
         screenshot: { icon: "screenshot_region", status: "Select a region", on: false,
-            toggle: () => { GlobalState.sidebarOpen = false; RegionTools.startAfterClose("copy"); } },
+            toggle: () => { GlobalState.panel = ""; RegionTools.startAfterClose("copy"); } },
         record: { icon: Recorder.recording ? "stop_circle" : "screen_record", status: Recorder.recording ? "Recording" : "Select a region", on: Recorder.recording,
-            toggle: () => { GlobalState.sidebarOpen = false; Recorder.recording ? Recorder.stop() : RegionTools.startAfterClose("record"); } }
+            toggle: () => { GlobalState.panel = ""; Recorder.recording ? Recorder.stop() : RegionTools.startAfterClose("record"); } }
     })
 
     // Edit mode (Settings → Quick): drag to reorder, × removes it
     property bool editMode: false
     readonly property var shown: Array.from(Config.options.sidebar.tiles).filter(id => root.catalog[id])
-    // Without volume and mic: their sliders are right below them
-    readonly property var main: shown.filter(id => id !== "volume" && id !== "mic").slice(0, mainCount)
+    // Without volume and mic: they have their own levels
+    readonly property var main: shown.filter(id => id !== "volume" && id !== "mic")
     function moveTile(id, toIndex) {
         const list = shown.filter(x => x !== id);
         list.splice(Math.max(0, Math.min(toIndex, list.length)), 0, id);
@@ -94,7 +95,7 @@ GridLayout {
 
     Repeater {
         id: tiles
-        model: root.compact ? root.main : root.shown
+        model: root.look === "row" ? root.main.slice(0, root.rowCount) : root.look === "circle" ? root.main.slice(root.rowCount, root.rowCount + root.circleCount) : root.shown
         delegate: Item {
             id: cell
             required property string modelData
@@ -108,7 +109,7 @@ GridLayout {
             Tile {
                 id: tile
                 width: cell.width; height: cell.height
-                bare: root.compact
+                look: root.look
                 icon: cell.t.icon; on: cell.t.on; busy: cell.t.busy ?? false
                 label: cell.t.label ?? Toggles.nameOf(cell.modelData)
                 status: cell.t.status
@@ -148,7 +149,7 @@ GridLayout {
                     }
                 }
             }
-            // Remove it from the sidebar
+            // Remove it from the controls
             Rectangle {
                 visible: root.editMode
                 anchors { right: parent.right; top: parent.top; margins: -Theme.s(5) }
@@ -159,5 +160,11 @@ GridLayout {
                 MouseArea { id: removeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removeTile(cell.modelData) }
             }
         }
+    }
+    Tile {
+        visible: root.look === "circle"
+        look: "circle"; icon: "apps"; label: "All"
+        Layout.fillWidth: true
+        onToggled: root.openPage("tiles")
     }
 }

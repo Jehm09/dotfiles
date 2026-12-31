@@ -65,9 +65,9 @@ Rectangle {
             opacity: list.shown ? 1 : 0
             scale: list.shown ? 1 : 0.97
             transformOrigin: list.above ? Item.Bottom : Item.Top
-            Behavior on y { Anim { duration: Theme.ms(list.shown ? 260 : 160) } }
-            Behavior on opacity { NumberAnimation { duration: Theme.ms(list.shown ? 180 : 140) } }
-            Behavior on scale { Anim { duration: Theme.ms(list.shown ? 260 : 160) } }
+            Behavior on y { Anim { duration: Theme.ms(list.shown ? 180 : 120) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(list.shown ? 140 : 120) } }
+            Behavior on scale { Anim { duration: Theme.ms(list.shown ? 180 : 120) } }
             width: Math.max(root.width, Theme.s(200))
             readonly property real rowH: Theme.s(32)
             implicitHeight: root.items.length * rowH + Theme.s(8)

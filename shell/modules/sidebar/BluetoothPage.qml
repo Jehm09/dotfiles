@@ -14,12 +14,31 @@ DetailPage {
     enabledState: adapter?.enabled ?? false
     busy: adapter?.discovering ?? false
     refreshable: true
+    bodyHeight: Math.max(Theme.s(80), devices.length * Theme.s(46))
     onToggleEnabled: if (adapter) adapter.enabled = !adapter.enabled
     onRefresh: BluetoothScan.hold("sidebar", true)
     // Scan only while visible (through a binding: also if the page is born visible)
     readonly property bool wantScan: visible && (adapter?.enabled ?? false)
     onWantScanChanged: BluetoothScan.hold("sidebar", wantScan)
-    Component.onCompleted: if (wantScan) BluetoothScan.hold("sidebar", true)
+    Component.onCompleted: { if (wantScan) BluetoothScan.hold("sidebar", true); if (!showBack) forceActiveFocus(); }
+    // Arrows and Enter. By address: the list is rebuilt whenever a device changes
+    property string picked: ""
+    Keys.onPressed: e => {
+        const i = devices.findIndex(d => d.address === picked);
+        const step = e.key === Qt.Key_Down || e.key === Qt.Key_Tab ? 1 : e.key === Qt.Key_Up || e.key === Qt.Key_Backtab ? -1 : 0;
+        if (step && devices.length) {
+            const next = i < 0 ? (step > 0 ? 0 : devices.length - 1) : (i + step + devices.length) % devices.length;
+            picked = devices[next].address;
+            list.positionViewAtIndex(next, ListView.Contain);
+        } else if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) && i >= 0) {
+            if (!isWorking(devices[i])) tap(devices[i]);
+        } else return;
+        e.accepted = true;
+    }
+    function isWorking(d) {
+        const at = attempts[d.address];
+        return !at?.failed && (d.pairing || d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting || !!at);
+    }
     Component.onDestruction: BluetoothScan.hold("sidebar", false)
 
     readonly property var devices: [...Bluetooth.devices.values]
@@ -70,12 +89,13 @@ DetailPage {
             required property var modelData
             readonly property var attempt: root.attempts[modelData.address] ?? null
             readonly property bool failed: !!attempt?.failed
-            readonly property bool working: !failed && (modelData.pairing || modelData.state === BluetoothDeviceState.Connecting
-                || modelData.state === BluetoothDeviceState.Disconnecting || !!attempt)
+            readonly property bool working: root.isWorking(modelData)
             width: list.width
             height: Theme.s(44)
             radius: Theme.radiusControl
             color: modelData.connected ? Theme.primaryContainer : hov.hovered ? Theme.layer3 : "transparent"
+            border.width: root.picked === modelData.address ? Theme.s(2) : 0
+            border.color: Theme.primary
             HoverHandler { id: hov }
             AppIcon {
                 id: ic

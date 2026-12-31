@@ -32,7 +32,7 @@ Row {
     // Windows seen before start with their last picture (WindowPreviews) and are captured again when the entrance
     // animation ends: requesting all on open took frames from the compositor. New ones are captured right away
     property bool capture: false
-    Timer { running: true; interval: Theme.ms(300) + 20; onTriggered: root.capture = true }
+    Timer { running: true; interval: Theme.ms(220) + 20; onTriggered: root.capture = true }
 
     spacing: Theme.s(10)
 

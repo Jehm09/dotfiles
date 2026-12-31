@@ -14,8 +14,8 @@ Singleton {
     property bool ready: false
 
     function show(k, v, m) {
-        // With the sidebar open its own levels already show it
-        if (!ready || GlobalState.sidebarOpen) return;
+        // The panels with levels already show it
+        if (!ready || ["controls", "output", "input"].includes(GlobalState.panel)) return;
         kind = k; value = v; muted = m ?? false;
         visible = true;
         hide.restart();

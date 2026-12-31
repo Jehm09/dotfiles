@@ -29,7 +29,7 @@ Scope {
             }
             // Wider than the cards: dragging one left fades it out instead of cutting it at the window
             // edge (the mask leaves clicks only on the cards)
-            implicitWidth: Theme.s(400) * 2
+            implicitWidth: Theme.s(850)
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "shell:notifications"
@@ -41,10 +41,10 @@ Scope {
 
             FirstFrame { id: firstFrame }
             HoverHandler { onHoveredChanged: Notifs.paused = hovered }
-            // The sidebar comes out in the same place and already lists them
+            // The controls list them already
             Connections {
                 target: GlobalState
-                function onSidebarOpenChanged() { if (GlobalState.sidebarOpen) for (const n of [...Notifs.popups]) Notifs.hidePopup(n); }
+                function onPanelChanged() { if (GlobalState.panel === "controls") for (const n of [...Notifs.popups]) Notifs.hidePopup(n); }
             }
 
             // Clear all: they leave in cascade without closing their gap (otherwise the ones below rise while leaving) and
@@ -68,10 +68,11 @@ Scope {
 
             Column {
                 id: column
-                anchors { right: parent.right; rightMargin: Theme.s(10) }
+                // A panel at the right edge takes their place: they move beside it
+                readonly property bool beside: !["", "calendar", "weather", "controls"].includes(GlobalState.panel)
+                anchors { right: parent.right; rightMargin: Theme.s(beside ? 420 : 10) }
+                Behavior on anchors.rightMargin { enabled: !Theme.reduceMotion; Anim { duration: Theme.durNormal } }
                 width: Theme.s(400)
-                opacity: GlobalState.sidebarOpen ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: Theme.ms(80) } }
 
                 Repeater {
                     id: popupRep
@@ -97,8 +98,8 @@ Scope {
                         opacity: shown || !Theme.reduceMotion ? 1 : 0
                         Component.onCompleted: created = true
                         onShownChanged: if (shown && collapse < 1) grow.start()
-                        NumberAnimation { id: grow; target: slot; property: "collapse"; to: 1; duration: Theme.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
-                        Behavior on x { enabled: !slot.leaving; NumberAnimation { duration: Theme.durSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveStandard } }
+                        NumberAnimation { id: grow; target: slot; property: "collapse"; to: 1; duration: Theme.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
+                        Behavior on x { enabled: !slot.leaving; NumberAnimation { duration: Theme.ms(280); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveStandard } }
                         Behavior on opacity { enabled: !slot.leaving; NumberAnimation { duration: Theme.ms(250) } }
 
                         property bool batch: false          // Clear all: leaves without closing its gap
@@ -107,7 +108,7 @@ Scope {
                         function leave() { if (!out.running) out.start(); }
                         function leaveInBatch(d) { batch = true; delay = d; dismissing = true; leave(); }
                         // Pushed out by a new one (popup max): falls, shrinks and fades while the new one
-                        // opens its spot on top; it reads as a row moving forward. It stays in the sidebar list
+                        // opens its spot on top; it reads as a row moving forward. It stays in the list
                         // (read from Notifs.leaving at that moment: a separate property might not be up to date yet)
                         onLeavingChanged: {
                             if (!leaving) return;
@@ -117,10 +118,10 @@ Scope {
                         SequentialAnimation {
                             id: overflowOut
                             ParallelAnimation {
-                                NumberAnimation { target: slot; property: "drop"; to: Theme.s(28); duration: Theme.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
-                                NumberAnimation { target: item; property: "scale"; to: 0.94; duration: Theme.ms(320) }
+                                NumberAnimation { target: slot; property: "drop"; to: Theme.s(28); duration: Theme.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
+                                NumberAnimation { target: item; property: "scale"; to: 0.94; duration: Theme.ms(240) }
                                 NumberAnimation { target: slot; property: "opacity"; to: 0; duration: Theme.ms(280) }
-                                NumberAnimation { target: slot; property: "collapse"; to: 0; duration: Theme.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
+                                NumberAnimation { target: slot; property: "collapse"; to: 0; duration: Theme.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
                             }
                             ScriptAction { script: Notifs.dropPopup(slot.modelData) }
                         }

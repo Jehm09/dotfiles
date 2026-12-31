@@ -3,10 +3,12 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Bell with the notification count; highlighted when there are any.
+// Bell with the notification count; highlighted when there are any. Opens the controls, with the notifications below.
 BarButton {
     id: root
-    onClicked: GlobalState.sidebarOpen = !GlobalState.sidebarOpen
+    active: GlobalState.panel === "controls" && !has
+    opensPanel: true
+    onClicked: GlobalState.togglePanel("controls", root)
     readonly property bool has: Notifs.count > 0
     baseColor: has ? Theme.primaryContainer : "transparent"
     padding: Theme.s(7)

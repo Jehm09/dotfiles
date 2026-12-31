@@ -142,7 +142,7 @@ Singleton {
                 root.arrived[n.id] = new Date();
                 const key = root.appKey(n);
                 root.record(n, key);
-                // It always stays in the sidebar list. Popup: if the app shows them and, with Do not disturb, if it's
+                // It always stays in the list. Popup: if the app shows them and, with Do not disturb, if it's
                 // urgent, an alarm or an allowed app (per "During Do not disturb, still show")
                 const app = root.appSettings(key);
                 const urgent = n.urgency === NotificationUrgency.Critical;
@@ -150,7 +150,7 @@ Singleton {
                 const dnd = GlobalState.doNotDisturb, allow = root.cfg.dndAllow;
                 const passes = urgent || (alarm && allow !== "urgent") || (app.dnd && allow === "apps");
                 const shows = app.popups && (!dnd || passes);
-                if (shows && !GlobalState.sidebarOpen) {
+                if (shows && GlobalState.panel !== "controls") {
                     if (!urgent) root.expiry[n.id] = Date.now() + root.timeoutFor(n);
                     root.popups = [n, ...root.popups];
                     root.trimPopups();

@@ -101,15 +101,12 @@ Page {
             Label { text: Search.prefix.action + "theme tokyo"; color: Theme.textDim; font.family: Theme.fontMono } }
     }
 
-    // Sidebar and bar window player: they can be the same or different
     readonly property var media: Config.options.media
     readonly property var playerStyles: [{ value: "vinyl", label: "Vinyl" }, { value: "spectrum", label: "Spectrum" }, { value: "ambient", label: "Ambient" }]
     Section {
         icon: "album"; title: "Music player"
-        SettingRow { divider: false; label: "Sidebar card"; description: "Vinyl: the cover spins while it plays · Spectrum: live bars (cava) · Ambient: blurred cover behind"
+        SettingRow { divider: false; label: "Style"; description: "Vinyl: the cover spins while it plays · Spectrum: live bars (cava) · Ambient: blurred cover behind"
             Segmented { options: page.playerStyles; value: page.media.sidebarStyle; onPicked: v => page.media.sidebarStyle = v } }
-        SettingRow { label: "Bar player"; description: "The window that opens from the music chip in the bar"
-            Segmented { options: page.playerStyles; value: page.media.popupStyle; onPicked: v => page.media.popupStyle = v } }
     }
 
     // Music recognition (search button): how often it listens and when it gives up

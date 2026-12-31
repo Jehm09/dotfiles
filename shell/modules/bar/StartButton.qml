@@ -38,7 +38,7 @@ BarButton {
     function run(action) {
         if (action === "menu") { target = currentWindow(); menu.open = !menu.open; }
         else if (action === "launcher" || action === "overview") Search.toggle("");
-        else if (action === "sidebar") GlobalState.sidebarOpen = !GlobalState.sidebarOpen;
+        else if (action === "sidebar") GlobalState.togglePanel("controls", root);
     }
     onClicked: m => run(m.button === Qt.RightButton ? Config.options.bar.startRight : Config.options.bar.startLeft)
 

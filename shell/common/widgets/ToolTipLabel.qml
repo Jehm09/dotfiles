@@ -17,8 +17,6 @@ Rectangle {
     readonly property var hostWindow: anchorItem?.QsWindow.window ?? null
     readonly property bool popup: (hostWindow?.tooltipBelow ?? -1) >= 0
     property real popupY: 0
-    // Rail against the right edge (its window has `tooltipSide`, the x where it starts): beside the item, not over its neighbor
-    readonly property real sideFrom: hostWindow?.tooltipSide ?? -1
     opacity: active && !popup ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
@@ -36,11 +34,6 @@ Rectangle {
         if (parent !== top) parent = top;
         const g = anchorItem.mapToItem(top, 0, 0), m = Theme.s(4);
         const W = top.width, H = top.height;
-        if (sideFrom >= 0 && g.x >= sideFrom) {
-            x = Math.round(sideFrom - width - m);
-            y = Math.round(Math.max(m, Math.min(H - height - m, g.y + (anchorItem.height - height) / 2)));
-            return;
-        }
         x = Math.round(Math.max(m, Math.min(W - width - m, g.x + (anchorItem.width - width) / 2)));
         let gy = g.y - height - m;
         if (gy < m) gy = Math.min(H - height - m, g.y + anchorItem.height + m);

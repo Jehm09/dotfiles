@@ -43,11 +43,11 @@ Singleton {
                 property real scale: 1.2
                 // Shell corners: "sharp" | "desktop" | "round"
                 property string corners: "desktop"
-                // Opacity of bar, sidebar and menus (0.5 – 1)
+                // Opacity of bar and menus (0.5 – 1)
                 property real opacity: 0.95
                 // Rounded corners at the monitor edges
                 property bool screenCorners: false
-                // Hyprland blur behind bar, sidebar and popups
+                // Hyprland blur behind bar and popups
                 property bool blur: true
                 // Light by day and dark at night: sunrise/sunset from the weather, or these hours without weather
                 property bool autoMode: false
@@ -71,7 +71,7 @@ Singleton {
             property JsonObject bar: JsonObject {
                 // Modules per zone, in order. Removing one from the list hides it.
                 property list<string> left: ["start", "workspaces", "app"]
-                property list<string> center: ["resources", "clock", "media"]
+                property list<string> center: ["resources", "clock"]
                 // Centering of the middle zone: "group" (the whole group) or the module pinned to the center
                 property string centerAnchor: "group"
                 property list<string> right: ["tray", "updates", "status", "notifications"]
@@ -101,7 +101,7 @@ Singleton {
                 // "hug" (esquinas invertidas) | "flat" | "floating"
                 property string style: "hug"
                 property int cornerRadius: 14
-                // Bar zones where a free click opens the sidebar and the wheel changes volume:
+                // Bar zones where a free click opens the controls and the wheel changes volume:
                 // "left" (everything that isn't center or right) | "center" | "right"
                 property list<string> sidebarZones: ["right"]
             }
@@ -319,15 +319,14 @@ Singleton {
             }
 
             property JsonObject media: JsonObject {
-                // Sidebar and bar window player: "vinyl" | "spectrum" | "ambient"
+                // Player of the music panel: "vinyl" | "spectrum" | "ambient"
                 property string sidebarStyle: "vinyl"
-                property string popupStyle: "spectrum"
                 // cava bars in the bar chip (otherwise only the spinning disc)
                 property bool chipSpectrum: true
             }
 
             property JsonObject sidebar: JsonObject {
-                // Sidebar quick buttons, in order (catalog in services/Toggles.qml)
+                // Quick buttons of the controls, in order (catalog in services/Toggles.qml)
                 property list<string> tiles: ["wifi", "bluetooth", "idle", "volume", "mic", "darkMode", "dnd", "recognize", "power", "gameMode"]
                 // Night light temperature (K)
                 property int nightLightTemp: 4500

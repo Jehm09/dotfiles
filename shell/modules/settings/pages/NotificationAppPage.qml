@@ -28,7 +28,7 @@ Page {
     }
 
     Section {
-        SettingRow { divider: false; label: "Show popups"; description: "Off: they only go to the sidebar list, quietly"
+        SettingRow { divider: false; label: "Show popups"; description: "Off: they only go to the notification list, quietly"
             Switch { checked: page.opts.popups; onToggled: Notifs.setApp(page.key, "popups", !page.opts.popups) } }
         SettingRow {
             label: "Sound"
@@ -42,7 +42,7 @@ Page {
         SettingRow { label: "During Do not disturb"; description: Config.options.notifications.dndAllow === "apps" ? "Show it anyway (e.g. a work chat)"
                 : "Show it anyway (e.g. a work chat). Needs “+ Allowed apps” in Notifications"
             Switch { checked: page.opts.dnd; onToggled: Notifs.setApp(page.key, "dnd", !page.opts.dnd) } }
-        SettingRow { label: "Clear its notifications"; description: page.pending ? `Removes ${page.name}'s ${page.pending} from the sidebar list` : "None in the sidebar list"
+        SettingRow { label: "Clear its notifications"; description: page.pending ? `Removes ${page.name}'s ${page.pending} from the notification list` : "None in the notification list"
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2; enabled: page.pending > 0; opacity: enabled ? 1 : 0.5
                 Label { text: "Clear" } onClicked: Notifs.clearApp(page.key) } }
     }

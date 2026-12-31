@@ -10,7 +10,7 @@ import qs.services
 
 // Player with three styles: "vinyl" (the cover is a disc that spins while playing),
 // "spectrum" (cava bars below) and "ambient" (blurred cover in the background, the art pulses with the
-// bass). Used by the sidebar card and the bar window; `full` adds where it plays from and to which output.
+// bass). Used by the controls and the bar window; `full` adds where it plays from and to which output.
 Item {
     id: root
     property var player: Media.player

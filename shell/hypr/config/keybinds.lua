@@ -209,7 +209,8 @@ hl.bind("SUPER + mouse:275", hl.dsp.workspace.toggle_special("special"),
 
 --##! Shell
 hl.bind("SUPER + Tab", hl.dsp.global("quickshell:overviewWorkspacesToggle"), { description = "Shell: Search (tap Super)" })
-hl.bind("SUPER + N", hl.dsp.global("quickshell:sidebarRightToggle"), { description = "Shell: Sidebar" })
+hl.bind("SUPER + N", hl.dsp.global("quickshell:sidebarRightToggle"), { description = "Shell: Controls" })
+hl.bind("SUPER + K", hl.dsp.global("quickshell:bluetoothToggle"), { description = "Shell: Bluetooth devices" })
 hl.bind("SUPER + J", hl.dsp.global("quickshell:barToggle"), { description = "Shell: Show / hide the bar" })
 hl.bind("SUPER + M", hl.dsp.global("quickshell:mediaControlsToggle"), { description = "Shell: Media controls" })
 hl.bind("SUPER + G", hl.dsp.global("quickshell:overlayToggle"), { description = "Shell: Game bar" })

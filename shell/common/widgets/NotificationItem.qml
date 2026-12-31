@@ -5,7 +5,7 @@ import qs.common
 import qs.services
 
 // A notification: the icon of its kind (the app's own only when the kind is unknown), title, time, body and actions. A long body
-// opens with its arrow. As a popup it's a panel of its own; in the sidebar, a row on the panel.
+// opens with its arrow. As a popup it's a panel of its own; in the list, a row on the panel.
 Rectangle {
     id: root
     required property var notification

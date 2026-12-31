@@ -14,6 +14,8 @@ DetailPage {
     property bool input: false
     property bool mixer: false           // per-app volume below the devices
     title: input ? "Input" : "Output"
+    readonly property real mixerHeight: Math.max(Theme.s(40), apps.contentHeight)
+    bodyHeight: volRow.height + Theme.s(10) + devices.length * Theme.s(46) + (mixer ? Theme.s(20) + appsTitle.height + mixerHeight : 0)
     enabledState: input ? !Audio.sourceMuted : !Audio.sinkMuted
     onToggleEnabled: input ? Audio.toggleMicMute() : Audio.toggleMute()
 
@@ -34,10 +36,19 @@ DetailPage {
         spacing: Theme.s(10)
 
         Row {
+            id: volRow
             width: parent.width
             spacing: Theme.s(10)
-            Icon { id: volIcon; anchors.verticalCenter: parent.verticalCenter; size: Theme.s(20); color: Theme.textDim
-                text: root.input ? (Audio.sourceMuted ? "mic_off" : "mic") : (Audio.sinkMuted ? "volume_off" : "volume_up") }
+            BarButton {
+                id: volIcon
+                readonly property bool muted: root.input ? Audio.sourceMuted : Audio.sinkMuted
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: Theme.s(32); implicitHeight: Theme.s(32)
+                tooltip: muted ? "Unmute" : "Mute"
+                onClicked: root.toggleEnabled()
+                Icon { size: Theme.s(20); color: volIcon.muted ? Theme.error : Theme.text
+                    text: root.input ? (volIcon.muted ? "mic_off" : "mic") : (volIcon.muted ? "volume_off" : "volume_up") }
+            }
             Slider {
                 width: parent.width - volIcon.width - pct.width - Theme.s(20)
                 anchors.verticalCenter: parent.verticalCenter
@@ -52,7 +63,8 @@ DetailPage {
         ListView {
             id: list
             width: parent.width
-            height: root.mixer ? Math.min(contentHeight, parent.height / 2) : parent.height - y
+            // Without room for everything, both lists scroll
+            height: root.mixer ? Math.min(contentHeight, parent.height - y - Theme.s(20) - appsTitle.height - Math.min(root.mixerHeight, Theme.s(130))) : parent.height - y
             clip: true
             spacing: Theme.s(2)
             model: root.devices
@@ -89,7 +101,7 @@ DetailPage {
                 }
             }
         }
-        Label { visible: root.mixer; text: "Apps"; color: Theme.textHi; font.pixelSize: Theme.s(15); font.weight: Font.DemiBold }
-        VolumeMixer { visible: root.mixer; width: parent.width; height: parent.height - y }
+        Label { id: appsTitle; visible: root.mixer; text: "Apps"; color: Theme.textHi; font.pixelSize: Theme.s(15); font.weight: Font.DemiBold }
+        VolumeMixer { id: apps; visible: root.mixer; width: parent.width; height: parent.height - y }
     }
 }

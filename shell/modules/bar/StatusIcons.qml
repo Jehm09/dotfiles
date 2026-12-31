@@ -8,22 +8,10 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// States: recording, camera in use, muted mic and audio (only when relevant), network, bluetooth and battery.
-BarButton {
+// States: music, recording, camera in use, muted mic and audio (only when relevant), network, bluetooth and battery.
+// Each one is its own button and opens only its own panel.
+Row {
     id: root
-    active: GlobalState.sidebarOpen
-    // The pills take no click or hover (the button's MouseArea is on top): decided by position
-    function over(pill, x, y) {
-        return pill.width > 0 && pill.parent.parent.shown && pill.contains(pill.mapFromItem(root, x, y));
-    }
-    function hovering(pill) { return root.hovered && over(pill, root.mouseX, root.mouseY); }
-    onClicked: m => {
-        if (over(recPill, m.x, m.y)) Recorder.stop();
-        else if (over(songPill, m.x, m.y)) Toggles.toggleRecognize();
-        else if (over(camPill, m.x, m.y)) GlobalState.openSettings("camera");
-        else GlobalState.sidebarOpen = !GlobalState.sidebarOpen;
-    }
-    padding: Theme.s(4)
     spacing: Theme.s(2)
 
     PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
@@ -51,82 +39,74 @@ BarButton {
         id: cond
         property bool shown
         default property alias content: holder.data
-        implicitHeight: Theme.s(24)
-        implicitWidth: shown ? holder.implicitWidth + Theme.s(2) : 0
+        implicitHeight: Theme.s(28)
+        implicitWidth: shown ? holder.implicitWidth : 0
+        visible: implicitWidth > 0
         opacity: shown ? 1 : 0
         clip: true
         anchors.verticalCenter: parent.verticalCenter
         Behavior on implicitWidth { Anim { duration: Theme.ms(300) } }
         Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
-        Row { id: holder; anchors.verticalCenter: parent.verticalCenter; height: Theme.s(24) }
+        Row { id: holder; anchors.verticalCenter: parent.verticalCenter; height: Theme.s(28) }
     }
 
     Conditional {
-        shown: Recorder.recording
-        Rectangle {
-            id: recPill
+        shown: mediaPill.show
+        MediaChip {
+            id: mediaPill
             anchors.verticalCenter: parent.verticalCenter
-            width: recRow.implicitWidth + 14; height: Theme.s(22); radius: Theme.radiusSmall
-            color: Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.14)
-            Row {
-                id: recRow
-                anchors.centerIn: parent
-                spacing: Theme.s(5)
-                Rectangle {
-                    width: Theme.s(7); height: Theme.s(7); radius: Theme.s(4); color: Theme.error
-                    anchors.verticalCenter: parent.verticalCenter
-                    SequentialAnimation on opacity { running: Recorder.recording; loops: Animation.Infinite
-                        NumberAnimation { to: 0.35; duration: 700 } NumberAnimation { to: 1; duration: 700 } }
-                }
-                Label {
-                    text: `${String(Math.floor(Recorder.seconds / 60)).padStart(2, "0")}:${String(Recorder.seconds % 60).padStart(2, "0")}`
-                    color: Theme.error; font.pixelSize: Theme.s(12); font.weight: Font.Medium
-                }
+        }
+    }
+    Conditional {
+        shown: Recorder.recording
+        StatePill {
+            tone: Theme.error
+            tooltip: "Stop recording"
+            onClicked: Recorder.stop()
+            Rectangle {
+                width: Theme.s(7); height: Theme.s(7); radius: Theme.s(4); color: Theme.error
+                anchors.verticalCenter: parent.verticalCenter
+                SequentialAnimation on opacity { running: Recorder.recording; loops: Animation.Infinite
+                    NumberAnimation { to: 0.35; duration: 700 } NumberAnimation { to: 1; duration: 700 } }
+            }
+            Label {
+                text: `${String(Math.floor(Recorder.seconds / 60)).padStart(2, "0")}:${String(Recorder.seconds % 60).padStart(2, "0")}`
+                color: Theme.error; font.pixelSize: Theme.s(12); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter
             }
         }
     }
     // Identifying a song (songrec): visible until it ends; click stops it
     Conditional {
         shown: Toggles.recognizing
-        Rectangle {
-            id: songPill
-            anchors.verticalCenter: parent.verticalCenter
-            width: songRow.implicitWidth + 14; height: Theme.s(22); radius: Theme.radiusSmall
-            color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.16)
-            Row {
-                id: songRow
-                anchors.centerIn: parent
-                spacing: Theme.s(5)
-                Row {   // real level of what it hears (cava on the same output as songrec): still in silence
-                    id: eq
-                    readonly property var levels: Cava.grouped(3)
-                    readonly property bool listening: Toggles.recognizing
-                    onListeningChanged: Cava.hold("songPill", listening, true)
-                    Component.onCompleted: Cava.hold("songPill", listening, true)
-                    Component.onDestruction: Cava.hold("songPill", false)
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: Theme.s(12); spacing: Theme.s(2)
-                    Repeater {
-                        model: 3
-                        Rectangle {
-                            required property int index
-                            anchors.bottom: parent.bottom
-                            width: Theme.s(3); radius: width / 2; color: Theme.primary
-                            // root: so a quiet sound (treble) still shows
-                            height: Theme.s(3) + Theme.s(9) * Math.sqrt(eq.levels[index] ?? 0)
-                        }
+        StatePill {
+            tone: Theme.primary
+            tooltip: `Identifying the song playing · stops on its own in ${Toggles.recognizeLeft} s · click to stop`
+            onClicked: Toggles.toggleRecognize()
+            Row {   // real level of what it hears (cava on the same output as songrec): still in silence
+                id: eq
+                readonly property var levels: Cava.grouped(3)
+                readonly property bool listening: Toggles.recognizing
+                onListeningChanged: Cava.hold("songPill", listening, true)
+                Component.onCompleted: Cava.hold("songPill", listening, true)
+                Component.onDestruction: Cava.hold("songPill", false)
+                anchors.verticalCenter: parent.verticalCenter
+                height: Theme.s(12); spacing: Theme.s(2)
+                Repeater {
+                    model: 3
+                    Rectangle {
+                        required property int index
+                        anchors.bottom: parent.bottom
+                        width: Theme.s(3); radius: width / 2; color: Theme.primary
+                        // root: so a quiet sound (treble) still shows
+                        height: Theme.s(3) + Theme.s(9) * Math.sqrt(eq.levels[index] ?? 0)
                     }
                 }
-                Label { text: "Song"; color: Theme.primary; font.pixelSize: Theme.s(12); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-                Label {
-                    text: `${Toggles.recognizeLeft}s`; color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.75)
-                    font.pixelSize: Theme.s(12)
-                    anchors.verticalCenter: parent.verticalCenter
-                }
             }
-            ToolTipLabel {
-                shown: root.hovering(songPill)
-                text: `Identifying the song playing · stops on its own in ${Toggles.recognizeLeft} s · click to stop`
+            Label { text: "Song"; color: Theme.primary; font.pixelSize: Theme.s(12); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+            Label {
+                text: `${Toggles.recognizeLeft}s`; color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.75)
+                font.pixelSize: Theme.s(12)
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
     }
@@ -134,37 +114,28 @@ BarButton {
     readonly property var camUser: Webcam.users.find(u => u.system) ?? Webcam.users.find(u => !u.shell) ?? Webcam.users[0] ?? null
     Conditional {
         shown: !!root.camUser && Config.options.camera.showInBar
-        Rectangle {
+        StatePill {
             id: camPill
-            readonly property color tone: root.camUser?.system ? Theme.error : Theme.ok
-            anchors.verticalCenter: parent.verticalCenter
-            width: camRow.implicitWidth + 14; height: Theme.s(22); radius: Theme.radiusSmall
-            color: Qt.rgba(tone.r, tone.g, tone.b, 0.16)
-            Row {
-                id: camRow
-                anchors.centerIn: parent
-                spacing: Theme.s(4)
-                Icon { text: "videocam"; size: Theme.s(15); color: camPill.tone; anchors.verticalCenter: parent.verticalCenter }
-                Label {
-                    text: !root.camUser ? "" : (root.camUser.system ? "Unknown" : root.camUser.app) + (Webcam.users.length > 1 ? ` +${Webcam.users.length - 1}` : "")
-                    color: camPill.tone; font.pixelSize: Theme.s(12); font.weight: Font.Medium
-                    elide: Text.ElideRight; width: Math.min(implicitWidth, Theme.s(120))
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-            ToolTipLabel {
-                shown: root.hovering(camPill)
-                text: Webcam.users.map(u => `Camera in use by ${u.app} since ${Qt.formatTime(new Date(u.start), "hh:mm")}`).join("\n") + " · click: Settings → Camera"
+            tone: root.camUser?.system ? Theme.error : Theme.ok
+            spacing: Theme.s(4)
+            tooltip: Webcam.users.map(u => `Camera in use by ${u.app} since ${Qt.formatTime(new Date(u.start), "hh:mm")}`).join("\n") + " · click: Settings → Camera"
+            onClicked: GlobalState.openSettings("camera")
+            Icon { text: "videocam"; size: Theme.s(15); color: camPill.tone; anchors.verticalCenter: parent.verticalCenter }
+            Label {
+                text: !root.camUser ? "" : (root.camUser.system ? "Unknown" : root.camUser.app) + (Webcam.users.length > 1 ? ` +${Webcam.users.length - 1}` : "")
+                color: camPill.tone; font.pixelSize: Theme.s(12); font.weight: Font.Medium
+                elide: Text.ElideRight; width: Math.min(implicitWidth, Theme.s(120))
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
     }
     readonly property bool always: !Config.options.bar.statusOnlyWhenMuted
     Conditional { shown: root.sourceMuted || root.always
-        Icon { text: root.sourceMuted ? "mic_off" : "mic"; color: root.sourceMuted ? Theme.error : Theme.text; size: Theme.s(16); width: Theme.s(22); height: Theme.s(24) } }
+        StateIcon { panel: "input"; icon: root.sourceMuted ? "mic_off" : "mic"; tooltip: root.sourceMuted ? "Microphone · muted" : "Microphone"; tint: root.sourceMuted ? Theme.error : Theme.text } }
     Conditional { shown: root.sinkMuted || root.always
-        Icon { text: root.sinkMuted ? "volume_off" : "volume_up"; color: root.sinkMuted ? Theme.error : Theme.text; size: Theme.s(16); width: Theme.s(22); height: Theme.s(24) } }
-    Icon { text: root.netIcon; size: Theme.s(16); width: Theme.s(22); anchors.verticalCenter: parent.verticalCenter }
-    Icon { text: root.btIcon; size: Theme.s(16); width: Theme.s(22); anchors.verticalCenter: parent.verticalCenter }
+        StateIcon { panel: "output"; icon: root.sinkMuted ? "volume_off" : "volume_up"; tooltip: root.sinkMuted ? "Sound · muted" : `Sound · ${Math.round(Audio.volume * 100)}%`; tint: root.sinkMuted ? Theme.error : Theme.text } }
+    StateIcon { panel: "wifi"; icon: root.netIcon; tooltip: `Network · ${root.wired ? "Ethernet" : root.wifiNet?.name ?? "not connected"}` }
+    StateIcon { panel: "bluetooth"; icon: root.btIcon; tooltip: `Bluetooth · ${!root.adapter?.enabled ? "off" : Bluetooth.devices.values.find(d => d.connected)?.name ?? "on"}` }
 
     // Battery: only on machines that have one; horizontal icon that empties and the percentage
     readonly property var battery: UPower.displayDevice
@@ -202,7 +173,10 @@ BarButton {
                     onStopped: batIconItem.opacity = 1 }
             }
             Label { text: `${root.batPercent}%`; color: root.batTone; font.pixelSize: Theme.s(12); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
-            ToolTipLabel { shown: root.hovering(batPill); text: root.batTip }
+            HoverHandler { id: batHover }
+            ToolTipLabel { shown: batHover.hovered; text: root.batTip }
         }
     }
+    // The bell opens the controls; without it on the bar, this one does
+    StateIcon { visible: Config.options.bar.hidden.includes("notifications"); panel: "controls"; icon: "tune"; tooltip: "Controls" }
 }

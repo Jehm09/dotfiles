@@ -141,8 +141,8 @@ Scope {
                 border.width: 1; border.color: Theme.line
                 opacity: win.shown ? 1 : 0
                 scale: win.shown || Theme.reduceMotion ? 1 : 0.96
-                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.shown ? 200 : 140) } }
-                Behavior on scale { Anim { duration: Theme.ms(win.shown ? 300 : 160) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.shown ? 150 : 120) } }
+                Behavior on scale { Anim { duration: Theme.ms(win.shown ? 200 : 130) } }
 
                 Column {
                     id: dlgCol

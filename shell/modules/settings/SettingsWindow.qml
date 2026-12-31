@@ -7,7 +7,7 @@ import qs.common.widgets
 import qs.services
 import qs.modules.settings.pages
 
-// Settings (Super+I, the sidebar button, `ipc call settings open <page>`).
+// Settings (Super+I, the controls button, `ipc call settings open <page>`).
 // Home: wallpaper and monitors on top, search and every section in a grid. Opening one makes the cards
 // fly left and form the rail; on the right of the page, "On this page". Ctrl+F searches.
 Scope {
@@ -156,7 +156,7 @@ Scope {
                     x: win.home ? -width : 0
                     width: body.railW; height: parent.height
                     color: Theme.layer1
-                    Behavior on x { Anim { duration: Theme.ms(380) } }
+                    Behavior on x { Anim { duration: Theme.ms(260) } }
                     Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.line }
 
                     // Who: user, machine and uptime
@@ -227,7 +227,7 @@ Scope {
                         railScroll.to = Math.max(0, Math.min(maxY, y));
                         railScroll.restart();
                     }
-                    Anim { id: railScroll; target: navFlick; property: "contentY"; duration: Theme.ms(420) }
+                    Anim { id: railScroll; target: navFlick; property: "contentY"; duration: Theme.ms(280) }
                     Connections {
                         target: win
                         function onTopKeyChanged() { Qt.callLater(navFlick.revealCurrent); }
@@ -244,8 +244,8 @@ Scope {
                         height: implicitHeight
                         opacity: win.home ? 1 : 0
                         visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: Theme.ms(220) } }
-                        Behavior on y { Anim { duration: Theme.ms(380) } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
+                        Behavior on y { Anim { duration: Theme.ms(260) } }
                         onOpenPage: key => win.go(key)
                     }
 
@@ -270,8 +270,8 @@ Scope {
                             // On home it heads its group of cards; with a page open, its rail group
                             x: win.home ? body.homePad + Theme.s(2) : Theme.s(22)
                             y: win.home ? body.homeGroupY(index) + Theme.s(14) : body.groupY(index) + Theme.s(10)
-                            Behavior on x { Anim { duration: Theme.ms(420) } }
-                            Behavior on y { Anim { duration: Theme.ms(420) } }
+                            Behavior on x { Anim { duration: Theme.ms(280) } }
+                            Behavior on y { Anim { duration: Theme.ms(280) } }
                             text: modelData.title.toUpperCase()
                             color: Theme.textDim
                             font.pixelSize: Theme.s(10.5)
@@ -294,10 +294,10 @@ Scope {
                             y: railMode ? railY : body.homeGroupY(modelData.group) + body.homeHeadH + Math.floor(inGroup / body.cols) * (body.cardH + body.gap)
                             width: railMode ? body.railW - Theme.s(20) : body.cardW
                             height: railMode ? body.itemH - Theme.s(2) : body.cardH
-                            Behavior on x { SequentialAnimation { PauseAnimation { duration: Theme.ms(index * 14) } Anim { duration: Theme.ms(420) } } }
-                            Behavior on y { SequentialAnimation { PauseAnimation { duration: Theme.ms(index * 14) } Anim { duration: Theme.ms(420) } } }
-                            Behavior on width { Anim { duration: Theme.ms(420) } }
-                            Behavior on height { Anim { duration: Theme.ms(420) } }
+                            Behavior on x { SequentialAnimation { PauseAnimation { duration: Theme.ms(index * 4) } Anim { duration: Theme.ms(280) } } }
+                            Behavior on y { SequentialAnimation { PauseAnimation { duration: Theme.ms(index * 4) } Anim { duration: Theme.ms(280) } } }
+                            Behavior on width { Anim { duration: Theme.ms(280) } }
+                            Behavior on height { Anim { duration: Theme.ms(280) } }
                             onClicked: win.go(modelData.key)
                         }
                     }
@@ -310,16 +310,16 @@ Scope {
                     x: win.home ? (parent.width - width) / 2 : Theme.s(12)
                     y: win.home ? body.searchHomeY - navFlick.contentY : Theme.s(12)
                     width: win.home ? Theme.s(520) : body.railW - Theme.s(24)
-                    Behavior on x { Anim { duration: Theme.ms(380) } }
-                    Behavior on width { Anim { duration: Theme.ms(380) } }
-                    Behavior on y { enabled: !navFlick.moving; Anim { duration: Theme.ms(380) } }
+                    Behavior on x { Anim { duration: Theme.ms(260) } }
+                    Behavior on width { Anim { duration: Theme.ms(260) } }
+                    Behavior on y { enabled: !navFlick.moving; Anim { duration: Theme.ms(260) } }
                     pages: win.pages
                     // Opens the page and, once built, goes to the setting and highlights it
                     onChosen: (key, label, section) => { win.go(key); reveal.label = label; reveal.section = section; reveal.restart(); }
                     Timer {
                         id: reveal
                         property string label; property string section
-                        interval: 380
+                        interval: Theme.ms(260)
                         onTriggered: if (pageLoader.status === Loader.Loading) restart(); else if (pageLoader.item?.reveal) pageLoader.item.reveal(label, section)
                     }
                 }
@@ -330,7 +330,7 @@ Scope {
                     anchors { fill: parent; leftMargin: body.railW }
                     opacity: win.home ? 0 : 1
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.ms(220) } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
 
                     Loader {
                         id: pageLoader
@@ -346,8 +346,8 @@ Scope {
                         transform: Translate { id: slide }
                         ParallelAnimation {
                             id: appear
-                            NumberAnimation { target: pageLoader; property: "opacity"; to: 1; duration: Theme.ms(220) }
-                            Anim { target: slide; property: "y"; to: 0; duration: Theme.ms(340) }
+                            NumberAnimation { target: pageLoader; property: "opacity"; to: 1; duration: Theme.ms(160) }
+                            Anim { target: slide; property: "y"; to: 0; duration: Theme.ms(160) }
                         }
                         sourceComponent: ({
                             quick: quickC, display: displayC, network: networkC, bluetooth: bluetoothC, sound: soundC, "sound/sounds": systemSoundsC,

@@ -11,16 +11,16 @@ import qs.modules.sidebar
 Page {
     id: page
     title: "Quick"
-    description: "The same toggles as the sidebar, in one place."
+    description: "The buttons of the controls (Super+N): the first three go with their state, the next five below, and the rest in All."
     readonly property var sb: Config.options.sidebar
-    // The ones not in the sidebar: added from here (at the end)
+    // The ones not in the controls: added from here (at the end)
     readonly property var available: Toggles.catalog.filter(t => !Array.from(sb.tiles).includes(t.id))
 
     Section {
-        icon: "view_module"; title: "Sidebar buttons"
+        icon: "view_module"; title: "Controls buttons"
         subtitle: "Drag to reorder · × removes it"
 
-        // The same sidebar buttons, editable right here
+        // The same buttons, editable right here
         Item { width: parent.width; height: Theme.s(16) }
         Item {
             width: parent.width; height: editor.height + Theme.s(16)
@@ -28,8 +28,8 @@ Page {
         }
         SettingRow {
             divider: true
-            label: "Add to the sidebar"
-            description: page.available.length ? "Click one to add it at the end" : "Every button is already in the sidebar"
+            label: "Add to the controls"
+            description: page.available.length ? "Click one to add it at the end" : "Every button is already in the controls"
         }
         Flow {
             width: parent.width
@@ -93,7 +93,7 @@ Page {
         }
         SettingRow { label: "Session"; description: "Lock, sleep, restart or shut down"
             BarButton { implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
-                Label { text: "Open session menu" } onClicked: { GlobalState.settingsOpen = false; GlobalState.sessionOpen = true; } }
+                Label { text: "Open session menu" } onClicked: { GlobalState.settingsOpen = false; GlobalState.show("session"); } }
         }
     }
     Section {
