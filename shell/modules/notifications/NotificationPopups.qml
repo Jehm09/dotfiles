@@ -24,8 +24,8 @@ Scope {
             // scaling the image and the others "bounce". The mask leaves clicks only on the cards
             anchors { top: true; right: true; bottom: true }
             margins {
-                top: (GlobalState.barVisible ? Theme.s(Config.options.bar.height) : 0) + Theme.s(8)
-                right: Theme.s(8)
+                top: (GlobalState.barVisible ? Theme.s(Config.options.bar.height) + (Config.options.bar.style === "floating" ? Theme.s(6) : 0) : 0) + Theme.s(10)
+                right: 0      // up to the edge: they come in from outside the screen
             }
             // Wider than the cards: dragging one left fades it out instead of cutting it at the window
             // edge (the mask leaves clicks only on the cards)
@@ -39,7 +39,13 @@ Scope {
             Component.onDestruction: GlobalState.grabWindows = [...GlobalState.grabWindows].filter(w => w !== root)
             mask: Region { x: column.x; y: column.y; width: column.width; height: column.height }
 
+            FirstFrame { id: firstFrame }
             HoverHandler { onHoveredChanged: Notifs.paused = hovered }
+            // The sidebar comes out in the same place and already lists them
+            Connections {
+                target: GlobalState
+                function onSidebarOpenChanged() { if (GlobalState.sidebarOpen) for (const n of [...Notifs.popups]) Notifs.hidePopup(n); }
+            }
 
             // Clear all: they leave in cascade without closing their gap (otherwise the ones below rise while leaving) and
             // when done they're all dismissed together, same as with each one's X
@@ -62,8 +68,10 @@ Scope {
 
             Column {
                 id: column
-                anchors.right: parent.right
+                anchors { right: parent.right; rightMargin: Theme.s(10) }
                 width: Theme.s(400)
+                opacity: GlobalState.sidebarOpen ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 80 } }
 
                 Repeater {
                     id: popupRep
@@ -72,7 +80,8 @@ Scope {
                     delegate: Item {
                         id: slot
                         required property var modelData
-                        property bool shown: false
+                        property bool created: false
+                        readonly property bool shown: created && firstFrame.done
                         property bool dismissing: false     // closed with the X: dismissed once it finishes leaving
                         // Relative height: on enter it opens (the ones below slide down) and on exit it closes (they rise)
                         property real collapse: Theme.reduceMotion ? 1 : 0
@@ -84,11 +93,12 @@ Scope {
                         // The space between popups lives inside each one, so it also closes animated
                         implicitHeight: (item.implicitHeight + Theme.s(8)) * collapse
                         clip: collapse < 1
-                        x: shown || Theme.reduceMotion ? 0 : width + Theme.s(20)
-                        opacity: shown ? 1 : 0
-                        Component.onCompleted: { shown = true; if (collapse < 1) grow.start(); }
+                        x: shown || Theme.reduceMotion ? 0 : width + Theme.s(30)
+                        opacity: shown || !Theme.reduceMotion ? 1 : 0
+                        Component.onCompleted: created = true
+                        onShownChanged: if (shown && collapse < 1) grow.start()
                         NumberAnimation { id: grow; target: slot; property: "collapse"; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
-                        Behavior on x { enabled: !slot.leaving; Anim { duration: 380 } }
+                        Behavior on x { enabled: !slot.leaving; NumberAnimation { duration: Theme.durSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveStandard } }
                         Behavior on opacity { enabled: !slot.leaving; NumberAnimation { duration: 250 } }
 
                         property bool batch: false          // Clear all: leaves without closing its gap
@@ -119,7 +129,7 @@ Scope {
                             PauseAnimation { duration: slot.delay }
                             ParallelAnimation {
                                 // Leaves toward the side it was dragged to (alone, toward the edge)
-                                NumberAnimation { target: slot; property: "swipe"; to: Theme.reduceMotion ? slot.swipe : (slot.swipe < 0 ? -1 : 1) * (slot.width + Theme.s(20)); duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
+                                NumberAnimation { target: slot; property: "swipe"; to: Theme.reduceMotion ? slot.swipe : (slot.swipe < 0 ? -1 : 1) * (slot.width + Theme.s(30)); duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
                                 NumberAnimation { target: slot; property: "opacity"; to: 0; duration: 220 }
                             }
                             NumberAnimation { target: slot; property: "collapse"; to: slot.batch ? 1 : 0; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
@@ -174,7 +184,8 @@ Scope {
                         anchors.right: parent.right
                         implicitHeight: Theme.s(30); padding: Theme.s(12)
                         radius: height / 2
-                        baseColor: Theme.layer2
+                        baseColor: Theme.bg
+                        border.width: 1; border.color: Theme.line
                         enabled: parent.shown
                         onClicked: root.clearAll()
                         Icon { text: "clear_all"; size: Theme.s(16); anchors.verticalCenter: parent.verticalCenter }

@@ -3,8 +3,9 @@
 The shell shows the events of the calendars configured in **Evolution**
 (GNOME's mail and calendar app), read-only:
 
-- **Sidebar calendar:** coloured dots under each day with events. Hovering a
-  day lists its events, and clicking it opens the calendar window on that day.
+- **Sidebar:** the month next to the chosen day and its events. Days with
+  something out of the routine are bold; a double click opens the calendar
+  window on that day. Below, the next events that aren't part of the routine.
 - **Bar clock popup:** the next five events.
 - **Calendar window (`calendar.qml`):** a month grid with the day's agenda,
   an "Upcoming" list and event details (location, description,

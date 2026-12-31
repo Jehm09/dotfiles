@@ -11,6 +11,7 @@ Item {
     property bool enabledState: false
     property bool busy: false
     property bool showBack: true
+    property bool showSwitch: true
     property string settingsPage: ""      // key of the Settings page the gear opens
     property bool refreshable: false      // refresh button (spins while `busy`)
     default property alias content: body.data
@@ -45,7 +46,7 @@ Item {
             Icon { text: "settings"; size: Theme.s(18); color: Theme.textDim }
             onClicked: { GlobalState.sidebarOpen = false; GlobalState.openSettings(root.settingsPage); }
         }
-        Switch { id: sw; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+        Switch { id: sw; visible: root.showSwitch; width: visible ? implicitWidth : 0; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             checked: root.enabledState; onToggled: root.toggleEnabled() }
     }
     Item {

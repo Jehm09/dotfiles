@@ -329,13 +329,8 @@ Singleton {
             property JsonObject sidebar: JsonObject {
                 // Sidebar quick buttons, in order (catalog in services/Toggles.qml)
                 property list<string> tiles: ["wifi", "bluetooth", "idle", "volume", "mic", "darkMode", "dnd", "recognize", "power", "gameMode"]
-                // The wide ones (half row, with name and state); the rest are small (icon only)
-                property list<string> wide: ["wifi", "bluetooth", "power", "gameMode"]
                 // Night light temperature (K)
                 property int nightLightTemp: 4500
-                // Unfolded islands: every quick button (and the mic), and the calendar/tasks/timers
-                property bool tilesExpanded: false
-                property bool dateExpanded: false
             }
 
             property JsonObject performance: JsonObject {

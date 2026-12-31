@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import qs.common
@@ -80,23 +79,6 @@ Variants {
                     // A module with nothing to show (`shown: false`) takes no space or spacing
                     visible: item ? (item.shown ?? true) : false
                 }
-            }
-        }
-
-        // Concave corner: the r-sided square minus the circle centered on its opposite corner
-        component InvertedCorner: Shape {
-            id: corner
-            property bool mirrored: false
-            width: bar.cornerR; height: bar.cornerR
-            preferredRendererType: Shape.CurveRenderer
-            transform: Scale { origin.x: corner.width / 2; xScale: corner.mirrored ? -1 : 1 }
-            ShapePath {
-                strokeWidth: 0
-                fillColor: bar.fill
-                startX: 0; startY: 0
-                PathLine { x: corner.width; y: 0 }
-                PathArc { x: 0; y: corner.height; radiusX: corner.width; radiusY: corner.height; direction: PathArc.Counterclockwise }
-                PathLine { x: 0; y: 0 }
             }
         }
 
@@ -184,9 +166,9 @@ Variants {
             }
         }
 
-        InvertedCorner { visible: bar.style === "hug"; x: 0; y: bar.barH; opacity: panel.opacity
+        InvertedCorner { size: bar.cornerR; color: bar.fill; visible: bar.style === "hug"; x: 0; y: bar.barH; opacity: panel.opacity
             transform: Translate { y: bar.slideY } }
-        InvertedCorner { visible: bar.style === "hug"; mirrored: true; x: bar.width - width; y: bar.barH; opacity: panel.opacity
+        InvertedCorner { size: bar.cornerR; color: bar.fill; visible: bar.style === "hug"; mirrored: true; x: bar.width - width; y: bar.barH; opacity: panel.opacity
             transform: Translate { y: bar.slideY } }
     }
 }

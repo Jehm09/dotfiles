@@ -66,6 +66,14 @@ Singleton {
         return `${Qt.formatTime(startOf(ev), "hh:mm")} – ${Qt.formatTime(endOf(ev), "hh:mm")}`;
     }
 
+    // Titles that repeat (a daily, a weekly): more than twice within a month from today
+    readonly property var routineTitles: {
+        const count = {}, now = Date.now();
+        for (const ev of visibleEvents) if (Math.abs(startOf(ev) - now) < 31 * 86400000) count[ev.title] = (count[ev.title] ?? 0) + 1;
+        return new Set(Object.keys(count).filter(t => count[t] > 2));
+    }
+    function isRoutine(ev) { return routineTitles.has(ev.title); }
+
     // Upcoming (including ongoing ones), up to `days` days
     function upcoming(limit, days) {
         const now = new Date(), horizon = new Date(now.getTime() + (days ?? 14) * 86400000);

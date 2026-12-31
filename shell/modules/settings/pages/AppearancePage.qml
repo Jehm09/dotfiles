@@ -159,7 +159,7 @@ Page {
             }
         }
         SettingRow {
-            label: "Transparency"; description: "Bar, sidebar and popovers"
+            label: "Transparency"; description: "Bar and popovers"
             ValueSlider { value: page.ap.opacity; from: 0.5; to: 1; stepSize: 0.01; suffix: "%"; displayFactor: 100; onMoved: v => page.ap.opacity = v }
         }
         SettingRow {

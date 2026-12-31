@@ -105,7 +105,7 @@ Item {
         ["display", "Scale", "monitor zoom hidpi fractional"],
         ["display", "HDR (experimental)", "hdr 10 bit color brightness"],
         ["display", "On", "turn a monitor off disable enable"],
-        ["quick", "Sidebar buttons", "toggles tiles order size wide small reorder edit"],
+        ["quick", "Sidebar buttons", "toggles tiles order reorder edit"],
         ["quick", "Power profile", "performance balanced saver"],
         ["quick", "Game mode", "gaming"],
         ["quick", "Do not disturb", "notifications dnd"],

@@ -146,6 +146,60 @@ Singleton {
         [/dialog-information|info/i, "info"],
     ]
 
+    // Kind of notification → its icon and tone (a Theme color). The app decides first (this list, then its .desktop); if it says nothing, the title.
+    // null = unknown: whoever shows it uses the app's own icon.
+    readonly property var appKinds: [
+        [/discord|vesktop|webcord|telegram|whatsapp|zapzap|\bsignal\b|slack|\bteams\b|\belement\b|messages/i, "message"],
+        [/thunderbird|geary|evolution|gmail|mail/i, "mail"],
+        [/calendar/i, "calendar"], [/pomodoro|timer|\bclocks?\b|alarm/i, "alarm"],
+        [/steam|lutris|heroic|gamemode|mangohud|minecraft/i, "game"],
+        [/screenshot|text recognition|color ?picker|grim|satty|flameshot/i, "capture"], [/record|\bobs\b/i, "record"],
+        [/tidal|glassy|spotify|music|mpv|vlc|player/i, "music"],
+        [/\bzed\b|\bcode\b|vscod|jetbrains|\bidea\b|terminal|kitty|ghostty|\bfoot\b|claude|\bgit/i, "code"],
+        [/dotfiles|pacman|yay|paru|packagekit|update/i, "update"],
+        [/^usb$|udisk/i, "usb"], [/camera/i, "camera"], [/bluetooth|blueman/i, "bluetooth"],
+        [/network ?manager|nm-applet|vpn/i, "network"], [/kde ?connect/i, "phone"]
+    ]
+    // Apps that aren't in the list above: what their .desktop says they are, so new ones work by themselves
+    readonly property var categoryKinds: [
+        [["InstantMessaging", "Chat", "IRCClient", "Telephony", "VideoConference"], "message"], [["Email"], "mail"], [["Calendar"], "calendar"],
+        [["Clock"], "alarm"], [["Game"], "game"], [["Recorder"], "record"], [["Development", "IDE", "TextEditor", "TerminalEmulator"], "code"],
+        [["FileTransfer", "P2P"], "download"], [["PackageManager"], "update"], [["Security"], "security"], [["Audio", "Music", "Player", "AudioVideo", "Video"], "music"]
+    ]
+    function kindByCategory(n) {
+        if (entryCount < 0) return null;
+        const find = id => id ? (DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id)) : null;
+        const own = Array.from((find(n.desktopEntry) ?? find(n.appName))?.categories ?? []);
+        for (const [names, kind] of categoryKinds) if (names.some(c => own.includes(c))) return kinds[kind];
+        return null;
+    }
+    readonly property var textKinds: [
+        [/battery|charg/i, "battery"], [/screenshot|copied|clipboard/i, "capture"], [/update|upgrade/i, "update"], [/download/i, "download"],
+        [/usb|device (added|removed|connected|disconnected)/i, "usb"], [/bluetooth/i, "bluetooth"], [/wi-?fi|network|ethernet|vpn/i, "network"],
+        [/password|authenticat|security|login/i, "security"], [/volume|audio|microphone/i, "sound"], [/error|fail|crash/i, "error"], [/warning/i, "warning"]
+    ]
+    readonly property var kinds: ({
+        message: { icon: "forum", tone: "primary" }, mail: { icon: "mail", tone: "secondary" }, calendar: { icon: "event", tone: "tertiary" },
+        alarm: { icon: "alarm", tone: "warn" }, game: { icon: "sports_esports", tone: "ok" }, capture: { icon: "screenshot_region", tone: "outline" },
+        record: { icon: "screen_record", tone: "error" }, music: { icon: "music_note", tone: "secondary" }, code: { icon: "terminal", tone: "secondary" },
+        update: { icon: "system_update_alt", tone: "tertiary" }, usb: { icon: "usb", tone: "outline" }, camera: { icon: "videocam", tone: "outline" },
+        bluetooth: { icon: "bluetooth", tone: "primary" }, network: { icon: "lan", tone: "primary" }, phone: { icon: "smartphone", tone: "ok" },
+        battery: { icon: "battery_alert", tone: "warn" }, download: { icon: "download", tone: "ok" }, security: { icon: "lock", tone: "warn" },
+        sound: { icon: "volume_up", tone: "primary" }, error: { icon: "error", tone: "error" }, warning: { icon: "warning", tone: "warn" }
+    })
+    function kindOf(n) {
+        if (!n) return null;
+        const app = `${n.appName ?? ""} ${n.desktopEntry ?? ""}`.trim(), text = n.summary ?? "", hint = String(n.hints?.category ?? "");
+        for (const [re, kind] of appKinds) if (re.test(app)) return kinds[kind];
+        // Standard categories of the notification spec
+        const byHint = { im: "message", email: "mail", device: "usb", network: "network", transfer: "download" }[hint.split(".")[0]];
+        if (byHint) return kinds[byHint];
+        const byCategory = kindByCategory(n);
+        if (byCategory) return byCategory;
+        for (const [re, kind] of textKinds) if (re.test(text)) return kinds[kind];
+        return null;
+    }
+
     function symbolFor(appName, summary, iconName) {
         const text = `${iconName || ""} ${appName || ""} ${summary || ""}`;
         for (const [re, sym] of symbolRules) if (re.test(text)) return sym;

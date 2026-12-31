@@ -7,20 +7,18 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Quick buttons. Which ones, in what order and what size is chosen in Settings → Quick
-// (sidebar.tiles / sidebar.wide). Small = a sixth of a row, icon only; wide = half a row with
-// name and state. Those with details (network, bluetooth, audio) open them with the arrow or right click.
+// Quick buttons. Which ones and in what order is chosen in Settings → Quick (sidebar.tiles). Those with details (network,
+// bluetooth, audio) open them with their arrow or right click.
 GridLayout {
     id: root
     signal openPage(string page)
-    // Single row of round, icon-only buttons with the first ones; the last one asks for the rest
+    // Rail: a column with the main ones, icons only
     property bool compact: false
-    readonly property int roundSize: Theme.s(46)
-    readonly property int roundCount: 7
-    signal expandRequested()
-    columns: compact ? roundCount : 6
-    rowSpacing: Theme.s(6)
-    columnSpacing: compact ? (width - roundSize * roundCount) / (roundCount - 1) : Theme.s(6)
+    readonly property int mainCount: 5
+    columns: compact ? 1 : 2
+    uniformCellWidths: true
+    rowSpacing: Theme.s(8)
+    columnSpacing: Theme.s(8)
 
     readonly property var wifiDev: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var wired: Networking.devices.values.find(d => d.type === DeviceType.Wired && d.connected) ?? null
@@ -54,7 +52,7 @@ GridLayout {
             toggle: () => PowerProfiles.profile = root.profile === PowerProfile.PowerSaver ? PowerProfile.Balanced
                 : root.profile === PowerProfile.Balanced && PowerProfiles.hasPerformanceProfile ? PowerProfile.Performance : PowerProfile.PowerSaver },
         idle: { icon: "coffee", status: root.onOff(Idle.inhibit), on: Idle.inhibit, toggle: () => Idle.toggle() },
-        volume: { icon: Audio.sinkMuted ? "volume_off" : "volume_up", status: Audio.sinkMuted ? "Muted" : Math.round(Audio.volume * 100) + "%",
+        volume: { label: "Sound", icon: Audio.sinkMuted ? "volume_off" : "volume_up", status: Audio.sinkMuted ? "Muted" : Math.round(Audio.volume * 100) + "%",
             on: !Audio.sinkMuted, toggle: () => Audio.toggleMute(), page: "output" },
         mic: { icon: Audio.sourceMuted ? "mic_off" : "mic", status: Audio.sourceMuted ? "Muted" : Math.round(Audio.micVolume * 100) + "%",
             on: !Audio.sourceMuted, toggle: () => Audio.toggleMicMute(), page: "input" },
@@ -73,17 +71,15 @@ GridLayout {
             toggle: () => { GlobalState.sidebarOpen = false; Recorder.recording ? Recorder.stop() : RegionTools.startAfterClose("record"); } }
     })
 
-    // Edit mode (Settings → Quick): drag to reorder, right click toggles small/wide, × removes it
+    // Edit mode (Settings → Quick): drag to reorder, × removes it
     property bool editMode: false
     readonly property var shown: Array.from(Config.options.sidebar.tiles).filter(id => root.catalog[id])
+    // Without volume and mic: their sliders are right below them
+    readonly property var main: shown.filter(id => id !== "volume" && id !== "mic").slice(0, mainCount)
     function moveTile(id, toIndex) {
         const list = shown.filter(x => x !== id);
         list.splice(Math.max(0, Math.min(toIndex, list.length)), 0, id);
         Config.options.sidebar.tiles = list;
-    }
-    function toggleWide(id) {
-        const wide = Array.from(Config.options.sidebar.wide);
-        Config.options.sidebar.wide = wide.includes(id) ? wide.filter(x => x !== id) : [...wide, id];
     }
     function removeTile(id) { Config.options.sidebar.tiles = shown.filter(x => x !== id); }
     // Index of the button under a point (in grid coordinates), or -1
@@ -98,28 +94,25 @@ GridLayout {
 
     Repeater {
         id: tiles
-        model: root.compact ? root.shown.slice(0, root.roundCount - 1) : root.shown
+        model: root.compact ? root.main : root.shown
         delegate: Item {
             id: cell
             required property string modelData
             required property int index
             readonly property var t: root.catalog[modelData]
-            readonly property bool wide: !root.compact && Array.from(Config.options.sidebar.wide).includes(modelData)
-            Layout.columnSpan: wide ? 3 : 1
-            Layout.fillWidth: !root.compact
-            implicitWidth: root.compact ? root.roundSize : 0
-            implicitHeight: root.compact ? root.roundSize : tile.implicitHeight
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignTop
+            implicitHeight: tile.implicitHeight
             z: editArea.drag.active ? 10 : 0
 
             Tile {
                 id: tile
                 width: cell.width; height: cell.height
-                round: root.compact
+                bare: root.compact
                 icon: cell.t.icon; on: cell.t.on; busy: cell.t.busy ?? false
-                label: cell.wide ? (cell.t.label ?? Toggles.nameOf(cell.modelData)) : ""
-                status: cell.wide ? cell.t.status : ""
-                hasMenu: cell.wide && !!cell.t.page
-                tooltip: cell.wide || root.editMode ? "" : Toggles.nameOf(cell.modelData)
+                label: cell.t.label ?? Toggles.nameOf(cell.modelData)
+                status: cell.t.status
+                hasMenu: !!cell.t.page
                 onToggled: cell.t.toggle()
                 onMenuRequested: if (cell.t.page) root.openPage(cell.t.page)
                 opacity: editArea.drag.active ? 0.85 : 1
@@ -137,12 +130,10 @@ GridLayout {
                 id: editArea
                 anchors.fill: parent
                 enabled: root.editMode
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 drag.target: tile
                 preventStealing: true   // inside Settings the page doesn't take the drag
                 drag.threshold: Theme.s(4)
-                onClicked: ev => { if (ev.button === Qt.RightButton) root.toggleWide(cell.modelData); }
                 onPositionChanged: {
                     if (!drag.active) return;
                     const p = tile.mapToItem(root, tile.width / 2, tile.height / 2);
@@ -168,13 +159,5 @@ GridLayout {
                 MouseArea { id: removeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removeTile(cell.modelData) }
             }
         }
-    }
-    Tile {
-        visible: root.compact
-        implicitWidth: root.roundSize; implicitHeight: root.roundSize
-        round: true
-        icon: "expand_more"
-        tooltip: "All buttons"
-        onToggled: root.expandRequested()
     }
 }

@@ -4,78 +4,106 @@ import Quickshell.Services.Notifications
 import qs.common
 import qs.services
 
-// A notification: matching icon (never broken), app, time, title, body and actions.
-// Used the same way in popups and in the sidebar.
+// A notification: the icon of its kind (the app's own only when the kind is unknown), title, time, body and actions. A long body
+// opens with its arrow. As a popup it's a panel of its own; in the sidebar, a row on the panel.
 Rectangle {
     id: root
     required property var notification
     property bool popup: false
     property date now: new Date()
     signal dismissed()
+    property string dismissTip: "Dismiss"
+    property bool expanded: false
+    readonly property int pad: Theme.s(popup ? 14 : 10)
+    readonly property int iconSize: Theme.s(38)
 
     readonly property bool critical: notification?.urgency === NotificationUrgency.Critical
-    implicitHeight: content.implicitHeight + Theme.s(20)
-    radius: Theme.radiusControl
-    color: popup ? Qt.rgba(Theme.layer2.r, Theme.layer2.g, Theme.layer2.b, 0.97) : Theme.layer3
+    implicitHeight: content.implicitHeight + pad * 2
+    radius: popup ? Math.round(Theme.radiusWindow * 1.6) : Theme.radiusCard
+    color: popup ? Theme.bg : hover.hovered ? Theme.layer2 : "transparent"
+    Behavior on color { ColorAnim { duration: Theme.durFast } }
     border.width: popup || critical ? 1 : 0
     border.color: critical ? Theme.error : Theme.line
 
     HoverHandler { id: hover }
+    readonly property var kind: AppIcons.kindOf(notification)
+    // Muted, so a list of several doesn't turn into a rainbow
+    function toned(c) { return Qt.tint(Theme.bg, Qt.rgba(c.r, c.g, c.b, 0.42)); }
 
     Row {
         id: content
-        x: Theme.s(10); y: Theme.s(10)
-        width: parent.width - Theme.s(20)
-        spacing: Theme.s(10)
+        x: root.pad; y: root.pad
+        width: parent.width - root.pad * 2
+        spacing: Theme.s(12)
 
         Rectangle {
-            width: Theme.s(32); height: width; radius: Theme.s(8)
-            color: Theme.layer4
-            clip: true
-            AppIcon {
+            width: root.iconSize; height: width; radius: Theme.radiusCard
+            color: root.critical ? root.toned(Theme.error) : root.kind ? root.toned(Theme[root.kind.tone]) : Theme.layer3
+            clip: !root.kind
+            Icon { visible: !!root.kind; anchors.centerIn: parent; text: root.kind?.icon ?? ""; size: Theme.s(20); fill: true; color: Theme.textHi }
+            Loader {
+                active: !root.kind
                 anchors.centerIn: parent
-                size: iconIsImage ? parent.width : Theme.s(18)
-                readonly property bool iconIsImage: source.startsWith("file://") || source.startsWith("image://qsimage")
-                source: AppIcons.forNotification(root.notification)
-                fallback: AppIcons.symbolFor(root.notification?.appName, root.notification?.summary, AppIcons.notificationIconName(root.notification))
-                tint: root.critical ? Theme.error : Theme.primary
+                sourceComponent: AppIcon {
+                    size: iconIsImage ? root.iconSize : Theme.s(22)
+                    readonly property bool iconIsImage: source.startsWith("file://") || source.startsWith("image://qsimage")
+                    source: AppIcons.forNotification(root.notification)
+                    fallback: AppIcons.symbolFor(root.notification?.appName, root.notification?.summary, AppIcons.notificationIconName(root.notification))
+                    tint: Theme.textHi
+                }
             }
         }
 
         Column {
-            width: parent.width - Theme.s(42)
+            width: parent.width - root.iconSize - parent.spacing
             spacing: Theme.s(2)
             Item {
-                width: parent.width; height: Theme.s(18)
+                width: parent.width; height: Theme.s(20)
                 Label {
-                    anchors.left: parent.left; anchors.right: when.left; anchors.rightMargin: Theme.s(8)
+                    anchors { left: parent.left; right: arrow.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
                     text: root.notification?.summary || root.notification?.appName || ""
-                    color: Theme.textHi; font.weight: Font.Medium
-                }
-                Label {
-                    id: when
-                    anchors.right: parent.right; anchors.rightMargin: closeBtn.visible ? closeBtn.width + Theme.s(4) : 0
-                    text: [root.notification?.appName, Notifs.timeAgo(root.notification, root.now)].filter(Boolean).join(" · ")
-                    color: Theme.outline; font.pixelSize: Theme.s(11)
+                    color: Theme.textHi; font.weight: Font.DemiBold
                 }
                 BarButton {
-                    id: closeBtn
-                    visible: hover.hovered || root.popup
-                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                    implicitWidth: Theme.s(20); implicitHeight: Theme.s(20)
-                    Icon { text: "close"; size: Theme.s(15); color: Theme.textDim }
-                    onClicked: root.dismissed()
+                    id: arrow
+                    visible: bodyLabel.truncated || root.expanded
+                    width: visible ? implicitWidth : 0
+                    anchors { right: corner.left; verticalCenter: parent.verticalCenter }
+                    implicitWidth: Theme.s(24); implicitHeight: Theme.s(24)
+                    tooltip: root.expanded ? "Show less" : "Show all"
+                    Icon { text: root.expanded ? "expand_less" : "expand_more"; size: Theme.s(18); color: Theme.textDim }
+                    onClicked: root.expanded = !root.expanded
+                }
+                // The time, and with the mouse over it the X in the same place: nothing moves
+                Item {
+                    id: corner
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: Math.max(Theme.s(24), when.implicitWidth); height: Theme.s(24)
+                    Label {
+                        id: when
+                        visible: !hover.hovered
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        text: Notifs.timeAgo(root.notification, root.now)
+                        color: Theme.textDim; font.pixelSize: Theme.s(11)
+                    }
+                    BarButton {
+                        visible: hover.hovered
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        implicitWidth: Theme.s(24); implicitHeight: Theme.s(24)
+                        tooltip: root.dismissTip
+                        Icon { text: "close"; size: Theme.s(16); color: Theme.textDim }
+                        onClicked: root.dismissed()
+                    }
                 }
             }
             Label {
+                id: bodyLabel
                 visible: text !== ""
                 width: parent.width
                 text: root.notification?.body ?? ""
                 textFormat: Text.StyledText
                 wrapMode: Text.Wrap
-                maximumLineCount: root.popup ? 3 : 2
-                color: Theme.text
-                font.pixelSize: Theme.s(12.5)
+                maximumLineCount: root.expanded ? 14 : root.popup ? 3 : 2
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }
             Flow {
@@ -98,7 +126,7 @@ Rectangle {
                 visible: count > 0
                 width: parent.width
                 spacing: Theme.s(6)
-                topPadding: Theme.s(6)
+                topPadding: Theme.s(8)
                 Repeater {
                     model: actionsFlow.buttons
                     delegate: BarButton {
@@ -106,7 +134,8 @@ Rectangle {
                         required property var modelData
                         required property int index
                         width: actionsFlow.widthFor(index)
-                        baseColor: Theme.layer4
+                        implicitHeight: Theme.s(30); radius: height / 2
+                        baseColor: Theme.layer3
                         padding: actionsFlow.buttonPadding
                         // Emoji-only label (Discord's quick reaction): Qt doesn't fall back to the emoji font for a lone
                         // regional indicator (🇦), so the whole label uses it (fontconfig's "emoji" alias)

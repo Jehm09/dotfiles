@@ -14,7 +14,8 @@ Singleton {
     property bool ready: false
 
     function show(k, v, m) {
-        if (!ready) return;
+        // With the sidebar open its own levels already show it
+        if (!ready || GlobalState.sidebarOpen) return;
         kind = k; value = v; muted = m ?? false;
         visible = true;
         hide.restart();
@@ -26,6 +27,7 @@ Singleton {
         target: Audio
         function onVolumeChanged() { root.show("volume", Audio.volume, Audio.sinkMuted); }
         function onSinkMutedChanged() { root.show("volume", Audio.volume, Audio.sinkMuted); }
+        function onMicVolumeChanged() { root.show("mic", Audio.micVolume, Audio.sourceMuted); }
         function onSourceMutedChanged() { root.show("mic", Audio.micVolume, Audio.sourceMuted); }
     }
 

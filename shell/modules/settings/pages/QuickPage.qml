@@ -18,7 +18,7 @@ Page {
 
     Section {
         icon: "view_module"; title: "Sidebar buttons"
-        subtitle: "Drag to reorder · right-click: small / wide · × removes it"
+        subtitle: "Drag to reorder · × removes it"
 
         // The same sidebar buttons, editable right here
         Item { width: parent.width; height: Theme.s(16) }

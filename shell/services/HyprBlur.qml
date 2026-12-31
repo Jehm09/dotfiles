@@ -13,8 +13,9 @@ Singleton {
     readonly property bool enabled: Config.options.appearance.blur
     // Panels with a translucent background; bar popovers are blurred with blur_popups. Not the launcher:
     // it's opaque and the blur only showed as a sudden cut while it faded (choppy close). Not the session
-    // menu either: blurred windows turned into a smudge, it uses a dark veil
-    readonly property string namespaces: "^shell:(bar|sidebar|notifications|media|osd)$"
+    // menu either: blurred windows turned into a smudge, it uses a dark veil.
+    // Sidebar, notifications and OSD are solid: blur here is of the wallpaper (xray), which looked wrong over an app
+    readonly property string namespaces: "^shell:(bar|media)$"
 
     function lua() {
         return [

@@ -5,7 +5,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Volume/brightness pill at the bottom center of the focused monitor.
+// Volume, mic and brightness at the bottom center of the focused monitor: the same thick level as the sidebar, lying down.
 Scope {
     FocusedScreen { id: fs; shown: Osd.visible }
 
@@ -26,7 +26,7 @@ Scope {
             WlrLayershell.namespace: "shell:osd"
             color: "transparent"
             implicitWidth: Theme.s(300)
-            implicitHeight: Theme.s(52)
+            implicitHeight: Theme.s(56)
             mask: Region {}
 
             readonly property string icon: Osd.kind === "brightness" ? "light_mode"
@@ -35,40 +35,41 @@ Scope {
 
             Rectangle {
                 id: pill
+                readonly property int pad: Theme.s(8)
                 anchors.fill: parent
-                radius: Theme.radiusCard
-                color: Qt.rgba(Theme.layer1.r, Theme.layer1.g, Theme.layer1.b, 0.95)
+                radius: height / 2
+                color: Theme.bg
                 border.width: 1
                 border.color: Theme.line
                 opacity: win.open ? 1 : 0
-                scale: win.open || Theme.reduceMotion ? 1 : 0.92
+                scale: win.open || Theme.reduceMotion ? 1 : 0.94
                 Behavior on opacity { NumberAnimation { duration: win.open ? 150 : 250 } }
                 Behavior on scale { Anim { duration: 250 } }
 
-                Icon {
-                    id: ic
-                    x: Theme.s(16); anchors.verticalCenter: parent.verticalCenter
-                    text: win.icon; fill: true; size: Theme.s(22)
-                    color: Osd.muted ? Theme.error : Theme.primary
-                }
                 Rectangle {
                     id: track
-                    anchors { left: ic.right; leftMargin: Theme.s(14); right: val.left; rightMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
-                    height: Theme.s(6); radius: height / 2
-                    color: Theme.layer4
+                    anchors { left: parent.left; leftMargin: pill.pad; right: val.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
+                    height: parent.height - pill.pad * 2; radius: height / 2
+                    color: Theme.layer3
                     Rectangle {
-                        width: parent.width * Math.min(1, Osd.value)
+                        // At least a circle: the icon is always on it
+                        width: height + (parent.width - height) * Math.max(0, Math.min(1, Osd.value))
                         height: parent.height; radius: parent.radius
-                        color: Osd.muted ? Theme.textDim : Theme.primary
+                        color: Osd.muted ? Theme.outlineDim : Theme.textHi
                         Behavior on width { Anim { duration: 180 } }
+                        Behavior on color { ColorAnim {} }
+                    }
+                    Item {
+                        width: parent.height; height: width
+                        Icon { anchors.centerIn: parent; text: win.icon; fill: true; size: Theme.s(21); color: Osd.muted ? Theme.error : Theme.bg }
                     }
                 }
                 Label {
                     id: val
-                    anchors { right: parent.right; rightMargin: Theme.s(16); verticalCenter: parent.verticalCenter }
+                    anchors { right: parent.right; rightMargin: Theme.s(18); verticalCenter: parent.verticalCenter }
                     width: Theme.s(30); horizontalAlignment: Text.AlignRight
-                    text: Osd.muted ? "–" : Math.round(Osd.value * 100)
-                    color: Theme.textHi; font.weight: Font.Medium
+                    text: Math.round(Osd.value * 100)
+                    color: Osd.muted ? Theme.textDim : Theme.textHi; font.pixelSize: Theme.s(15); font.weight: Font.DemiBold
                 }
             }
         }
