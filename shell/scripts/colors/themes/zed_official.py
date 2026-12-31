@@ -34,6 +34,30 @@ OFFICIAL = {
 }
 
 
+# Our variants of an official theme: rice id -> (official theme, color swaps). The accent goes from blue to purple, and what
+# was already purple (keywords) to the darker one so it still stands apart from functions.
+VARIANTS = {
+    "tokyonight-dark-purple": ("Tokyo Night Dark", {"#7aa2f7": "#bb9af7", "#bb9af7": "#9d7cd8", "#3d59a1": "#6b4fa0"}),
+}
+
+
+def recolor(value, swaps):
+    """Swaps colors at any depth, keeping their alpha. The terminal palette stays: its blue has to be blue."""
+    if isinstance(value, dict):
+        return {k: v if k.startswith("terminal.") else recolor(v, swaps) for k, v in value.items()}
+    if isinstance(value, list):
+        return [recolor(v, swaps) for v in value]
+    if isinstance(value, str) and value[:7].lower() in swaps:
+        return swaps[value[:7].lower()] + value[7:]
+    return value
+
+
+def official_style(theme_id, official):
+    name, swaps = VARIANTS.get(theme_id) or (OFFICIAL.get(theme_id), {})
+    theme = official.get(name)
+    return recolor(theme["style"], swaps) if theme else None
+
+
 def installed_themes():
     themes = {}
     for path in glob.glob(os.path.join(EXTENSIONS, "*", "themes", "*.json")):
@@ -58,12 +82,12 @@ def main():
     except (OSError, ValueError):
         return
     official = installed_themes()
-    wanted = {"dark": OFFICIAL.get(args.dark), "light": OFFICIAL.get(args.light)}
+    wanted = {"dark": args.dark, "light": args.light}
     changed = False
     for variant in doc.get("themes", []):
-        source = official.get(wanted.get(variant.get("appearance")))
-        if source:
-            variant["style"] = source["style"]
+        style = official_style(wanted.get(variant.get("appearance")), official)
+        if style:
+            variant["style"] = style
             changed = True
     if changed:
         tmp = ZED_THEME + ".tmp"

@@ -7,6 +7,7 @@ Rectangle {
     property alias text: input.text
     property alias input: input
     property string placeholder: ""
+    property string icon: ""
     property bool error: false
     signal accepted()
     signal editingFinished()
@@ -19,9 +20,15 @@ Rectangle {
     border.color: root.error ? Theme.error : input.activeFocus ? Theme.primary : Theme.line
     Behavior on border.color { ColorAnim {} }
 
+    Icon {
+        id: lead
+        visible: root.icon !== ""
+        anchors { left: parent.left; leftMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+        text: root.icon; size: Theme.s(17); color: Theme.textDim
+    }
     TextInput {
         id: input
-        anchors { fill: parent; leftMargin: Theme.s(10); rightMargin: Theme.s(10) }
+        anchors { fill: parent; leftMargin: root.icon !== "" ? Theme.s(18) + lead.width : Theme.s(10); rightMargin: Theme.s(10) }
         verticalAlignment: TextInput.AlignVCenter
         color: Theme.text
         selectionColor: Theme.primaryContainer

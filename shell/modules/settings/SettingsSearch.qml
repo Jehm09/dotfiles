@@ -23,7 +23,7 @@ Item {
     readonly property var files: ({
         quick: ["QuickPage"], display: ["DisplayPage"], network: ["NetworkPage"], bluetooth: ["BluetoothSettingsPage"], sound: ["SoundPage"],
         "sound/sounds": ["SystemSoundsPage"], notifications: ["NotificationsPage"], camera: ["CameraPage"], apps: ["DefaultAppsPage"],
-        lighting: ["LightingPage"], appearance: ["AppearancePage"], themes: ["ThemesPage"], bar: ["BarPage"], animations: ["AnimationsPage"],
+        lighting: ["LightingPage"], appearance: ["AppearancePage"], themes: ["ThemePicker", "ThemesPage"], bar: ["BarPage"], animations: ["AnimationsPage"],
         background: ["BackgroundPage"], keybinds: ["KeybindsPage"], interface: ["InterfacePage"], calendar: ["CalendarPage"],
         lock: ["LockPage"], services: ["ServicesPage"], monitor: ["MonitorPage"], performance: ["PerformancePage", "StartupSection"],
         disks: ["DiskHealthSection", "CleanupPage"], update: ["UpdatePage"], about: ["AboutPage"]
@@ -54,6 +54,7 @@ Item {
         ["appearance", "Variant", "cursor color style accent flavor"],
         ["appearance", "Scheme", "palette tonal vibrant color scheme"],
         ["appearance", "Background blur", "blur glass transparency"],
+        ["themes", "Theme", "color scheme palette accent dark light search gemstones tokyo night catppuccin gruvbox"],
         ["themes", "Transition", "theme animation circle glitch fade wipe dissolve wave blur reveal"],
         ["bar", "Layout", "bar modules left center right"],
         ["bar", "Icon", "start button arch logo"],
