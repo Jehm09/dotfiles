@@ -34,7 +34,7 @@ Rectangle {
             width: Math.min(implicitWidth, root.width - Theme.s(64)) }
     }
     Icon { anchors { right: parent.right; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter } text: "expand_more"; size: Theme.s(18); color: Theme.textDim
-        rotation: list.shown ? 180 : 0; Behavior on rotation { Anim { duration: 250 } } }
+        rotation: list.shown ? 180 : 0; Behavior on rotation { Anim { duration: Theme.ms(250) } } }
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: list.shown ? list.close() : list.open() }
 
     // The list lives at the window root to stay above everything; a click outside closes it
@@ -65,9 +65,9 @@ Rectangle {
             opacity: list.shown ? 1 : 0
             scale: list.shown ? 1 : 0.97
             transformOrigin: list.above ? Item.Bottom : Item.Top
-            Behavior on y { Anim { duration: list.shown ? 260 : 160 } }
-            Behavior on opacity { NumberAnimation { duration: list.shown ? 180 : 140 } }
-            Behavior on scale { Anim { duration: list.shown ? 260 : 160 } }
+            Behavior on y { Anim { duration: Theme.ms(list.shown ? 260 : 160) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(list.shown ? 180 : 140) } }
+            Behavior on scale { Anim { duration: Theme.ms(list.shown ? 260 : 160) } }
             width: Math.max(root.width, Theme.s(200))
             readonly property real rowH: Theme.s(32)
             implicitHeight: root.items.length * rowH + Theme.s(8)

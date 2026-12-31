@@ -194,8 +194,8 @@ Page {
                     z: monDrag.drag.active ? 10 : isSel ? 5 : 1
                     Behavior on color { ColorAnim {} }
                     // On release, everything recenters sliding (while dragging it follows the mouse with no delay)
-                    Behavior on x { enabled: !monDrag.drag.active; Anim { duration: 260 } }
-                    Behavior on y { enabled: !monDrag.drag.active; Anim { duration: 260 } }
+                    Behavior on x { enabled: !monDrag.drag.active; Anim { duration: Theme.ms(260) } }
+                    Behavior on y { enabled: !monDrag.drag.active; Anim { duration: Theme.ms(260) } }
                     // Its wallpaper, dimmed so the text is readable
                     ClippingRectangle {
                         anchors { fill: parent; margins: parent.border.width }

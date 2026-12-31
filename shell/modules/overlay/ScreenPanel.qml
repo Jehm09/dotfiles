@@ -51,6 +51,7 @@ Column {
         Slider {
             anchors { left: sizeLabel.right; leftMargin: Theme.s(14); right: sizeText.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
             value: (Config.options.overlay.imageScale - 0.1) / 1.9
+            wheel: true
             onMoved: v => Config.options.overlay.imageScale = Math.round((0.1 + v * 1.9) * 100) / 100
         }
         Label { id: sizeText; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Theme.s(38); horizontalAlignment: Text.AlignRight

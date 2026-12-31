@@ -34,13 +34,13 @@ Page {
         SettingRow { icon: "package_2"; label: Updates.status?.helper ? `AUR (${Updates.status.helper})` : "AUR"
             description: { const r = Updates.status?.aur; return !r ? "…" : !r.checked ? r.error : r.packages.length > 0 ? `${r.packages.length} updates` : "Up to date"; } }
         SettingRow { icon: "difference"; label: ".pacnew"
-            description: Updates.pacnew.length > 0 ? `${Updates.pacnew.length} config files to merge:\n` + Updates.pacnew.join("\n") : "None"
+            description: Updates.pacnew.length > 0 ? `${Updates.pacnew.length} config file${Updates.pacnew.length === 1 ? "" : "s"} to merge:\n` + Updates.pacnew.join("\n") : "None"
             BarButton { visible: Updates.pacnew.length > 0; implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
                 tooltip: "Opens `sudo pacdiff` in a terminal"; onClicked: Updates.mergePacnew(); Label { text: "Merge" } } }
         SettingRow { visible: Updates.ignored.length > 0; icon: "block"; label: "Ignored"
             description: Updates.ignored.join(", ") + " (IgnorePkg in /etc/pacman.conf)" }
         SettingRow { icon: "update"; label: "Checked"
-            description: Updates.status?.checkedAt ? new Date(Updates.status.checkedAt).toLocaleString(Qt.locale(), Locale.ShortFormat) : "…" }
+            description: Updates.status?.checkedAt ? Qt.locale("en_US").toString(new Date(Updates.status.checkedAt), "d MMM, HH:mm") : "…" }
 
         // Package list
         Column {
@@ -156,7 +156,7 @@ Page {
         SettingRow {
             visible: !!lastRun.run
             icon: "schedule"; label: "When"
-            description: { const r = lastRun.run, f = t => t ? new Date(t).toLocaleString(Qt.locale(), Locale.ShortFormat) : "";
+            description: { const r = lastRun.run, f = t => t ? Qt.locale("en_US").toString(new Date(t), "d MMM, HH:mm") : "";
                 return r?.finished ? `${f(r.started)} → ${f(r.finished)}` : f(r?.started); }
         }
     }

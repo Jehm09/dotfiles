@@ -90,7 +90,7 @@ Item {
                     border.width: Theme.s(owner ? 4 : 2)
                     border.color: lit ? Theme.primary : owner ? Theme.layer4 : Theme.outline
                     scale: lit ? 1.08 : 1
-                    Behavior on scale { Anim { duration: 200 } }
+                    Behavior on scale { Anim { duration: Theme.ms(200) } }
                     Behavior on border.color { ColorAnimation { duration: 200 } }
                     // While finding: every spot is offered
                     Rectangle {
@@ -157,7 +157,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - Theme.s(34) - guideButtons.width - Theme.s(12)
                     Label { width: parent.width; text: root.current ? `Fan #${root.numberOf(root.current)} is blinking white` : "Not sure which is which?"; color: Theme.textOnPrimaryContainer; font.weight: Font.DemiBold }
-                    Label { width: parent.width; text: root.current ? `Click where you see it in the picture (${root.finding + 1} of ${root.fans.length})` : "Each fan lights up in turn; click where it is"
+                    Label { width: parent.width; text: root.current ? `Click where you see it in the picture (${root.finding + 1} of ${root.fans.length})` : "They light up one by one"
                         color: Theme.textOnPrimaryContainer; opacity: 0.85; font.pixelSize: Theme.s(12) }
                 }
                 Row {

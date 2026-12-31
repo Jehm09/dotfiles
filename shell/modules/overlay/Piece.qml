@@ -33,7 +33,7 @@ Item {
     y: Math.round(Math.max(0, Math.min(canvas.height - height, moving ? dragged.y : homeY)))
     z: selected ? 1 : 0
     opacity: editing || loose || !clickthrough ? 1 : Config.options.overlay.clickthroughOpacity
-    Behavior on opacity { NumberAnimation { duration: 200 } }
+    Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
 
     function center() { OverlayState.update(widget, { px: Math.round((canvas.width - width) / 2), py: Math.round((canvas.height - height) / 2) }); }
     Connections {

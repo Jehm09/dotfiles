@@ -52,6 +52,7 @@ Column {
         Slider {
             anchors { left: nameLabel.visible ? nameLabel.right : muteBtn.right; leftMargin: Theme.s(12); right: percent.left; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
             value: line.value
+            wheel: true
             onMoved: v => line.moved(v)
         }
         Label { id: percent; anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: Theme.s(38); horizontalAlignment: Text.AlignRight

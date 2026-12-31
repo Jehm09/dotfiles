@@ -65,6 +65,6 @@ Rectangle {
             Label { anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: Theme.s(4) } text: "drag"; color: Theme.textDim; font.pixelSize: Theme.s(10.5) }
         }
     }
-    WheelHandler { onWheel: ev => stage.zoom = Math.max(1, Math.min(3, stage.zoom + (ev.angleDelta.y > 0 ? 0.1 : -0.1))) }
+    WheelHandler { acceptedDevices: PointerDevice.AllDevices; onWheel: ev => stage.zoom = Math.max(1, Math.min(3, stage.zoom + (ev.angleDelta.y > 0 ? 0.1 : -0.1))) }
     Spinner { anchors.centerIn: parent; visible: stage.busy; size: Theme.s(28) }
 }

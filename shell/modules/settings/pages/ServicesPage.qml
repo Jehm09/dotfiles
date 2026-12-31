@@ -196,7 +196,7 @@ Page {
                             Rectangle { x: parent.width * ClaudeAccounts.threshold / 100; width: Theme.s(2); height: parent.height; radius: 1; color: Theme.textDim }
                         }
                         Label { text: Math.round(win.w.pct) + "%"; color: win.tone; font.family: Theme.fontMono; width: Theme.s(44); horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter }
-                        Label { text: "resets " + (win.w.clock ?? ""); color: Theme.textDim; font.family: Theme.fontMono; width: Theme.s(168); anchors.verticalCenter: parent.verticalCenter }
+                        Label { text: win.w.clock ? "resets " + win.w.clock : ""; color: Theme.textDim; font.family: Theme.fontMono; width: Theme.s(168); anchors.verticalCenter: parent.verticalCenter }
                         Label { text: win.w.countdown ? "in " + win.w.countdown : ""; color: Theme.textDim; font.family: Theme.fontMono; width: Theme.s(84); anchors.verticalCenter: parent.verticalCenter }
                         Label { visible: !!win.w.aheadOfPace; text: "(ahead of pace)"; color: Theme.warn; font.family: Theme.fontMono; anchors.verticalCenter: parent.verticalCenter }
                     }

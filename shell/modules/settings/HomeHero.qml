@@ -76,7 +76,7 @@ Rectangle {
                         id: monScreen
                         width: parent.width; height: width * 118 / 210
                         y: monArea.containsMouse ? -Theme.s(2) : 0
-                        Behavior on y { Anim { duration: 200 } }
+                        Behavior on y { Anim { duration: Theme.ms(200) } }
                         radius: Theme.s(6)
                         color: Theme.layer3
                         border.width: Theme.s(2); border.color: mon.main ? Theme.primary : Theme.outlineDim
@@ -86,7 +86,7 @@ Rectangle {
                             color: "transparent"
                             WallpaperPreview { anchors.fill: parent; output: mon.modelData.name; sourceWidth: Theme.s(420) }
                             Rectangle { anchors.fill: parent; color: Theme.bg; opacity: monArea.containsMouse ? 0.15 : 0.35
-                                Behavior on opacity { NumberAnimation { duration: 150 } } }
+                                Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } } }
                         }
                         Label { anchors.centerIn: parent; text: Screens.numberOf(mon.modelData.name); font.pixelSize: Theme.s(26); font.weight: Font.DemiBold
                             color: mon.main ? Theme.primary : Theme.textHi; style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35) }
@@ -106,7 +106,7 @@ Rectangle {
                             text: `${mon.modelData.width}×${mon.modelData.height} · ${Math.round(mon.modelData.refreshRate)} Hz` }
                         Label { anchors.horizontalCenter: parent.horizontalCenter; text: "Change this wallpaper"; color: Theme.primary; font.pixelSize: Theme.s(11)
                             opacity: monArea.containsMouse ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 150 } } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } } }
                     }
                     // Click: this monitor's wallpaper (Background with "Apply to" set to it)
                     MouseArea { id: monArea; anchors.fill: monScreen; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

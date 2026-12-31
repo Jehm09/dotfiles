@@ -33,7 +33,7 @@ Item {
     onAppNameChanged: swap.restart()
     ParallelAnimation {
         id: swap
-        NumberAnimation { target: content; property: "opacity"; from: 0; to: 1; duration: 220 }
-        Anim { target: content; property: "anchors.verticalCenterOffset"; from: 4; to: 0; duration: 280 }
+        NumberAnimation { target: content; property: "opacity"; from: 0; to: 1; duration: Theme.ms(220) }
+        Anim { target: content; property: "anchors.verticalCenterOffset"; from: 4; to: 0; duration: Theme.ms(280) }
     }
 }

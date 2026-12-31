@@ -32,7 +32,7 @@ Row {
     // Windows seen before start with their last picture (WindowPreviews) and are captured again when the entrance
     // animation ends: requesting all on open took frames from the compositor. New ones are captured right away
     property bool capture: false
-    Timer { running: true; interval: 320; onTriggered: root.capture = true }
+    Timer { running: true; interval: Theme.ms(300) + 20; onTriggered: root.capture = true }
 
     spacing: Theme.s(10)
 
@@ -108,7 +108,7 @@ Row {
                             captureSource: root.capture || !known ? win.modelData.wayland : null
                             live: false
                             opacity: hasContent ? 1 : 0
-                            Behavior on opacity { enabled: view.known; NumberAnimation { duration: 180 } }
+                            Behavior on opacity { enabled: view.known; NumberAnimation { duration: Theme.ms(180) } }
                             onHasContentChanged: if (hasContent) keep.start()
                         }
                         // Once it's drawn, its small copy is kept for the next time

@@ -70,9 +70,9 @@ Scope {
                 opacity: win.open ? 1 : 0
                 scale: win.open || Theme.reduceMotion ? 1 : 0.97
                 // On close, a bit longer and with the exit curve: at 120 ms frames were dropped and it felt cut
-                Behavior on opacity { NumberAnimation { duration: win.open ? 200 : 170; easing.type: win.open ? Easing.OutCubic : Easing.InOutQuad } }
-                Behavior on y { Anim { duration: win.open ? 300 : 200; easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
-                Behavior on scale { Anim { duration: win.open ? 300 : 200; easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 200 : 170); easing.type: win.open ? Easing.OutCubic : Easing.InOutQuad } }
+                Behavior on y { Anim { duration: Theme.ms(win.open ? 300 : 200); easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
+                Behavior on scale { Anim { duration: Theme.ms(win.open ? 300 : 200); easing.bezierCurve: win.open ? Theme.curveDecel : Theme.curveAccel } }
 
                 // ---------- search bar ----------
                 Rectangle {
@@ -238,7 +238,7 @@ Scope {
                     border.width: 1
                     border.color: Theme.line
                     clip: true
-                    Behavior on height { Anim { duration: 200 } }
+                    Behavior on height { Anim { duration: Theme.ms(200) } }
 
                     Label {
                         anchors.centerIn: parent
@@ -373,7 +373,7 @@ Scope {
                     radius: Theme.radiusSmall
                     color: item.current ? Theme.primary : "transparent"
                     opacity: item.current || mouse.containsMouse ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
                     Row {
                         id: actionRow
                         anchors.centerIn: parent

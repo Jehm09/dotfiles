@@ -28,7 +28,7 @@ Item {
     visible: implicitWidth > 0
     readonly property bool shown: show
     clip: true
-    Behavior on implicitWidth { Anim { duration: 400 } }
+    Behavior on implicitWidth { Anim { duration: Theme.ms(400) } }
 
     BarButton {
         id: chip
@@ -37,7 +37,7 @@ Item {
         spacing: Theme.s(7)
         active: pop.open
         opacity: root.show ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 250 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(250) } }
 
         // Mini disc with the cover art as label
         Item {

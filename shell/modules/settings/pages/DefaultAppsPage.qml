@@ -100,7 +100,7 @@ Page {
                     width: Math.min(implicitWidth, mixedFlow.width - mixedIcon.width - mixedFlow.spacing)
                     wrapMode: Text.WordWrap; elide: Text.ElideNone
                     text: "Mixed: " + row.mixed.slice(0, 3).map(m => `${m.ext || m.mime.split("/")[1]} opens in ${page.appName(m.default)}`).join(", ")
-                          + (row.mixed.length > 3 ? ` +${row.mixed.length - 3}` : "") + " ·"
+                          + (row.mixed.length > 3 ? ` +${row.mixed.length - 3}` : "")
                     color: Theme.warn; font.pixelSize: Theme.s(11)
                 }
                 Label {
@@ -208,7 +208,8 @@ Page {
             text: "No file type matches"; color: Theme.textDim
         }
         Item { width: parent.width; height: Theme.s(4) }
-        Repeater { model: page.query ? page.found : (page.info?.overrides ?? []); TypeRow {} }
+        Gradual { id: overrides; source: page.query ? page.found : (page.info?.overrides ?? []) }
+        Repeater { model: ScriptModel { values: overrides.items } TypeRow {} }
     }
 
     // ---------- any app ----------

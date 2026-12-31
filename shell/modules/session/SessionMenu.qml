@@ -114,7 +114,7 @@ Scope {
                 anchors.fill: parent
                 color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.82)
                 opacity: win.open ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 220 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(220) } }
                 MouseArea { anchors.fill: parent; onClicked: GlobalState.sessionOpen = false }
             }
 
@@ -164,7 +164,7 @@ Scope {
                             border.color: selected ? Theme.primary : Theme.line
                             scale: area.pressed ? 0.96 : 1
                             Behavior on color { ColorAnim { duration: 140 } }
-                            Behavior on scale { Anim { duration: 150 } }
+                            Behavior on scale { Anim { duration: Theme.ms(150) } }
                             Column {
                                 anchors.centerIn: parent
                                 spacing: Theme.s(10)

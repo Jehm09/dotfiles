@@ -16,7 +16,7 @@ Flickable {
     // Controls right of the title (e.g. System monitor's range and pause)
     property alias headerActions: headActions.data
     property alias titleLead: titleLeadSlot.data
-    readonly property var sections: { column.children.length; return [...column.children].filter(c => c.isSection && c.visible); }
+    readonly property var sections: { column.children.length; return [...column.children].filter(c => (c.isSection || c.isHeading) && c.visible).sort((a, b) => a.y - b.y); }
     // contentY from which each section becomes the current one (its title crosses the first third). The last
     // ones never cross it: those thresholds are squeezed into the last screen of scrolling, so the index
     // walks through them one by one instead of jumping straight to the last
@@ -127,7 +127,7 @@ Flickable {
     maximumFlickVelocity: Theme.s(3500)
     onMovementStarted: { scrollAnim.stop(); pickedSection = null; revealTarget = null; revealRetry.stop(); }
     clip: true
-    Anim { id: scrollAnim; target: root; property: "contentY"; duration: 350 }
+    Anim { id: scrollAnim; target: root; property: "contentY"; duration: Theme.ms(350) }
 
     // Width on the right covered by "On this page": the page reaches the edge (so the wheel over that index
     // scrolls the page and not the left rail) but its content doesn't go under it

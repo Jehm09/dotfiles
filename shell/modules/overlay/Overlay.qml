@@ -27,8 +27,8 @@ Scope {
             onWantedChanged: if (wanted) { linger.stop(); alive = true; } else linger.restart()
             property bool barAlive: false
             onEditingChanged: if (editing) { barLinger.stop(); barAlive = true; } else barLinger.restart()
-            Timer { id: linger; interval: 250; onTriggered: perScreen.alive = perScreen.wanted }
-            Timer { id: barLinger; interval: 250; onTriggered: perScreen.barAlive = perScreen.editing }
+            Timer { id: linger; interval: Theme.ms(200) + 50; onTriggered: perScreen.alive = perScreen.wanted }
+            Timer { id: barLinger; interval: Theme.ms(200) + 50; onTriggered: perScreen.barAlive = perScreen.editing }
 
             LazyLoader {
                 active: perScreen.alive
@@ -77,7 +77,7 @@ Scope {
                             anchors.fill: parent
                             color: Qt.rgba(0, 0, 0, 0.45)
                             opacity: win.editing && Config.options.overlay.darken ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
                         }
                         MouseArea { anchors.fill: parent; enabled: win.editing; onClicked: OverlayState.open = false }
 

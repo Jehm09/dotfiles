@@ -29,7 +29,7 @@ Column {
                 border.width: Theme.s(2); border.color: opt.selected ? Theme.primary : Theme.outline
                 Behavior on border.color { ColorAnim { duration: 200 } }
                 Rectangle { anchors.centerIn: parent; width: parent.width - Theme.s(8); height: width; radius: width / 2; color: Theme.primary
-                    scale: opt.selected ? 1 : 0; Behavior on scale { Anim { duration: 250 } } }
+                    scale: opt.selected ? 1 : 0; Behavior on scale { Anim { duration: Theme.ms(250) } } }
             }
             Icon { id: oi; visible: !!opt.modelData.icon; anchors { left: radio.right; leftMargin: Theme.s(12); verticalCenter: parent.verticalCenter }
                 text: opt.modelData.icon ?? ""; color: Theme.textDim }

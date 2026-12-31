@@ -42,6 +42,7 @@ DetailPage {
                 width: parent.width - volIcon.width - pct.width - Theme.s(20)
                 anchors.verticalCenter: parent.verticalCenter
                 value: root.input ? Audio.micVolume : Audio.volume
+                wheel: true; wheelMax: root.input ? 1 : Audio.maxVolume
                 onMoved: v => root.input ? Audio.setMicVolume(v) : Audio.setVolume(v)
             }
             Label { id: pct; width: Theme.s(36); horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter

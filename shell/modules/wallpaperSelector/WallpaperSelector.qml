@@ -18,7 +18,7 @@ import qs.modules.settings.widgets
 // Ctrl+V goes to the copied folder, Esc closes.
 Scope {
     id: root
-    FocusedScreen { id: fs; shown: GlobalState.wallpaperSelectorOpen; closeDelay: 250 }
+    FocusedScreen { id: fs; shown: GlobalState.wallpaperSelectorOpen; closeDelay: Theme.ms(140) + 110 }
 
     // System file picker: lives outside the window, which closes before the choice is made
     property string pickTarget: ""
@@ -220,8 +220,8 @@ Scope {
                 border.color: Theme.line
                 opacity: win.open ? 1 : 0
                 y: win.open || Theme.reduceMotion ? 0 : -Theme.s(12)
-                Behavior on opacity { NumberAnimation { duration: win.open ? 180 : 140 } }
-                Behavior on y { Anim { duration: 300 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 180 : 140) } }
+                Behavior on y { Anim { duration: Theme.ms(300) } }
 
                 // Mouse back/forward buttons
                 MouseArea {
@@ -487,7 +487,7 @@ Scope {
                                     sourceSize.width: !cell.modelData.dir && thumbCache.fallback(cell.modelData.path) ? Math.round(width) : 0
                                     source: cell.modelData.dir ? "" : thumbCache.source(cell.modelData.path)
                                     opacity: status === Image.Ready ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                                    Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
                                 }
                                 Icon {
                                     anchors.centerIn: parent

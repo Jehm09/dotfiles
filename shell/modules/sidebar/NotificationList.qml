@@ -102,10 +102,10 @@ Item {
                 property int delay: 0
                 PauseAnimation { duration: out.delay }
                 ParallelAnimation {
-                    Anim { target: card; property: "x"; to: list.width * 0.6; duration: 260; easing.bezierCurve: Theme.curveAccel }
-                    NumberAnimation { target: card; property: "opacity"; to: 0; duration: 220 }
+                    Anim { target: card; property: "x"; to: list.width * 0.6; duration: Theme.ms(260); easing.bezierCurve: Theme.curveAccel }
+                    NumberAnimation { target: card; property: "opacity"; to: 0; duration: Theme.ms(220) }
                 }
-                Anim { target: row; property: "collapse"; to: row.batch ? 1 : 0; duration: 220 }
+                Anim { target: row; property: "collapse"; to: row.batch ? 1 : 0; duration: Theme.ms(220) }
                 ScriptAction { script: {
                     if (row.batch) return;
                     // Oldest first: the row itself goes last, so no other one takes its place for a moment
@@ -115,9 +115,9 @@ Item {
                 } }
             }
         }
-        add: Transition { ParallelAnimation { Anim { property: "x"; from: list.width; to: 0; duration: 350 } NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } } }
+        add: Transition { ParallelAnimation { Anim { property: "x"; from: list.width; to: 0; duration: Theme.ms(350) } NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.ms(250) } } }
         // If a new entry cuts another's entrance animation, the displaced one ends visible and in place
-        displaced: Transition { ParallelAnimation { Anim { property: "y"; duration: 300 } Anim { property: "x"; to: 0; duration: 300 } NumberAnimation { property: "opacity"; to: 1; duration: 200 } } }
+        displaced: Transition { ParallelAnimation { Anim { property: "y"; duration: Theme.ms(300) } Anim { property: "x"; to: 0; duration: Theme.ms(300) } NumberAnimation { property: "opacity"; to: 1; duration: Theme.ms(200) } } }
 
         // Clear all: the visible ones leave in cascade without closing their gap (otherwise the ones below rise and
         // stay still until the end); when the last one leaves they're all dismissed together
@@ -128,7 +128,7 @@ Item {
                 if (it && it.y + it.height > contentY && it.y < contentY + height) { it.leave(delay, true); delay += 45; }
             }
             clearRest.items = [...Notifs.list];
-            clearRest.interval = delay + 300;
+            clearRest.interval = delay + Theme.ms(260) + 40;
             clearRest.restart();
         }
         Timer { id: clearRest; property var items: []; onTriggered: { for (const n of items) n?.dismiss(); items = []; } }

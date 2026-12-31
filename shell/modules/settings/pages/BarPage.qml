@@ -291,9 +291,9 @@ Page {
             }
         }
         SettingRow {
-            label: "Left click"; description: "What the button opens. Overview isn't built yet: it opens the launcher meanwhile."
-            Segmented { options: [{ value: "menu", label: "Window menu" }, { value: "launcher", label: "Launcher" }, { value: "overview", label: "Overview" }]
-                value: page.bar.startLeft; onPicked: v => page.bar.startLeft = v }
+            label: "Left click"; description: "What the button opens; the launcher starts with your workspaces"
+            Segmented { options: [{ value: "menu", label: "Window menu" }, { value: "launcher", label: "Launcher" }]
+                value: page.bar.startLeft === "overview" ? "launcher" : page.bar.startLeft; onPicked: v => page.bar.startLeft = v }
         }
         SettingRow {
             label: "Right click"

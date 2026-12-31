@@ -22,14 +22,14 @@ Item {
         radius: Theme.radiusCard + Theme.s(3)
         color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.15)
         opacity: root.selected ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
     }
     Rectangle {
         id: card
         width: parent.width
         height: box.height + meta.height + Theme.s(12)
         y: mouse.containsMouse && !Theme.reduceMotion ? -Theme.s(2) : 0
-        Behavior on y { Anim { duration: 200 } }
+        Behavior on y { Anim { duration: Theme.ms(200) } }
         radius: Theme.radiusCard
         color: Theme.layer2
         border.width: 1

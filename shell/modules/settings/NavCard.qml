@@ -16,7 +16,7 @@ Rectangle {
     border.color: area.containsMouse ? Theme.outlineDim : Theme.line
     Behavior on color { ColorAnim { duration: 150 } }
     scale: area.pressed ? 0.98 : 1
-    Behavior on scale { Anim { duration: 150 } }
+    Behavior on scale { Anim { duration: Theme.ms(150) } }
 
     // Rail: accent bar on the left of the selected one
     Rectangle {
@@ -25,7 +25,7 @@ Rectangle {
         width: Theme.s(3); height: root.selected ? parent.height - Theme.s(12) : 0
         radius: width / 2
         color: Theme.primary
-        Behavior on height { Anim { duration: 250 } }
+        Behavior on height { Anim { duration: Theme.ms(250) } }
     }
     Rectangle {
         id: tile
@@ -34,8 +34,8 @@ Rectangle {
         width: root.railMode ? Theme.s(22) : Theme.s(36); height: width
         radius: Theme.radiusControl
         color: root.railMode ? "transparent" : Theme.layer3
-        Behavior on width { Anim { duration: 420 } }
-        Behavior on x { Anim { duration: 420 } }
+        Behavior on width { Anim { duration: Theme.ms(420) } }
+        Behavior on x { Anim { duration: Theme.ms(420) } }
         Icon {
             anchors.centerIn: parent
             text: root.info.icon

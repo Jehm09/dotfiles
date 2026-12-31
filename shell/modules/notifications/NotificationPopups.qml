@@ -12,7 +12,7 @@ import qs.services
 // Closed with the X, by dragging them sideways, or all with "Clear all" (with 2 or more, below the stack).
 // Fixed monitor while there are popups: changing a live window's screen crashes Quickshell.
 Scope {
-    FocusedScreen { id: fs; shown: Notifs.popups.length > 0; closeDelay: 800 }
+    FocusedScreen { id: fs; shown: Notifs.popups.length > 0; closeDelay: 800 * Math.max(1, Theme.motion) }
 
     LazyLoader {
         active: fs.alive
@@ -57,7 +57,7 @@ Scope {
                 slots.forEach((s, i) => s.leaveInBatch(i * 45));
                 clearing = true;
                 clearRest.notifs = slots.map(s => s.modelData);
-                clearRest.interval = slots.length * 45 + 300;
+                clearRest.interval = slots.length * 45 + Theme.ms(260) + 40;
                 clearRest.restart();
             }
             Timer {
@@ -71,7 +71,7 @@ Scope {
                 anchors { right: parent.right; rightMargin: Theme.s(10) }
                 width: Theme.s(400)
                 opacity: GlobalState.sidebarOpen ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: 80 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(80) } }
 
                 Repeater {
                     id: popupRep
@@ -97,9 +97,9 @@ Scope {
                         opacity: shown || !Theme.reduceMotion ? 1 : 0
                         Component.onCompleted: created = true
                         onShownChanged: if (shown && collapse < 1) grow.start()
-                        NumberAnimation { id: grow; target: slot; property: "collapse"; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
+                        NumberAnimation { id: grow; target: slot; property: "collapse"; to: 1; duration: Theme.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
                         Behavior on x { enabled: !slot.leaving; NumberAnimation { duration: Theme.durSlow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveStandard } }
-                        Behavior on opacity { enabled: !slot.leaving; NumberAnimation { duration: 250 } }
+                        Behavior on opacity { enabled: !slot.leaving; NumberAnimation { duration: Theme.ms(250) } }
 
                         property bool batch: false          // Clear all: leaves without closing its gap
                         property int delay: 0
@@ -117,10 +117,10 @@ Scope {
                         SequentialAnimation {
                             id: overflowOut
                             ParallelAnimation {
-                                NumberAnimation { target: slot; property: "drop"; to: Theme.s(28); duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
-                                NumberAnimation { target: item; property: "scale"; to: 0.94; duration: 320 }
-                                NumberAnimation { target: slot; property: "opacity"; to: 0; duration: 280 }
-                                NumberAnimation { target: slot; property: "collapse"; to: 0; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
+                                NumberAnimation { target: slot; property: "drop"; to: Theme.s(28); duration: Theme.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
+                                NumberAnimation { target: item; property: "scale"; to: 0.94; duration: Theme.ms(320) }
+                                NumberAnimation { target: slot; property: "opacity"; to: 0; duration: Theme.ms(280) }
+                                NumberAnimation { target: slot; property: "collapse"; to: 0; duration: Theme.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
                             }
                             ScriptAction { script: Notifs.dropPopup(slot.modelData) }
                         }
@@ -129,10 +129,10 @@ Scope {
                             PauseAnimation { duration: slot.delay }
                             ParallelAnimation {
                                 // Leaves toward the side it was dragged to (alone, toward the edge)
-                                NumberAnimation { target: slot; property: "swipe"; to: Theme.reduceMotion ? slot.swipe : (slot.swipe < 0 ? -1 : 1) * (slot.width + Theme.s(30)); duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
-                                NumberAnimation { target: slot; property: "opacity"; to: 0; duration: 220 }
+                                NumberAnimation { target: slot; property: "swipe"; to: Theme.reduceMotion ? slot.swipe : (slot.swipe < 0 ? -1 : 1) * (slot.width + Theme.s(30)); duration: Theme.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel }
+                                NumberAnimation { target: slot; property: "opacity"; to: 0; duration: Theme.ms(220) }
                             }
-                            NumberAnimation { target: slot; property: "collapse"; to: slot.batch ? 1 : 0; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
+                            NumberAnimation { target: slot; property: "collapse"; to: slot.batch ? 1 : 0; duration: Theme.ms(220); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
                             ScriptAction {
                                 script: {
                                     if (slot.batch) return;     // clearAll dismisses them when the cascade ends
@@ -155,7 +155,7 @@ Scope {
                                 else back.start();
                             }
                         }
-                        NumberAnimation { id: back; target: slot; property: "swipe"; to: 0; duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
+                        NumberAnimation { id: back; target: slot; property: "swipe"; to: 0; duration: Theme.ms(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveDecel }
 
                         NotificationItem {
                             id: item
@@ -177,8 +177,8 @@ Scope {
                     width: column.width
                     height: shown ? clearBtn.height + Theme.s(8) : 0
                     opacity: shown ? 1 : 0
-                    Behavior on height { Anim { duration: 250 } }
-                    Behavior on opacity { NumberAnimation { duration: 200 } }
+                    Behavior on height { Anim { duration: Theme.ms(250) } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
                     BarButton {
                         id: clearBtn
                         anchors.right: parent.right

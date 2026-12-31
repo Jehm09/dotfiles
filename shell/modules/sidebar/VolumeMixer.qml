@@ -31,6 +31,7 @@ ListView {
         Slider {
             anchors { left: nm.right; leftMargin: Theme.s(8); right: val.left; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
             value: row.modelData.audio?.volume ?? 0
+            wheel: true
             onMoved: v => { if (row.modelData.audio) row.modelData.audio.volume = v; }
         }
         Label { id: val; anchors { right: parent.right; verticalCenter: parent.verticalCenter }

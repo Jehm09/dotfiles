@@ -14,6 +14,7 @@ Singleton {
     readonly property int maxSamples: 900
 
     property var last: null               // last full sample
+    property int procSamples: 0
     property var procs: null              // { apps, all } (every 3 s)
     property string cpuModel: ""
     property int cpuThreads: 0
@@ -34,14 +35,14 @@ Singleton {
     function pushMap(map, key, v) { const out = Object.assign({}, map); out[key] = push(map[key] ?? [], v); return out; }
 
     onActiveChanged: if (!active) {
-        last = null; procs = null;
+        last = null; procs = null; procSamples = 0;
         hCpu = []; hSys = []; hRam = []; hSwap = []; hGpu = {}; hVram = {}; hDisk = {}; hDiskTotal = []; hDown = []; hUp = [];
     }
 
     function ingest(s) {
         if (s.cpu.model) { root.cpuModel = s.cpu.model; root.cpuThreads = s.cpu.nthreads; }
         if (s.mem.modules) root.ramModules = s.mem.modules;
-        if (s.procs) root.procs = s.procs;
+        if (s.procs) { root.procs = s.procs; root.procSamples++; }
         root.last = s;
         if (root.paused) return;
         root.hCpu = push(hCpu, s.cpu.total);

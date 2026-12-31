@@ -63,6 +63,9 @@ Singleton {
     readonly property real motion: Config.options.animations.panelsSpeed <= 0 ? 0 : 100 / Math.max(25, Config.options.animations.panelsSpeed)
     // Settings → Animations → Reduce motion: panels just fade in, without moving
     readonly property bool reduceMotion: Config.options.animations.reduceMotion
+    // Every animation of a panel goes through here (or the three below): a fixed number ignores the speed chosen in Settings.
+    // Loops, live meters and the lock screen keep their own time
+    function ms(n) { return Math.round(n * motion); }
     readonly property int durFast: Math.round(150 * motion)
     readonly property int durNormal: Math.round(280 * motion)
     readonly property int durSlow: Math.round(400 * motion)

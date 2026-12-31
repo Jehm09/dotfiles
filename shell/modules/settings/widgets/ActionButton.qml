@@ -15,7 +15,7 @@ BarButton {
     // Primary: accent color (like Update); the rest, a neutral button
     baseColor: primary ? Theme.primary : Theme.layer2
     opacity: enabled ? 1 : 0.5
-    Behavior on opacity { NumberAnimation { duration: 150 } }
+    Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
     Icon {
         visible: root.icon !== "" && !root.spinning
         text: root.icon

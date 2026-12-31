@@ -29,7 +29,7 @@ Item {
         width: Theme.s(30); height: width; radius: width / 2
         color: tone
         scale: swHover.hovered ? 1.08 : 1
-        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on scale { NumberAnimation { duration: Theme.ms(120) } }
         Behavior on color { ColorAnimation { duration: 250 } }
         // Selection ring separated from the color by a gap
         Rectangle {
@@ -37,7 +37,7 @@ Item {
             width: parent.width + Theme.s(8); height: width; radius: width / 2
             color: "transparent"; border.width: Theme.s(2); border.color: Theme.textHi
             opacity: sw.selected ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
         }
         HoverHandler { id: swHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: sw.chosen() }
@@ -189,7 +189,7 @@ Item {
                     function emit() { root.picked(String(Qt.hsva(h, s, v, 1)).toLowerCase()); }
                     visible: opacity > 0
                     opacity: shown ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
                     width: wheelRow.implicitWidth + Theme.s(20); height: wheelRow.implicitHeight + Theme.s(20)
                     radius: Theme.radiusControl; color: Theme.layer2; border.width: 1; border.color: Theme.line
                     Row {

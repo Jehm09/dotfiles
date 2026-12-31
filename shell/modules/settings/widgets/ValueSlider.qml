@@ -20,7 +20,7 @@ Row {
     spacing: Theme.s(10)
     // The number counts to the new value at the same pace the knob slides
     property real shownValue: value
-    Behavior on shownValue { enabled: !slider.pressed && !Theme.reduceMotion; Anim { duration: 350 } }
+    Behavior on shownValue { enabled: !slider.pressed && !Theme.reduceMotion; Anim { duration: Theme.ms(350) } }
 
     Slider {
         id: slider

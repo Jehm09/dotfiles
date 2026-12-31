@@ -10,6 +10,7 @@ import qs.common
 // reads them, resyncs every `calendar.syncMinutes` and notifies `calendar.notifyMinutes` before each event.
 Singleton {
     id: root
+    function load() {}   // shell.qml calls it at startup: without it sync and reminders waited until the sidebar was opened
 
     // With ./dev alongside, the usual shell keeps syncing and notifying: don't duplicate
     readonly property bool owner: Quickshell.env("SHELL_DEV_ALONGSIDE") !== "1"

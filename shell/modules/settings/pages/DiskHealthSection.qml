@@ -9,6 +9,8 @@ import qs.modules.settings.widgets
 // that reads it is missing, offers to install it with the password, on the same page.
 Column {
     id: root
+    readonly property bool isSection: true      // listed in "On this page"
+    readonly property string title: "Health"
     width: parent?.width ?? 0
     spacing: Theme.s(8)
 

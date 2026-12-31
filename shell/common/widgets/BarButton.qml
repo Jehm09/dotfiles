@@ -27,7 +27,7 @@ Rectangle {
         radius: parent.radius
         color: Theme.text
         opacity: mouse.pressed ? 0.12 : mouse.containsMouse ? 0.07 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
     }
 
     Row {

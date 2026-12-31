@@ -35,7 +35,7 @@ Variants {
         exclusiveZone: autoHide ? 0 : barH + gap
         exclusionMode: autoHide ? ExclusionMode.Ignore : ExclusionMode.Normal
         property real slideY: revealed || Theme.reduceMotion ? 0 : -implicitHeight
-        Behavior on slideY { Anim { duration: 250 } }
+        Behavior on slideY { Anim { duration: Theme.ms(250) } }
         color: "transparent"
         visible: GlobalState.barVisible
         WlrLayershell.namespace: "shell:bar"
@@ -88,7 +88,7 @@ Variants {
             y: bar.gap
             transform: Translate { y: bar.slideY }
             opacity: bar.revealed || !Theme.reduceMotion ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
             width: parent.width - bar.gap * 2
             height: bar.barH
             radius: bar.style === "floating" ? Theme.radiusWindow : 0
@@ -161,7 +161,7 @@ Variants {
                     border.width: 1; border.color: Theme.primary
                     opacity: GlobalState.previewSidebarArea ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
                 }
             }
         }

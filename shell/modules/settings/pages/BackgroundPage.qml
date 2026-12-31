@@ -144,7 +144,7 @@ Page {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         opacity: status === Image.Ready ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
                     }
                     Icon { anchors.centerIn: parent; visible: cell.video; text: "movie"; color: Theme.textDim; size: Theme.s(28) }
                     Rectangle {

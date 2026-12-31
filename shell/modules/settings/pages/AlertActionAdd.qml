@@ -35,8 +35,8 @@ BarButton {
             property real baseY: 0
             y: baseY + (menuBox.shown ? 0 : -Theme.s(6))
             opacity: menuBox.shown ? 1 : 0
-            Behavior on y { Anim { duration: menuBox.shown ? 240 : 140 } }
-            Behavior on opacity { NumberAnimation { duration: menuBox.shown ? 160 : 120 } }
+            Behavior on y { Anim { duration: Theme.ms(menuBox.shown ? 240 : 140) } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(menuBox.shown ? 160 : 120) } }
             width: Theme.s(220); height: addCol.implicitHeight + Theme.s(8)
             radius: Theme.radiusControl
             color: Theme.layer2; border.width: 1; border.color: Theme.line

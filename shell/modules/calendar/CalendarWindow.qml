@@ -38,6 +38,10 @@ Scope {
                 return out;
             }
 
+            // Opening: the empty grid first and then its events, one week at a time (all at once froze the shell ~200 ms)
+            property int weeksFilled: 0
+            Timer { interval: 12; repeat: true; running: win.weeksFilled < 6; onTriggered: win.weeksFilled++ }
+
             function select(d) { selectedDate = d; expandedUid = ""; }
             function selectIso(iso) { if (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "")) select(new Date(iso + "T00:00")); }
             function shiftDays(n) { select(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() + n)); }
@@ -101,7 +105,7 @@ Scope {
                             if (CalendarEvents.accounts.length === 0) return "No accounts connected";
                             if (!CalendarEvents.syncedAt) return "";
                             const minutes = Math.floor((Date.now() - CalendarEvents.syncedAt) / 60000);
-                            return minutes < 1 ? "Synced just now" : `Synced ${minutes} min ago`;
+                            return minutes < 1 ? "Synced just now" : minutes < 60 ? `Synced ${minutes} min ago` : `Synced ${Math.floor(minutes / 60)} h ago`;
                         }
                     }
                     BarButton {
@@ -136,7 +140,7 @@ Scope {
                     width: parent.width - Theme.s(16)
                     Repeater {
                         model: 7
-                        // 5 ene 2026 fue lunes
+                        // 5 Jan 2026 was a Monday
                         Label { required property int index; width: weekdays.width / 7; horizontalAlignment: Text.AlignHCenter
                             text: Qt.formatDate(new Date(2026, 0, 5 + index), "ddd"); color: Theme.textDim; font.pixelSize: Theme.s(11.5); font.weight: Font.Medium }
                     }
@@ -152,6 +156,8 @@ Scope {
                         model: win.cells
                         delegate: DayCell {
                             required property var modelData
+                            required property int index
+                            filled: Math.floor(index / 7) < win.weeksFilled
                             width: monthGrid.cw; height: monthGrid.ch
                             date: modelData
                             inMonth: modelData.getMonth() === win.viewMonth.getMonth()
@@ -162,7 +168,16 @@ Scope {
                         }
                     }
                 }
-                WheelHandler { onWheel: ev => win.shiftMonths(ev.angleDelta.y > 0 ? -1 : 1) }
+                // All devices: on Wayland the mouse wheel comes as a touchpad, and by default only mice count. One month per notch
+                WheelHandler {
+                    property real turned: 0
+                    acceptedDevices: PointerDevice.AllDevices
+                    onWheel: ev => {
+                        turned += ev.angleDelta.y;
+                        const notches = Math.trunc(turned / 120);
+                        if (notches) { win.shiftMonths(-notches); turned -= notches * 120; }
+                    }
+                }
             }
 
             // ---------- side panel ----------
@@ -233,6 +248,7 @@ Scope {
                         width: agenda.width
                         spacing: Theme.s(6)
                         readonly property var groups: {
+                            if (win.panelMode !== "upcoming") return [];
                             const byDay = {};
                             const groupFor = date => {
                                 const iso = Qt.formatDate(date, "yyyy-MM-dd");
@@ -300,7 +316,7 @@ Scope {
                         visible: win.panelMode === "weather"
                         width: agenda.width
                         spacing: Theme.s(10)
-                        readonly property var hours: Weather.hourly.filter((_, i) => i % 3 === 0)
+                        readonly property var hours: win.panelMode !== "weather" ? [] : Weather.hourly.filter((_, i) => i % 3 === 0)
                         readonly property int weekMin: Math.min(...Weather.daily.map(d => d.min))
                         readonly property int weekMax: Math.max(...Weather.daily.map(d => d.max))
 
@@ -311,7 +327,7 @@ Scope {
                             color: Theme.textDim
                         }
 
-                        // Ahora
+                        // Now
                         Rectangle {
                             visible: Weather.ready
                             width: parent.width
@@ -400,7 +416,7 @@ Scope {
 
                         Label { visible: Weather.ready; topPadding: Theme.s(6); text: "Next 7 days"; color: Theme.primary; font.weight: Font.Medium }
                         Repeater {
-                            model: Weather.ready ? Weather.daily : []
+                            model: Weather.ready && win.panelMode === "weather" ? Weather.daily : []
                             delegate: Item {
                                 id: day
                                 required property var modelData

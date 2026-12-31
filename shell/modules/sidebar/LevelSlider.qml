@@ -17,7 +17,7 @@ Item {
     implicitWidth: Theme.s(44)
     readonly property real shown: Math.max(0, Math.min(1, value))
     property real eased: shown
-    Behavior on eased { enabled: !mouse.pressed && !Theme.reduceMotion; Anim { duration: 300 } }
+    Behavior on eased { enabled: !mouse.pressed && !Theme.reduceMotion; Anim { duration: Theme.ms(300) } }
 
     Rectangle {
         id: track

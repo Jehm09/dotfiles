@@ -30,8 +30,8 @@ Rectangle {
         radius: Theme.radiusSmall
         color: Theme.layer4
         border.width: 1; border.color: Theme.line
-        Behavior on x { Anim { duration: 250 } }
-        Behavior on width { Anim { duration: 250 } }
+        Behavior on x { Anim { duration: Theme.ms(250) } }
+        Behavior on width { Anim { duration: Theme.ms(250) } }
     }
     Row {
         id: row

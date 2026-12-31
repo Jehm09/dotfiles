@@ -35,7 +35,8 @@ Page {
     readonly property real swapped: (zram?.orig ?? 0) + (diskSwap?.used ?? 0)
     readonly property real swapSize: (mem?.swaps ?? []).reduce((a, w) => a + w.size, 0)
     readonly property real swapUsed: (mem?.swaps ?? []).reduce((a, w) => a + w.used, 0)
-    readonly property real zramRatio: zram && zram.compr > 0 ? zram.orig / zram.compr : 0
+    readonly property real zramRatio: zram && zram.compr > 0 && zram.orig > 64 * 1048576 ?     // with almost nothing in it the ratio means nothing
+        zram.orig / zram.compr : 0
     readonly property real diskRate: (s?.disks ?? []).reduce((a, d) => a + d.read + d.write, 0)
     readonly property var net: s?.net ?? null
 
@@ -578,6 +579,7 @@ Page {
             pad: Theme.s(8)
             readonly property var rows: {
                 const src = page.allProcs ? (SysMonitor.procs?.all ?? []) : (SysMonitor.procs?.apps ?? []);
+                if (SysMonitor.procSamples < 2) return [];       // usage is the difference between two samples: the first one is all zeros
                 const k = page.sortKey;
                 return [...src].sort((a, b) => (b[k] ?? -1) - (a[k] ?? -1)).slice(0, 8);
             }
@@ -604,7 +606,7 @@ Page {
                 }
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
             }
-            Label { visible: !SysMonitor.procs; text: "Measuring…"; color: Theme.textDim; topPadding: Theme.s(8); bottomPadding: Theme.s(8); x: Theme.s(8) }
+            Label { visible: SysMonitor.procSamples < 2; text: "Measuring…"; color: Theme.textDim; topPadding: Theme.s(8); bottomPadding: Theme.s(8); x: Theme.s(8) }
             Repeater {
                 model: procCard.rows
                 Rectangle {

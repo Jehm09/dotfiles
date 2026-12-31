@@ -56,8 +56,8 @@ BarButton {
         opacity: shown ? 1 : 0
         clip: true
         anchors.verticalCenter: parent.verticalCenter
-        Behavior on implicitWidth { Anim { duration: 300 } }
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on implicitWidth { Anim { duration: Theme.ms(300) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
         Row { id: holder; anchors.verticalCenter: parent.verticalCenter; height: Theme.s(24) }
     }
 

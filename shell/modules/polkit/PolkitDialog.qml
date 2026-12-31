@@ -94,7 +94,7 @@ Scope {
                 anchors.fill: parent
                 color: "black"
                 opacity: win.open ? 0.45 : 0
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
             }
 
@@ -110,8 +110,8 @@ Scope {
                 border.width: 1; border.color: Theme.line
                 opacity: win.open ? 1 : 0
                 scale: win.open || Theme.reduceMotion ? 1 : 0.96
-                Behavior on opacity { NumberAnimation { duration: win.open ? 200 : 140 } }
-                Behavior on scale { Anim { duration: win.open ? 300 : 160 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 200 : 140) } }
+                Behavior on scale { Anim { duration: Theme.ms(win.open ? 300 : 160) } }
                 SequentialAnimation {
                     id: shake
                     NumberAnimation { target: card; property: "shakeX"; to: Theme.s(-10); duration: 50 }

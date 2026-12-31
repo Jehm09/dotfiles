@@ -88,8 +88,8 @@ Singleton {
                     y: (stage.height - height) / 2
                     opacity: status === Image.Ready ? 1 : 0
                     rotation: stage.turns * 90
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
-                    Behavior on rotation { Anim { duration: 260 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
+                    Behavior on rotation { Anim { duration: Theme.ms(260) } }
                 }
                 WheelHandler {
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -117,7 +117,7 @@ Singleton {
                 border.width: 1; border.color: Theme.line
                 // The buttons cover the image's HoverHandler: the bar tracks its own hover
                 opacity: hover.hovered || barHover.hovered ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 160 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(160) } }
                 HoverHandler { id: barHover }
                 Row {
                     id: bar

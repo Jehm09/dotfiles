@@ -43,8 +43,8 @@ Scope {
                 border.color: Theme.line
                 opacity: win.open ? 1 : 0
                 scale: win.open || Theme.reduceMotion ? 1 : 0.94
-                Behavior on opacity { NumberAnimation { duration: win.open ? 150 : 250 } }
-                Behavior on scale { Anim { duration: 250 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.open ? 150 : 250) } }
+                Behavior on scale { Anim { duration: Theme.ms(250) } }
 
                 Rectangle {
                     id: track
@@ -56,7 +56,7 @@ Scope {
                         width: height + (parent.width - height) * Math.max(0, Math.min(1, Osd.value))
                         height: parent.height; radius: parent.radius
                         color: Osd.muted ? Theme.outlineDim : Theme.textHi
-                        Behavior on width { Anim { duration: 180 } }
+                        Behavior on width { Anim { duration: Theme.ms(180) } }
                         Behavior on color { ColorAnim {} }
                     }
                     Item {

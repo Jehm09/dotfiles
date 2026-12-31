@@ -31,7 +31,7 @@ Item {
         anchors.fill: parent
         color: "black"
         opacity: root.open ? 0.45 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: root.close(); onWheel: {} }
     }
     Rectangle {
@@ -44,8 +44,8 @@ Item {
         border.width: 1; border.color: Theme.line
         opacity: root.open ? 1 : 0
         scale: root.open ? 1 : 0.96
-        Behavior on opacity { NumberAnimation { duration: root.open ? 200 : 140 } }
-        Behavior on scale { Anim { duration: root.open ? 300 : 160 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(root.open ? 200 : 140) } }
+        Behavior on scale { Anim { duration: Theme.ms(root.open ? 300 : 160) } }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: ev => ev.accepted = false }
 
         Item {

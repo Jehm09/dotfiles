@@ -27,7 +27,7 @@ Item {
             id: zone
             width: parent.width
             height: root.page ? Math.max(home.height, Theme.s(420)) : home.height
-            Behavior on height { enabled: root.active && !Theme.reduceMotion; Anim { id: zoneAnim; duration: 300 } }
+            Behavior on height { enabled: root.active && !Theme.reduceMotion; Anim { id: zoneAnim; duration: Theme.ms(300) } }
             clip: true
             Column {
                 id: home
@@ -36,8 +36,8 @@ Item {
                 x: root.page ? -width * 0.3 : 0
                 opacity: root.page ? 0 : 1
                 visible: opacity > 0
-                Behavior on x { enabled: !Theme.reduceMotion; Anim { duration: 320 } }
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Behavior on x { enabled: !Theme.reduceMotion; Anim { duration: Theme.ms(320) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
                 DayMonth { width: parent.width; height: implicitHeight }
                 Rectangle { visible: root.roomy; width: parent.width; height: 1; color: Theme.line }
                 ComingUp { visible: root.roomy; width: parent.width; limit: 3 }
@@ -49,7 +49,7 @@ Item {
                 width: parent.width; height: parent.height
                 x: root.page ? 0 : width + Theme.s(8)
                 visible: x < width
-                Behavior on x { enabled: !Theme.reduceMotion; Anim { duration: 320 } }
+                Behavior on x { enabled: !Theme.reduceMotion; Anim { duration: Theme.ms(320) } }
                 sourceComponent: ({ wifi: wifiPage, bluetooth: bluetoothPage, output: outputPage, input: inputPage, tiles: tilesPage, tasks: tasksPage, timer: timerPage })[page] ?? null
             }
         }

@@ -60,7 +60,7 @@ Scope {
                 // Smooth scrim entrance
                 property real appear: 0
                 Component.onCompleted: appear = 1
-                Behavior on appear { NumberAnimation { duration: 160 } }
+                Behavior on appear { NumberAnimation { duration: Theme.ms(160) } }
 
                 Image {
                     anchors.fill: parent
@@ -91,10 +91,10 @@ Scope {
                     border.width: Theme.s(2)
                     border.color: Theme.primary
                     radius: win.dragging || win.wholeScreen ? 0 : Theme.radiusSmall
-                    Behavior on x { enabled: !win.dragging; Anim { duration: 160 } }
-                    Behavior on y { enabled: !win.dragging; Anim { duration: 160 } }
-                    Behavior on width { enabled: !win.dragging; Anim { duration: 160 } }
-                    Behavior on height { enabled: !win.dragging; Anim { duration: 160 } }
+                    Behavior on x { enabled: !win.dragging; Anim { duration: Theme.ms(160) } }
+                    Behavior on y { enabled: !win.dragging; Anim { duration: Theme.ms(160) } }
+                    Behavior on width { enabled: !win.dragging; Anim { duration: Theme.ms(160) } }
+                    Behavior on height { enabled: !win.dragging; Anim { duration: Theme.ms(160) } }
 
                     // Corners
                     Repeater {
@@ -177,7 +177,7 @@ Scope {
                     visible: win.modelData.name === Screens.focused?.name && RegionTools.action !== "share"
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.s(36) - (1 - win.appear) * Theme.s(20) }
                     opacity: win.dragging ? 0.25 : win.appear
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
                     width: toolbar.implicitWidth + Theme.s(12); height: Theme.s(48)
                     radius: Theme.radiusCard
                     color: Qt.rgba(Theme.layer1.r, Theme.layer1.g, Theme.layer1.b, 0.95)

@@ -172,7 +172,7 @@ Page {
             width: parent.width
             height: valueH + plotH + freqH + Theme.s(18)
             opacity: page.eq.enabled ? 1 : 0.55
-            Behavior on opacity { Anim { duration: 200 } }
+            Behavior on opacity { Anim { duration: Theme.ms(200) } }
             readonly property real axisW: Theme.s(30)
             readonly property real valueH: Theme.s(28)
             readonly property real plotH: Theme.s(110)
@@ -236,8 +236,8 @@ Page {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter; width: Theme.s(4); radius: width / 2; color: Theme.primary
                         y: Math.min(band.handleY, graph.yOf(0)); height: Math.abs(band.handleY - graph.yOf(0))
-                        Behavior on y { enabled: !bandMouse.pressed; Anim { duration: 350 } }
-                        Behavior on height { enabled: !bandMouse.pressed; Anim { duration: 350 } }
+                        Behavior on y { enabled: !bandMouse.pressed; Anim { duration: Theme.ms(350) } }
+                        Behavior on height { enabled: !bandMouse.pressed; Anim { duration: Theme.ms(350) } }
                     }
                     // Knob: light pill with a ring in the card's color
                     Rectangle {
@@ -247,8 +247,8 @@ Page {
                         width: (bandMouse.containsMouse || bandMouse.pressed ? Theme.s(22) : Theme.s(18)) + Theme.s(6)
                         height: Theme.s(6) + Theme.s(6); radius: height / 2
                         color: Theme.layer1
-                        Behavior on y { enabled: !bandMouse.pressed; Anim { duration: 350 } }
-                        Behavior on width { Anim { duration: 150 } }
+                        Behavior on y { enabled: !bandMouse.pressed; Anim { duration: Theme.ms(350) } }
+                        Behavior on width { Anim { duration: Theme.ms(150) } }
                         Rectangle { anchors.centerIn: parent; width: parent.width - Theme.s(6); height: Theme.s(6); radius: height / 2; color: Theme.textHi }
                     }
                     Label { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Theme.s(4) }
@@ -299,8 +299,10 @@ Page {
         nsToggle.running = true;
     }
 
-    // Mezclador e Input lado a lado (1.2 : 1)
+    // Mixer and input side by side (1.2 : 1)
     Row {
+        readonly property bool isSection: true      // listed in "On this page"
+        readonly property string title: "Mixer and input"
         width: parent.width
         spacing: Theme.s(16)
 
@@ -321,7 +323,7 @@ Page {
                     Icon { anchors.centerIn: parent; text: "notifications_active"; size: Theme.s(17); color: Theme.text }
                 }
                 Label { id: sysName; anchors { left: sysIcon.right; leftMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
-                    width: Theme.s(84); text: "System sounds"; color: Theme.text; elide: Text.ElideRight }
+                    width: Theme.s(100); text: "System sounds"; color: Theme.text; elide: Text.ElideRight }
                 Slider { anchors { left: sysName.right; leftMargin: Theme.s(8); right: sysPct.left; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
                     value: sysRow.cfg.volume; onMoved: v => { sysRow.cfg.volume = Math.max(0.05, Math.round(v * 20) / 20); sysSample.restart(); } }
                 Timer { id: sysSample; interval: 350; onTriggered: SystemSounds.preview("notification", false, true) }

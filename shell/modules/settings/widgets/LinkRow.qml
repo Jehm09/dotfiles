@@ -22,7 +22,7 @@ Item {
         radius: Theme.radiusControl
         color: Theme.text
         opacity: mouse.pressed ? 0.08 : mouse.containsMouse ? 0.04 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
     }
     Item {
         id: leadSlot

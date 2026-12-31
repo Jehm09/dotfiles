@@ -10,6 +10,8 @@ import qs.modules.settings.widgets
 // be sped up. Reads scripts/system/startup.py info (no password); changes ask for the password right here.
 Column {
     id: root
+    readonly property bool isSection: true      // listed in "On this page"
+    readonly property string title: "Startup"
     width: parent?.width ?? 0
     spacing: Theme.s(8)
 

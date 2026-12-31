@@ -7,7 +7,7 @@ import qs.modules.settings.widgets
 Page {
     id: page
     title: "Interface"
-    description: "Search, on-screen display, notifications, music player and the game bar."
+    description: "Search, music, save paths, on-screen display and the game bar."
     readonly property var l: Config.options.launcher
     readonly property var ov: Config.options.overlay
     readonly property var search: IiConfig.data?.search ?? ({})

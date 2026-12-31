@@ -21,6 +21,7 @@ Page {
     function rank(c) { const i = order.indexOf(c); return i < 0 ? order.length : i; }
     readonly property var tokens: filter.toLowerCase().split(/[\s+]+/).filter(Boolean)
     readonly property var shown: binds.filter(b => (category === "All" || b.cat === category) && matches(b))
+    Gradual { id: gradual; source: page.groups.reduce((all, c) => all.concat(page.shown.filter(b => b.cat === c)), []) }     // not sort(): it isn't stable
     readonly property var groups: [...new Set(shown.map(b => b.cat))].sort((a, b) => rank(a) - rank(b))
 
     // Every word must be in the action or be (the start of) one of its keys: "super tab", "ctrl+s"
@@ -154,7 +155,7 @@ Page {
                 Media: "music_note", Session: "power_settings_new", Screen: "zoom_in" })[modelData] ?? "keyboard"
             title: modelData
             Repeater {
-                model: page.shown.filter(b => b.cat === sec.modelData)
+                model: ScriptModel { values: gradual.items.filter(b => b.cat === sec.modelData) }
                 delegate: SettingRow {
                     required property var modelData
                     required property int index

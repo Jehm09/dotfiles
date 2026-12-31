@@ -117,7 +117,7 @@ GridLayout {
                 onMenuRequested: if (cell.t.page) root.openPage(cell.t.page)
                 opacity: editArea.drag.active ? 0.85 : 1
                 scale: editArea.drag.active ? 1.04 : 1
-                Behavior on scale { Anim { duration: 150 } }
+                Behavior on scale { Anim { duration: Theme.ms(150) } }
             }
             // Where the dragged one would land
             Rectangle {

@@ -23,7 +23,7 @@ Item {
     // Full bar height (the pill is centered): the click area can't leave the item, Qt doesn't always
     // deliver events outside the parent's bounds (after a reload it stopped working at the top)
     implicitHeight: Theme.s(Config.options.bar.height)
-    Behavior on implicitWidth { Anim { duration: 300 } }
+    Behavior on implicitWidth { Anim { duration: Theme.ms(300) } }
 
     // Special workspace open on this monitor ("" = none). Comes from the activespecial event
     // ("special:name,monitor"); at startup, from what Hyprland last reported for the monitor.
@@ -93,9 +93,9 @@ Item {
                 radius: height / 2
                 color: Theme.primary
                 opacity: root.travelling ? 0 : 1
-                Behavior on x { Anim { duration: 320 } }
-                Behavior on width { Anim { duration: 320 } }
-                Behavior on opacity { NumberAnimation { duration: 140 } }
+                Behavior on x { Anim { duration: Theme.ms(320) } }
+                Behavior on width { Anim { duration: Theme.ms(320) } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(140) } }
             }
 
             // Preview: from the active one to the one under the mouse. The leading edge arrives first and the
@@ -108,8 +108,8 @@ Item {
                 property real edgeR: span[1]
                 // When each animation starts: is it going right?
                 readonly property bool forward: span[0] >= edgeL
-                Behavior on edgeL { Anim { duration: preview.forward ? 380 : 200 } }
-                Behavior on edgeR { Anim { duration: preview.forward ? 200 : 380 } }
+                Behavior on edgeL { Anim { duration: Theme.ms(preview.forward ? 380 : 200) } }
+                Behavior on edgeR { Anim { duration: Theme.ms(preview.forward ? 200 : 380) } }
                 x: edgeL
                 width: edgeR - edgeL
                 y: Theme.s(3)
@@ -117,7 +117,7 @@ Item {
                 radius: height / 2
                 color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, mouse.pressed ? 0.35 : 0.22)
                 opacity: mouse.containsMouse ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
             }
 
             Row {
@@ -149,10 +149,10 @@ Item {
                             x: bubble.corner ? bubble.width - width - Theme.s(2) : Math.round((bubble.width - width) / 2)
                             y: bubble.corner ? bubble.height - height + Theme.s(1) : Math.round((bubble.height - height) / 2)
                             opacity: GlobalState.superHeld && !bubble.corner ? 0 : 1
-                            Behavior on opacity { NumberAnimation { duration: 120 } }
-                            Behavior on scale { Anim { duration: 200 } }
-                            Behavior on x { Anim { duration: 200 } }
-                            Behavior on y { Anim { duration: 200 } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
+                            Behavior on scale { Anim { duration: Theme.ms(200) } }
+                            Behavior on x { Anim { duration: Theme.ms(200) } }
+                            Behavior on y { Anim { duration: Theme.ms(200) } }
                             spacing: Theme.s(3)
                             Repeater {
                                 model: bubble.apps
@@ -177,7 +177,7 @@ Item {
                             anchors.verticalCenterOffset: bubble.corner ? -Theme.s(2) : 0
                             text: bubble.wsId
                             opacity: GlobalState.superHeld ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 120 } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
                             color: bubble.isActive ? Theme.textOnPrimary : Theme.textDim
                             font.pixelSize: Theme.s(12)
                             font.weight: Font.DemiBold
@@ -267,8 +267,8 @@ Item {
         opacity: shown ? 1 : 0
         scale: shown ? 1 : 0.85
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
-        Behavior on scale { Anim { duration: 300 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
+        Behavior on scale { Anim { duration: Theme.ms(300) } }
         tooltip: "Hide " + name
         Icon {
             anchors.verticalCenter: parent.verticalCenter

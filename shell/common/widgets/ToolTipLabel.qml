@@ -21,7 +21,7 @@ Rectangle {
     readonly property real sideFrom: hostWindow?.tooltipSide ?? -1
     opacity: active && !popup ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: 120 } }
+    Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
     width: label.implicitWidth + Theme.s(12)
     height: Math.max(Theme.s(22), label.implicitHeight + Theme.s(8))
     radius: Theme.radiusSmall
@@ -67,7 +67,7 @@ Rectangle {
                 width: root.width; height: root.height; radius: root.radius
                 color: root.color
                 opacity: root.active ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 120 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
                 Label { anchors.centerIn: parent; text: root.text; font.pixelSize: Theme.s(11); color: Theme.textHi; horizontalAlignment: Text.AlignHCenter }
             }
         }

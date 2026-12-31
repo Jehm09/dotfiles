@@ -27,7 +27,7 @@ import qs.modules.wallpaperSelector
 
 ShellRoot {
     // Hyprland rules that depend on Settings; RGB lights as they were (if on); copy for the greeter; new repo commits notice; USB plug notice; login sound (once per session)
-    Component.onCompleted: { SessionClaim.run(); HyprBlur.apply(); HyprAnimations.ensure(); Wallpapers.ensureDefault(); Lighting.boot(); GreeterSync.load(); ShellRepo.load(); Cleanup.load(); DiskHealth.load(); UsbDevices.start(); SystemSounds.sessionStart(); BluetoothReconnect.start(); }
+    Component.onCompleted: { SessionClaim.run(); HyprBlur.apply(); HyprAnimations.ensure(); Wallpapers.ensureDefault(); Lighting.boot(); GreeterSync.load(); ShellRepo.load(); Cleanup.load(); DiskHealth.load(); CalendarEvents.load(); UsbDevices.start(); SystemSounds.sessionStart(); BluetoothReconnect.start(); }
     Shortcuts {}
     Background {}
     ScreenCorners {}

@@ -16,7 +16,8 @@ Rectangle {
     signal eventPicked(string uid)
 
     readonly property string iso: Qt.formatDate(date, "yyyy-MM-dd")
-    readonly property var events: CalendarEvents.eventsOn(iso)
+    property bool filled: true        // false: still without its events (the window is opening)
+    readonly property var events: filled ? CalendarEvents.eventsOn(iso) : []
     readonly property var holidays: Holidays.on(iso)
     readonly property real chipH: Theme.s(19)
     readonly property int capacity: Math.max(0, Math.floor((height - Theme.s(34)) / (chipH + Theme.s(2))))

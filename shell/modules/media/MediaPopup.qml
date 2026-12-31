@@ -53,8 +53,8 @@ Scope {
                 Keys.onSpacePressed: Media.player?.togglePlaying()
                 opacity: win.open || !Theme.reduceMotion ? 1 : 0
                 y: win.open || Theme.reduceMotion ? Theme.s(8) : -height - Theme.s(4)
-                Behavior on opacity { NumberAnimation { duration: 180 } }
-                Behavior on y { Anim { duration: 380 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
+                Behavior on y { Anim { duration: Theme.ms(380) } }
 
                 Rectangle {
                     visible: !Mpris.players.values.some(p => p.trackTitle)

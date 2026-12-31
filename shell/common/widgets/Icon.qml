@@ -16,7 +16,7 @@ Item {
     Behavior on color { ColorAnim { duration: 180 } }
     // The fill animates like the variable font's FILL axis (as in end-4): it grows from the outline
     property real fillLevel: fill ? 1 : 0
-    Behavior on fillLevel { enabled: !Theme.reduceMotion; NumberAnimation { duration: 260; easing.type: Easing.InOutQuad } }
+    Behavior on fillLevel { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.ms(260); easing.type: Easing.InOutQuad } }
 
     readonly property var glyph: vector ? (Icons.glyphs[text] ?? null) : null
     readonly property int px: Math.round(size)

@@ -68,7 +68,7 @@ DetailPage {
             height: Theme.s(44) + (asking ? Theme.s(44) : 0)
             radius: Theme.radiusControl
             color: modelData.connected ? Theme.primaryContainer : hov.hovered ? Theme.layer3 : "transparent"
-            Behavior on height { Anim { duration: 250 } }
+            Behavior on height { Anim { duration: Theme.ms(250) } }
             clip: true
             HoverHandler { id: hov }
 

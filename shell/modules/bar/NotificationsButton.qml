@@ -22,7 +22,7 @@ BarButton {
     }
     SequentialAnimation {
         id: bump
-        Anim { target: root; property: "scale"; to: 1.12; duration: 120 }
-        Anim { target: root; property: "scale"; to: 1; duration: 280 }
+        Anim { target: root; property: "scale"; to: 1.12; duration: Theme.ms(120) }
+        Anim { target: root; property: "scale"; to: 1; duration: Theme.ms(280) }
     }
 }

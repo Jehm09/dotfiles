@@ -346,7 +346,7 @@ Page {
             description: {
                 const d = Cleanup.data;
                 if (!d?.lastCleaned) return Cleanup.run?.state === "error" ? Cleanup.run.message : "Never";
-                const when = new Date(d.lastCleaned).toLocaleString(Qt.locale(), Locale.ShortFormat);
+                const when = Qt.locale("en_US").toString(new Date(d.lastCleaned), "d MMM, HH:mm");
                 return `${when} · ${Cleanup.run?.message ?? ""}`;
             }
             Row {

@@ -29,7 +29,7 @@ Rectangle {
         visible: !root.bare
         color: Theme.text
         opacity: root.onArrow ? 0 : area.pressed ? 0.09 : area.containsMouse ? 0.05 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
     }
     Rectangle {
         id: disc
@@ -42,7 +42,7 @@ Rectangle {
             visible: root.bare
             color: root.on ? Theme.textOnPrimary : Theme.text
             opacity: area.pressed ? 0.14 : area.containsMouse ? 0.08 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(120) } }
         }
         Icon { anchors.centerIn: parent; visible: !root.busy; text: root.icon; size: Theme.s(20); fill: root.on; color: root.on ? Theme.textOnPrimary : Theme.text }
         Spinner { anchors.centerIn: parent; visible: root.busy; size: Theme.s(20); color: root.on ? Theme.textOnPrimary : Theme.text }

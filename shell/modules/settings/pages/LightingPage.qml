@@ -207,7 +207,7 @@ Page {
             width: parent.width; spacing: Theme.s(12); topPadding: Theme.s(6)
             opacity: page.cfg.enabled ? (page.colorCount > 0 ? 1 : 0.55) : 0.4
             enabled: page.cfg.enabled
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
             Rectangle { width: parent.width; height: 1; color: Theme.line }
             Row {
                 spacing: Theme.s(10)
@@ -574,7 +574,7 @@ Page {
         Column {
             width: parent.width; spacing: Theme.s(10)
             opacity: page.alerts.enabled ? 1 : 0.45
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.ms(150) } }
 
             // Temperatures now and which level each one is at
             Row {

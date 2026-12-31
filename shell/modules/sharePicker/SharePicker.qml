@@ -113,7 +113,7 @@ Scope {
                 anchors.fill: parent
                 color: "black"
                 opacity: win.shown ? 0.35 : 0
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
             }
 
@@ -141,8 +141,8 @@ Scope {
                 border.width: 1; border.color: Theme.line
                 opacity: win.shown ? 1 : 0
                 scale: win.shown || Theme.reduceMotion ? 1 : 0.96
-                Behavior on opacity { NumberAnimation { duration: win.shown ? 200 : 140 } }
-                Behavior on scale { Anim { duration: win.shown ? 300 : 160 } }
+                Behavior on opacity { NumberAnimation { duration: Theme.ms(win.shown ? 200 : 140) } }
+                Behavior on scale { Anim { duration: Theme.ms(win.shown ? 300 : 160) } }
 
                 Column {
                     id: dlgCol
@@ -226,13 +226,13 @@ Scope {
                                             width: parent.width
                                             height: width * scr.modelData.h / scr.modelData.w
                                             y: screenRow.tallest - height + (scrMouse.containsMouse && !Theme.reduceMotion ? -Theme.s(2) : 0)
-                                            Behavior on y { Anim { duration: 250 } }
+                                            Behavior on y { Anim { duration: Theme.ms(250) } }
                                             Rectangle {
                                                 anchors { fill: parent; margins: -Theme.s(4) }
                                                 radius: Theme.s(12)
                                                 color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.15)
                                                 opacity: scr.selected ? 1 : 0
-                                                Behavior on opacity { NumberAnimation { duration: 200 } }
+                                                Behavior on opacity { NumberAnimation { duration: Theme.ms(200) } }
                                             }
                                             ClippingRectangle {
                                                 anchors.fill: parent
@@ -243,7 +243,7 @@ Scope {
                                                     captureSource: win.shown ? Quickshell.screens.find(s => s.name === scr.modelData.name) ?? null : null
                                                     live: true
                                                     opacity: hasContent ? 1 : 0
-                                                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                                                    Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
                                                 }
                                                 Label {
                                                     anchors.centerIn: parent
@@ -398,7 +398,7 @@ Scope {
                                                             captureSource: win.shown && root.tab === "windows" ? wc.modelData.t?.wayland ?? null : null
                                                             live: false
                                                             opacity: hasContent ? 1 : 0
-                                                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                                                            Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
                                                         }
                                                     }
                                                 }
@@ -472,7 +472,7 @@ Scope {
                                                         captureSource: win.shown && root.tab === "workspaces" ? wsWin.modelData.wayland : null
                                                         live: false
                                                         opacity: hasContent ? 1 : 0
-                                                        Behavior on opacity { NumberAnimation { duration: 180 } }
+                                                        Behavior on opacity { NumberAnimation { duration: Theme.ms(180) } }
                                                     }
                                                 }
                                             }

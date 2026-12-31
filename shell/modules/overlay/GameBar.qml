@@ -104,7 +104,7 @@ Item {
                 id: soundButton
                 panel: "volumeMixer"; icon: Audio.sinkMuted ? "volume_off" : "volume_up"
                 title: `Sound ${Math.round(Audio.volume * 100)}% · scroll to change`
-                WheelHandler { parent: soundButton; onWheel: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05)) }
+                WheelHandler { parent: soundButton; acceptedDevices: PointerDevice.AllDevices; onWheel: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05)) }
             }
             PanelButton { panel: "fpsLimiter"; icon: "speed" }
             PanelButton { panel: "notes"; icon: "note_stack" }

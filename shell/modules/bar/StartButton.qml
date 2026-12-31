@@ -34,7 +34,7 @@ BarButton {
         Behavior on scale { Anim {} }
     }
 
-    // What each click does (Settings → Bar → Start button). The overview doesn't exist yet: it opens search.
+    // What each click does (Settings → Bar → Start button). "overview" (old configs) opens search, which starts with the workspaces.
     function run(action) {
         if (action === "menu") { target = currentWindow(); menu.open = !menu.open; }
         else if (action === "launcher" || action === "overview") Search.toggle("");
