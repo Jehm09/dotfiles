@@ -13,11 +13,20 @@ Row {
     spacing: Theme.s(2)
     height: Theme.s(28)
 
+    // The icon's .desktop, by id or title. Electron adds "_status_icon_N" to the id, and an empty title would match any
+    // entry without StartupWMClass (Glassy Music showed up as the polkit agent)
+    function entryOf(item) {
+        for (const key of [String(item.id ?? "").replace(/_status_icon_\d+$/, ""), item.title]) {
+            const entry = key ? DesktopEntries.heuristicLookup(key) : null;
+            if (entry) return entry;
+        }
+        return null;
+    }
     // Windows of a tray icon's app: by the icon's id/title and by its .desktop
     function norm(t) { return String(t ?? "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
     function windowsOf(item) {
         const keys = [norm(item.id), norm(item.title)].filter(k => k.length >= 3);
-        const entry = DesktopEntries.heuristicLookup(item.id) ?? DesktopEntries.heuristicLookup(item.title);
+        const entry = entryOf(item);
         if (entry) keys.push(norm(entry.id), norm(entry.startupClass), norm(entry.name));
         return Hyprland.toplevels.values.filter(t => {
             const id = AppIcons.appIdOf(t), cls = norm(id);
@@ -32,7 +41,7 @@ Row {
     // relaunched through their .desktop if they have one, otherwise they show the menu
     function launch(item, menu) {
         const identity = `${item.id ?? ""} ${item.title ?? ""} ${item.tooltipTitle ?? ""}`.toLowerCase();
-        const entry = DesktopEntries.heuristicLookup(item.id) ?? DesktopEntries.heuristicLookup(item.title);
+        const entry = entryOf(item);
         if (identity.includes("steam")) Quickshell.execDetached(["sh", "-c", "steam || flatpak run com.valvesoftware.Steam"]);
         else if (item.onlyMenu && entry) entry.execute();
         else if (item.onlyMenu) menu?.open();
@@ -61,7 +70,7 @@ Row {
             anchors.verticalCenter: parent.verticalCenter
             radius: Theme.radiusSmall
             // App name on hover: its .desktop one; without it, the one the icon gives
-            tooltip: (DesktopEntries.heuristicLookup(item.modelData.id) ?? DesktopEntries.heuristicLookup(item.modelData.title))?.name
+            tooltip: root.entryOf(item.modelData)?.name
                 || item.modelData.tooltipTitle || item.modelData.title || item.modelData.id
             AppIcon { size: Theme.s(17); source: item.modelData.icon; fallback: "apps" }
             onClicked: m => {
