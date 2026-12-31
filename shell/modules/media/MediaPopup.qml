@@ -22,7 +22,8 @@ Scope {
             FirstFrame { id: firstFrame }
             screen: fs.screen
             anchors.top: true
-            margins.top: Theme.s(Config.options.bar.height) + Theme.s(8)
+            // Starts right at the bar's edge: the cards come out from behind it
+            margins.top: Theme.s(Config.options.bar.height)
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "shell:media"
@@ -50,10 +51,10 @@ Scope {
                 focus: win.open
                 Keys.onEscapePressed: GlobalState.mediaOpen = false
                 Keys.onSpacePressed: Media.player?.togglePlaying()
-                opacity: win.open ? 1 : 0
-                y: win.open || Theme.reduceMotion ? 0 : -Theme.s(12)
+                opacity: win.open || !Theme.reduceMotion ? 1 : 0
+                y: win.open || Theme.reduceMotion ? Theme.s(8) : -height - Theme.s(4)
                 Behavior on opacity { NumberAnimation { duration: 180 } }
-                Behavior on y { Anim { duration: 300 } }
+                Behavior on y { Anim { duration: 380 } }
 
                 Rectangle {
                     visible: !Mpris.players.values.some(p => p.trackTitle)

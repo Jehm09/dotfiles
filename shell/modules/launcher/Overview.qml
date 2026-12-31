@@ -29,8 +29,8 @@ Row {
     readonly property real k: tileW / monW
     readonly property string wallpaper: IiConfig.displayFor(screen?.name ?? "")
     property int dropTarget: -1
-    // Captures are requested when the entrance animation ends: requesting all on open took
-    // frames from the compositor right as the launcher appeared
+    // Windows seen before start with their last picture (WindowPreviews) and are captured again when the entrance
+    // animation ends: requesting all on open took frames from the compositor. New ones are captured right away
     property bool capture: false
     Timer { running: true; interval: 320; onTriggered: root.capture = true }
 
@@ -94,13 +94,31 @@ Row {
                         border.width: 1
                         border.color: drag.containsMouse ? Theme.primary : Theme.outlineDim
                         clip: true
-                        ScreencopyView {
+                        Image {
+                            id: lastPicture
                             anchors.fill: parent
                             anchors.margins: 1
-                            captureSource: root.capture ? win.modelData.wayland : null
+                            source: WindowPreviews.urlFor(win.modelData.address)
+                        }
+                        ScreencopyView {
+                            id: view
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            readonly property bool known: lastPicture.status === Image.Ready
+                            captureSource: root.capture || !known ? win.modelData.wayland : null
                             live: false
                             opacity: hasContent ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                            Behavior on opacity { enabled: view.known; NumberAnimation { duration: 180 } }
+                            onHasContentChanged: if (hasContent) keep.start()
+                        }
+                        // Once it's drawn, its small copy is kept for the next time
+                        Timer {
+                            id: keep
+                            interval: 400
+                            onTriggered: {
+                                const address = win.modelData.address, ratio = root.screen?.devicePixelRatio ?? 1;
+                                view.grabToImage(r => WindowPreviews.store(address, r), Qt.size(Math.ceil(view.width * ratio), Math.ceil(view.height * ratio)));
+                            }
                         }
                     }
                     AppIcon {

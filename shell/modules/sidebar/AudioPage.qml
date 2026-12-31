@@ -12,6 +12,7 @@ DetailPage {
     id: root
     settingsPage: "sound"
     property bool input: false
+    property bool mixer: false           // per-app volume below the devices
     title: input ? "Input" : "Output"
     enabledState: input ? !Audio.sourceMuted : !Audio.sinkMuted
     onToggleEnabled: input ? Audio.toggleMicMute() : Audio.toggleMute()
@@ -50,7 +51,7 @@ DetailPage {
         ListView {
             id: list
             width: parent.width
-            height: parent.height - y
+            height: root.mixer ? Math.min(contentHeight, parent.height / 2) : parent.height - y
             clip: true
             spacing: Theme.s(2)
             model: root.devices
@@ -87,5 +88,7 @@ DetailPage {
                 }
             }
         }
+        Label { visible: root.mixer; text: "Apps"; color: Theme.textHi; font.pixelSize: Theme.s(15); font.weight: Font.DemiBold }
+        VolumeMixer { visible: root.mixer; width: parent.width; height: parent.height - y }
     }
 }

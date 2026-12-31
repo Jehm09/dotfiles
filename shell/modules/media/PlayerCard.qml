@@ -21,6 +21,8 @@ Item {
     // Own card background (the bar window already has its own)
     property bool framed: true
     property real pad: Theme.s(12)
+    property real radius: Theme.radiusCard
+    property color baseColor: Theme.layer2
 
     readonly property bool playing: player?.isPlaying ?? false
     readonly property bool live: Media.isLive(player)
@@ -48,15 +50,15 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: root.framed && !root.ambient
-        radius: Theme.radiusCard
-        color: Theme.layer2
+        radius: root.radius
+        color: root.baseColor
         border.width: 1; border.color: Theme.line
     }
     ClippingRectangle {
         id: ambientBg
         anchors.fill: parent
         visible: root.ambient
-        radius: Theme.radiusCard
+        radius: root.radius
         color: Theme.layer1
         Image {
             id: ambientArt

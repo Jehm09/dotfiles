@@ -11,6 +11,7 @@ Item {
     property bool on: false
     property bool hasMenu: false
     property bool busy: false
+    property bool round: false
     property string tooltip: ""
     signal toggled()
     // Flecha o clic derecho
@@ -36,7 +37,7 @@ Item {
     Part {
         id: body
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom; right: root.hasMenu ? arrow.left : parent.right; rightMargin: root.hasMenu ? Theme.s(2) : 0 }
-        radius: Theme.radiusCard
+        radius: root.round ? height / 2 : Theme.radiusCard
         topRightRadius: root.hasMenu ? Theme.s(4) : radius
         bottomRightRadius: root.hasMenu ? Theme.s(4) : radius
         onClicked: root.toggled()

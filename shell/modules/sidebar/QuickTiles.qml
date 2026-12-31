@@ -13,9 +13,14 @@ import qs.services
 GridLayout {
     id: root
     signal openPage(string page)
-    columns: 6
+    // Single row of round, icon-only buttons with the first ones; the last one asks for the rest
+    property bool compact: false
+    readonly property int roundSize: Theme.s(46)
+    readonly property int roundCount: 7
+    signal expandRequested()
+    columns: compact ? roundCount : 6
     rowSpacing: Theme.s(6)
-    columnSpacing: Theme.s(6)
+    columnSpacing: compact ? (width - roundSize * roundCount) / (roundCount - 1) : Theme.s(6)
 
     readonly property var wifiDev: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var wired: Networking.devices.values.find(d => d.type === DeviceType.Wired && d.connected) ?? null
@@ -93,21 +98,23 @@ GridLayout {
 
     Repeater {
         id: tiles
-        model: root.shown
+        model: root.compact ? root.shown.slice(0, root.roundCount - 1) : root.shown
         delegate: Item {
             id: cell
             required property string modelData
             required property int index
             readonly property var t: root.catalog[modelData]
-            readonly property bool wide: Array.from(Config.options.sidebar.wide).includes(modelData)
+            readonly property bool wide: !root.compact && Array.from(Config.options.sidebar.wide).includes(modelData)
             Layout.columnSpan: wide ? 3 : 1
-            Layout.fillWidth: true
-            implicitHeight: tile.implicitHeight
+            Layout.fillWidth: !root.compact
+            implicitWidth: root.compact ? root.roundSize : 0
+            implicitHeight: root.compact ? root.roundSize : tile.implicitHeight
             z: editArea.drag.active ? 10 : 0
 
             Tile {
                 id: tile
                 width: cell.width; height: cell.height
+                round: root.compact
                 icon: cell.t.icon; on: cell.t.on; busy: cell.t.busy ?? false
                 label: cell.wide ? (cell.t.label ?? Toggles.nameOf(cell.modelData)) : ""
                 status: cell.wide ? cell.t.status : ""
@@ -161,5 +168,13 @@ GridLayout {
                 MouseArea { id: removeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.removeTile(cell.modelData) }
             }
         }
+    }
+    Tile {
+        visible: root.compact
+        implicitWidth: root.roundSize; implicitHeight: root.roundSize
+        round: true
+        icon: "expand_more"
+        tooltip: "All buttons"
+        onToggled: root.expandRequested()
     }
 }

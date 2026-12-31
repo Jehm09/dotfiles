@@ -333,8 +333,9 @@ Singleton {
                 property list<string> wide: ["wifi", "bluetooth", "power", "gameMode"]
                 // Night light temperature (K)
                 property int nightLightTemp: 4500
-                // Small bottom card (calendar/tasks/timer): more room for notifications
-                property bool bottomCompact: false
+                // Unfolded islands: every quick button (and the mic), and the calendar/tasks/timers
+                property bool tilesExpanded: false
+                property bool dateExpanded: false
             }
 
             property JsonObject performance: JsonObject {

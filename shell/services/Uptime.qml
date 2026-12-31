@@ -6,7 +6,7 @@ import Quickshell.Io
 Singleton {
     id: root
     property string text: ""
-    FileView { id: f; path: "/proc/uptime" }
+    FileView { id: f; path: "/proc/uptime"; blockLoading: true }
     Timer {
         interval: 60000; running: true; repeat: true; triggeredOnStart: true
         onTriggered: {
