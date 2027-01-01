@@ -8,7 +8,7 @@ import qs.modules.settings.widgets
 
 // Calendar window (bar date/weather, double click on a sidebar day, ↗ on its card, event notices,
 // `ipc call calendarEvents open <day>`). On the left the month with each day's events; on the
-// right the chosen day's agenda, the next 30 days or the weather. Same style as Settings.
+// right the chosen day, what's coming and the weather. Week and Agenda replace the month; New event opens a form. Same style as Settings.
 Scope {
     LazyLoader {
         active: GlobalState.calendarOpen
@@ -26,10 +26,25 @@ Scope {
             SystemClock { id: clock; precision: SystemClock.Minutes }
             readonly property date today: new Date(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate())
             property date selectedDate: today
-            readonly property string selectedIso: Qt.formatDate(selectedDate, "yyyy-MM-dd")
+            readonly property string selectedIso: Qt.formatDateTime(selectedDate, "yyyy-MM-dd")
             readonly property date viewMonth: new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
-            property string panelMode: "day"          // day | upcoming | weather
+            readonly property string todayIso: Qt.formatDateTime(today, "yyyy-MM-dd")
+            property string panelMode: "day"          // day | weather
+            property bool routineOpen: false
             property string expandedUid: ""
+            readonly property string view: Config.options.calendar.view       // month | week | agenda
+            function setView(v) { Config.options.calendar.view = v; agendaFrom = agendaStart(); }
+            readonly property date monday: new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - (selectedDate.getDay() + 6) % 7)
+            // The agenda starts where you navigate to, not on each click: choosing one of its days can't move the list
+            property date agendaFrom: today
+            function agendaStart() { return selectedDate.getTime() > today.getTime() || viewMonth.getMonth() !== today.getMonth() || viewMonth.getFullYear() !== today.getFullYear() ? selectedDate : today; }
+            function go(n) { if (view === "week") shiftDays(n * 7); else shiftMonths(n); agendaFrom = agendaStart(); }
+            function goToday() { select(today); agendaFrom = today; }
+            readonly property string heading: {
+                if (view !== "week") return Qt.formatDateTime(viewMonth, "MMMM yyyy");
+                const last = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+                return `${Qt.formatDateTime(monday, "MMM d")} – ${Qt.formatDateTime(last, last.getMonth() === monday.getMonth() ? "d, yyyy" : "MMM d, yyyy")}`;
+            }
 
             // 42 days from the Monday of the week of the 1st: always 6 rows
             readonly property var cells: {
@@ -54,19 +69,23 @@ Scope {
 
             Connections {
                 target: GlobalState
-                function onCalendarRaise() { win.selectIso(GlobalState.calendarDay); win.panelMode = GlobalState.calendarPanel; raiseLater.start(); }
+                function onCalendarRaise() { win.selectIso(GlobalState.calendarDay); win.agendaFrom = win.agendaStart(); win.panelMode = GlobalState.calendarPanel; raiseLater.start(); }
             }
             Timer { id: raiseLater; interval: 200; onTriggered: ShellWindows.raise(win.title) }
-            Component.onCompleted: { selectIso(GlobalState.calendarDay); panelMode = GlobalState.calendarPanel; raiseLater.start(); }
+            Component.onCompleted: { selectIso(GlobalState.calendarDay); agendaFrom = agendaStart(); panelMode = GlobalState.calendarPanel; raiseLater.start(); }
 
-            Shortcut { sequence: "Left"; onActivated: win.shiftDays(-1) }
-            Shortcut { sequence: "Right"; onActivated: win.shiftDays(1) }
-            Shortcut { sequence: "Up"; onActivated: win.shiftDays(-7) }
-            Shortcut { sequence: "Down"; onActivated: win.shiftDays(7) }
-            Shortcut { sequence: "PgUp"; onActivated: win.shiftMonths(-1) }
-            Shortcut { sequence: "PgDown"; onActivated: win.shiftMonths(1) }
-            Shortcut { sequences: ["T", "Home"]; onActivated: win.select(win.today) }
-            Shortcut { sequences: ["Escape", "Ctrl+W"]; onActivated: GlobalState.calendarOpen = false }
+            Shortcut { enabled: !form.open; sequence: "Left"; onActivated: win.shiftDays(-1) }
+            Shortcut { enabled: !form.open; sequence: "Right"; onActivated: win.shiftDays(1) }
+            Shortcut { enabled: !form.open; sequence: "Up"; onActivated: win.shiftDays(-7) }
+            Shortcut { enabled: !form.open; sequence: "Down"; onActivated: win.shiftDays(7) }
+            Shortcut { enabled: !form.open; sequence: "PgUp"; onActivated: win.go(-1) }
+            Shortcut { enabled: !form.open; sequence: "PgDown"; onActivated: win.go(1) }
+            Shortcut { enabled: !form.open; sequences: ["T", "Home"]; onActivated: win.goToday() }
+            Shortcut { enabled: !form.open; sequence: "M"; onActivated: win.setView("month") }
+            Shortcut { enabled: !form.open; sequence: "W"; onActivated: win.setView("week") }
+            Shortcut { enabled: !form.open; sequence: "A"; onActivated: win.setView("agenda") }
+            Shortcut { enabled: !form.open; sequence: "N"; onActivated: form.start(win.selectedDate, -1) }
+            Shortcut { sequences: ["Escape", "Ctrl+W"]; onActivated: form.open ? form.close() : GlobalState.calendarOpen = false }
 
             // ---------- title bar ----------
             Item {
@@ -76,28 +95,26 @@ Scope {
                 Row {
                     x: Theme.s(18); anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.s(10)
-                    Icon { text: "calendar_month"; color: Theme.primary; size: Theme.s(20); anchors.verticalCenter: parent.verticalCenter }
-                    Label { anchors.verticalCenter: parent.verticalCenter; text: "Calendar"; color: Theme.textHi; font.pixelSize: Theme.s(14.5); font.weight: Font.DemiBold }
-                    Item { width: Theme.s(12); height: 1 }
                     BarButton {
                         anchors.verticalCenter: parent.verticalCenter
                         implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2
                         Icon { text: "today"; size: Theme.s(16); color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
                         Label { text: "Today"; font.pixelSize: Theme.s(12.5); anchors.verticalCenter: parent.verticalCenter }
-                        onClicked: win.select(win.today)
+                        onClicked: win.goToday()
                     }
-                    BarButton { anchors.verticalCenter: parent.verticalCenter; implicitWidth: Theme.s(30); implicitHeight: Theme.s(30); tooltip: "Previous month · PgUp"
-                        Icon { text: "chevron_left"; size: Theme.s(20) } onClicked: win.shiftMonths(-1) }
-                    BarButton { anchors.verticalCenter: parent.verticalCenter; implicitWidth: Theme.s(30); implicitHeight: Theme.s(30); tooltip: "Next month · PgDown"
-                        Icon { text: "chevron_right"; size: Theme.s(20) } onClicked: win.shiftMonths(1) }
-                    Label { anchors.verticalCenter: parent.verticalCenter; text: Qt.formatDate(win.viewMonth, "MMMM yyyy"); color: Theme.textHi; font.pixelSize: Theme.s(18); font.weight: Font.Medium }
+                    BarButton { anchors.verticalCenter: parent.verticalCenter; implicitWidth: Theme.s(30); implicitHeight: Theme.s(30); tooltip: (win.view === "week" ? "Previous week" : "Previous month") + " · PgUp"
+                        Icon { text: "chevron_left"; size: Theme.s(20) } onClicked: win.go(-1) }
+                    BarButton { anchors.verticalCenter: parent.verticalCenter; implicitWidth: Theme.s(30); implicitHeight: Theme.s(30); tooltip: (win.view === "week" ? "Next week" : "Next month") + " · PgDown"
+                        Icon { text: "chevron_right"; size: Theme.s(20) } onClicked: win.go(1) }
+                    Label { anchors.verticalCenter: parent.verticalCenter; text: win.heading; color: Theme.textHi; font.pixelSize: Theme.s(18); font.weight: Font.Medium }
                 }
                 Row {
                     anchors { right: parent.right; rightMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
                     spacing: Theme.s(4)
                     Label {
+                        visible: win.width > Theme.s(1120)
                         anchors.verticalCenter: parent.verticalCenter
-                        rightPadding: Theme.s(6)
+                        rightPadding: Theme.s(10)
                         color: Theme.textDim; font.pixelSize: Theme.s(12)
                         text: {
                             clock.date;
@@ -107,6 +124,16 @@ Scope {
                             const minutes = Math.floor((Date.now() - CalendarEvents.syncedAt) / 60000);
                             return minutes < 1 ? "Synced just now" : minutes < 60 ? `Synced ${minutes} min ago` : `Synced ${Math.floor(minutes / 60)} h ago`;
                         }
+                    }
+                    Segmented { anchors.verticalCenter: parent.verticalCenter; value: win.view; onPicked: v => win.setView(v)
+                        options: [{ value: "month", label: "Month" }, { value: "week", label: "Week" }, { value: "agenda", label: "Agenda" }] }
+                    Item { width: Theme.s(4); height: 1 }
+                    BarButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        implicitHeight: Theme.s(30); padding: Theme.s(12); baseColor: Theme.layer2; tooltip: "N"
+                        Icon { text: "add"; size: Theme.s(17); color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
+                        Label { text: "New event"; font.pixelSize: Theme.s(12.5); anchors.verticalCenter: parent.verticalCenter }
+                        onClicked: form.start(win.selectedDate, -1)
                     }
                     BarButton {
                         visible: CalendarEvents.accounts.length > 0
@@ -127,43 +154,39 @@ Scope {
             }
 
             // ---------- month ----------
-            Rectangle {
-                id: monthCard
-                anchors { top: titleBar.bottom; left: parent.left; bottom: parent.bottom; right: side.left; margins: Theme.s(14); rightMargin: Theme.s(10) }
-                radius: Theme.radiusCard
-                color: Theme.layer1
-                border.width: 1; border.color: Theme.line
+            Item {
+                id: month
+                visible: win.view === "month"
+                anchors { top: titleBar.bottom; left: parent.left; bottom: parent.bottom; right: side.left }
 
                 Row {
                     id: weekdays
-                    x: Theme.s(8); y: Theme.s(8)
-                    width: parent.width - Theme.s(16)
+                    width: parent.width; height: Theme.s(32)
                     Repeater {
                         model: 7
                         // 5 Jan 2026 was a Monday
-                        Label { required property int index; width: weekdays.width / 7; horizontalAlignment: Text.AlignHCenter
-                            text: Qt.formatDate(new Date(2026, 0, 5 + index), "ddd"); color: Theme.textDim; font.pixelSize: Theme.s(11.5); font.weight: Font.Medium }
+                        Label { required property int index; width: weekdays.width / 7; height: parent.height; horizontalAlignment: Text.AlignHCenter
+                            text: Qt.formatDateTime(new Date(2026, 0, 5 + index), "ddd"); color: Theme.textDim; font.pixelSize: Theme.s(12) }
                     }
                 }
                 Grid {
                     id: monthGrid
-                    anchors { top: weekdays.bottom; topMargin: Theme.s(6); left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.s(8) }
+                    anchors { top: weekdays.bottom; left: parent.left; right: parent.right; bottom: parent.bottom }
                     columns: 7
-                    spacing: Theme.s(4)
-                    readonly property real cw: (width - spacing * 6) / 7
-                    readonly property real ch: (height - spacing * 5) / 6
                     Repeater {
-                        model: win.cells
+                        model: month.visible ? win.cells : []
                         delegate: DayCell {
                             required property var modelData
                             required property int index
                             filled: Math.floor(index / 7) < win.weeksFilled
-                            width: monthGrid.cw; height: monthGrid.ch
+                            width: monthGrid.width / 7; height: monthGrid.height / 6
                             date: modelData
+                            weekend: index % 7 > 4
+                            first: index % 7 === 0
                             inMonth: modelData.getMonth() === win.viewMonth.getMonth()
-                            isToday: iso === Qt.formatDate(win.today, "yyyy-MM-dd")
+                            isToday: iso === win.todayIso
                             isSelected: iso === win.selectedIso
-                            onPicked: win.select(modelData)
+                            onPicked: { win.select(modelData); win.panelMode = "day"; }
                             onEventPicked: uid => { win.select(modelData); win.panelMode = "day"; win.expandedUid = uid; }
                         }
                     }
@@ -180,40 +203,92 @@ Scope {
                 }
             }
 
-            // ---------- side panel ----------
-            Rectangle {
-                id: side
-                anchors { top: titleBar.bottom; right: parent.right; bottom: parent.bottom; margins: Theme.s(14) }
-                width: Math.min(Theme.s(420), Math.max(Theme.s(320), win.width * 0.3))
-                radius: Theme.radiusCard
-                color: Theme.layer1
-                border.width: 1; border.color: Theme.line
+            Loader {
+                anchors.fill: month
+                active: win.view === "week"
+                sourceComponent: WeekView {
+                    monday: win.monday; selectedIso: win.selectedIso; todayIso: win.todayIso; now: clock.date
+                    onPicked: day => { win.select(day); win.panelMode = "day"; }
+                    onEventPicked: (day, uid) => { win.select(day); win.panelMode = "day"; win.expandedUid = uid; }
+                    onSlotPicked: (day, hour) => form.start(day, hour)
+                }
+            }
+            Loader {
+                anchors.fill: month
+                active: win.view === "agenda"
+                sourceComponent: AgendaView {
+                    from: win.agendaFrom; todayIso: win.todayIso; selectedIso: win.selectedIso; expandedUid: win.expandedUid
+                    onPicked: day => { win.select(day); win.panelMode = "day"; }
+                    onEventPicked: (day, uid) => { win.select(day); win.expandedUid = uid; }
+                }
+            }
+            NewEvent { id: form; parent: win.contentItem; onCreated: day => { win.select(day); win.agendaFrom = win.agendaStart(); } }
 
-                Segmented {
-                    id: modes
-                    x: Theme.s(12); y: Theme.s(12)
-                    options: [{ value: "day", label: "Day", icon: "calendar_view_day" }, { value: "upcoming", label: "Upcoming", icon: "event_upcoming" }, { value: "weather", label: "Weather", icon: "partly_cloudy_day" }]
-                    value: win.panelMode
-                    onPicked: v => win.panelMode = v
+            // ---------- side panel: the weather in a line, the chosen day and what's coming ----------
+            Item {
+                id: side
+                anchors { top: titleBar.bottom; right: parent.right; bottom: parent.bottom }
+                width: Math.min(Theme.s(400), Math.max(Theme.s(310), win.width * 0.26))
+                Rectangle { width: 1; height: parent.height; color: Theme.line }
+
+                // A click opens the forecast; there, it goes back to the day
+                Rectangle {
+                    id: weatherLine
+                    visible: Weather.ready || win.panelMode === "weather"
+                    x: Theme.s(10); y: Theme.s(10)
+                    width: parent.width - x * 2; height: visible ? Theme.s(56) : 0
+                    radius: Theme.radiusControl
+                    color: weatherArea.containsMouse ? Theme.layer2 : "transparent"
+                    readonly property bool open: win.panelMode === "weather"
+                    Icon { id: backIcon; visible: weatherLine.open; x: Theme.s(10); anchors.verticalCenter: parent.verticalCenter; text: "arrow_back"; size: Theme.s(20) }
+                    Label { visible: weatherLine.open; anchors { left: backIcon.right; leftMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                        text: "Weather"; color: Theme.textHi; font.pixelSize: Theme.s(15); font.weight: Font.DemiBold }
+                    Row {
+                        visible: !weatherLine.open
+                        x: Theme.s(10); anchors.verticalCenter: parent.verticalCenter
+                        spacing: Theme.s(12)
+                        WeatherIcon { id: lineIcon; name: Weather.icon; size: Theme.s(34); anchors.verticalCenter: parent.verticalCenter }
+                        Label { id: lineTemp; text: Weather.temperature + "°"; color: Theme.textHi; font.pixelSize: Theme.s(24); font.weight: Font.Medium; anchors.verticalCenter: parent.verticalCenter }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: weatherLine.width - lineIcon.width - lineTemp.width - Theme.s(70)
+                            Label { width: parent.width; text: Weather.description; color: Theme.textHi }
+                            Label { width: parent.width; text: `Rain ${Weather.rainChance}% · feels like ${Weather.feelsLike}°`; color: Theme.textDim; font.pixelSize: Theme.s(12) }
+                        }
+                    }
+                    Icon { visible: !weatherLine.open; anchors { right: parent.right; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter } text: "chevron_right"; size: Theme.s(18); color: Theme.textDim }
+                    MouseArea { id: weatherArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.panelMode = weatherLine.open ? "day" : "weather" }
                 }
 
                 Flickable {
                     id: agenda
-                    anchors { top: modes.bottom; topMargin: Theme.s(12); left: parent.left; right: parent.right; bottom: parent.bottom; margins: Theme.s(12) }
+                    anchors { top: weatherLine.bottom; topMargin: Theme.s(10); left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: Theme.s(20); rightMargin: Theme.s(20) }
                     clip: true
-                    contentHeight: ({ day: dayCol, upcoming: upcomingCol, weather: weatherCol })[win.panelMode].implicitHeight
+                    contentHeight: (win.panelMode === "weather" ? weatherCol : dayCol).implicitHeight + Theme.s(16)
                     boundsBehavior: Flickable.StopAtBounds
 
-                    // Agenda of the chosen day
                     Column {
                         id: dayCol
-                        visible: win.panelMode === "day"
+                        visible: win.panelMode !== "weather"
                         width: agenda.width
-                        spacing: Theme.s(6)
+                        spacing: Theme.s(4)
                         readonly property var events: CalendarEvents.eventsOn(win.selectedIso)
-                        Label { width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; bottomPadding: Theme.s(4)
-                            text: (win.selectedIso === Qt.formatDate(win.today, "yyyy-MM-dd") ? "Today · " : "") + Qt.formatDate(win.selectedDate, "dddd d MMMM yyyy")
-                            color: Theme.textHi; font.pixelSize: Theme.s(15); font.weight: Font.Medium }
+                        readonly property var special: events.filter(ev => !CalendarEvents.isRoutine(ev))
+                        readonly property var routine: events.filter(ev => CalendarEvents.isRoutine(ev))
+                        readonly property bool routineShown: win.routineOpen || routine.some(ev => ev.uid === win.expandedUid)
+                        // Out of the routine, in the next 30 days
+                        readonly property var coming: {
+                            clock.date;
+                            return CalendarEvents.upcoming(400, 30).filter(ev => !CalendarEvents.isRoutine(ev)
+                                && CalendarEvents.isoDate(CalendarEvents.startOf(ev)) !== win.selectedIso).slice(0, 12);
+                        }
+                        function dayLabel(date) {
+                            const diff = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - win.today) / 86400000);
+                            return diff <= 0 ? "Today" : diff === 1 ? "Tomorrow" : Qt.formatDateTime(date, "ddd, MMM d");
+                        }
+
+                        Label { text: (win.selectedIso === win.todayIso ? "Today" : Qt.formatDateTime(win.selectedDate, "MMMM yyyy")); color: Theme.textDim; font.pixelSize: Theme.s(12) }
+                        Label { text: Qt.formatDateTime(win.selectedDate, "dddd d"); color: Theme.textHi; font.pixelSize: Theme.s(20); font.weight: Font.DemiBold; bottomPadding: Theme.s(4) }
                         Repeater {
                             model: Holidays.on(win.selectedIso)
                             Row {
@@ -224,14 +299,14 @@ Scope {
                             }
                         }
                         Label {
-                            visible: dayCol.events.length === 0
-                            width: parent.width; topPadding: Theme.s(24); horizontalAlignment: Text.AlignHCenter
+                            visible: dayCol.special.length === 0
+                            topPadding: Theme.s(4); bottomPadding: Theme.s(8)
                             text: CalendarEvents.syncing && CalendarEvents.events.length === 0 ? "Syncing…"
-                                : CalendarEvents.accounts.length === 0 ? "Add your accounts in Evolution" : "No events"
+                                : CalendarEvents.accounts.length === 0 ? "Add your accounts in Evolution" : dayCol.routine.length ? "Only the routine" : "Nothing planned"
                             color: Theme.textDim
                         }
                         Repeater {
-                            model: dayCol.events
+                            model: dayCol.special
                             delegate: EventCard {
                                 required property var modelData
                                 ev: modelData
@@ -239,73 +314,45 @@ Scope {
                                 onToggled: win.expandedUid = expanded ? "" : modelData.uid
                             }
                         }
-                    }
-
-                    // Next 30 days, by day
-                    Column {
-                        id: upcomingCol
-                        visible: win.panelMode === "upcoming"
-                        width: agenda.width
-                        spacing: Theme.s(6)
-                        readonly property var groups: {
-                            if (win.panelMode !== "upcoming") return [];
-                            const byDay = {};
-                            const groupFor = date => {
-                                const iso = Qt.formatDate(date, "yyyy-MM-dd");
-                                return byDay[iso] = byDay[iso] ?? { iso: iso, date: date, holidays: [], events: [] };
-                            };
-                            for (const ev of CalendarEvents.upcoming(200, 30)) {
-                                const start = CalendarEvents.startOf(ev);
-                                groupFor(start < win.today ? win.today : start).events.push(ev);
-                            }
-                            for (let i = 0; i < 30; i++) {
-                                const date = new Date(win.today.getFullYear(), win.today.getMonth(), win.today.getDate() + i);
-                                const names = Holidays.on(Qt.formatDate(date, "yyyy-MM-dd"));
-                                if (names.length > 0) groupFor(date).holidays = names;
-                            }
-                            return Object.values(byDay).sort((a, b) => a.iso.localeCompare(b.iso));
-                        }
-                        function dayLabel(date) {
-                            const diff = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) - win.today) / 86400000);
-                            const text = Qt.formatDate(date, "dddd d MMMM");
-                            return diff === 0 ? "Today · " + text : diff === 1 ? "Tomorrow · " + text : text;
-                        }
-                        Label {
-                            visible: upcomingCol.groups.length === 0
-                            width: parent.width; topPadding: Theme.s(24); horizontalAlignment: Text.AlignHCenter
-                            text: "Nothing in the next 30 days"; color: Theme.textDim
+                        // What repeats, folded
+                        Rectangle {
+                            visible: dayCol.routine.length > 0
+                            width: parent.width; height: Theme.s(36)
+                            radius: Theme.radiusControl
+                            color: routineArea.containsMouse ? Theme.layer2 : "transparent"
+                            Icon { id: routineIcon; x: Theme.s(8); anchors.verticalCenter: parent.verticalCenter; text: "repeat"; size: Theme.s(16); color: Theme.textDim }
+                            Label { anchors { left: routineIcon.right; leftMargin: Theme.s(10); verticalCenter: parent.verticalCenter }
+                                text: `Routine: ${dayCol.routine.length} event${dayCol.routine.length === 1 ? "" : "s"}`; color: Theme.textDim }
+                            Icon { anchors { right: parent.right; rightMargin: Theme.s(8); verticalCenter: parent.verticalCenter }
+                                text: dayCol.routineShown ? "expand_less" : "expand_more"; size: Theme.s(18); color: Theme.textDim }
+                            MouseArea { id: routineArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { const open = !dayCol.routineShown; win.expandedUid = ""; win.routineOpen = open; } }
                         }
                         Repeater {
-                            model: upcomingCol.groups
-                            delegate: Column {
-                                id: group
+                            model: dayCol.routineShown ? dayCol.routine : []
+                            delegate: EventCard {
                                 required property var modelData
-                                width: upcomingCol.width
-                                spacing: Theme.s(6)
-                                Label {
-                                    topPadding: Theme.s(6)
-                                    text: upcomingCol.dayLabel(group.modelData.date)
-                                    color: Theme.primary; font.weight: Font.Medium
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { win.selectIso(group.modelData.iso); win.panelMode = "day"; } }
-                                }
-                                Repeater {
-                                    model: group.modelData.holidays
-                                    Row {
-                                        required property string modelData
-                                        spacing: Theme.s(8)
-                                        Icon { text: "celebration"; size: Theme.s(18); color: Theme.error }
-                                        Label { text: parent.modelData; color: Theme.error }
-                                    }
-                                }
-                                Repeater {
-                                    model: group.modelData.events
-                                    delegate: EventCard {
-                                        required property var modelData
-                                        ev: modelData
-                                        expanded: win.expandedUid === modelData.uid
-                                        onToggled: win.expandedUid = expanded ? "" : modelData.uid
-                                    }
-                                }
+                                ev: modelData
+                                expanded: win.expandedUid === modelData.uid
+                                onToggled: win.expandedUid = expanded ? "" : modelData.uid
+                            }
+                        }
+
+                        // In the agenda it would repeat the list beside it
+                        Item {
+                            visible: win.view !== "agenda"
+                            width: parent.width; height: Theme.s(25)
+                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 1; color: Theme.line }
+                        }
+                        Label { visible: win.view !== "agenda"; text: "Coming up"; color: Theme.textHi; font.pixelSize: Theme.s(15); font.weight: Font.DemiBold; bottomPadding: Theme.s(4) }
+                        Label { visible: win.view !== "agenda" && dayCol.coming.length === 0; text: "Nothing in the next 30 days"; color: Theme.textDim }
+                        Repeater {
+                            model: win.view === "agenda" ? [] : dayCol.coming
+                            delegate: EventCard {
+                                required property var modelData
+                                ev: modelData
+                                day: dayCol.dayLabel(CalendarEvents.startOf(modelData))
+                                onToggled: { win.select(CalendarEvents.startOf(modelData)); win.expandedUid = modelData.uid; }
                             }
                         }
                     }
@@ -316,9 +363,7 @@ Scope {
                         visible: win.panelMode === "weather"
                         width: agenda.width
                         spacing: Theme.s(10)
-                        readonly property var hours: win.panelMode !== "weather" ? [] : Weather.hourly.filter((_, i) => i % 3 === 0)
-                        readonly property int weekMin: Math.min(...Weather.daily.map(d => d.min))
-                        readonly property int weekMax: Math.max(...Weather.daily.map(d => d.max))
+                        readonly property var hours: win.panelMode !== "weather" ? [] : Weather.hourly.filter((_, i) => i % 3 === 0).slice(0, 7)
 
                         Label {
                             visible: !Weather.ready
@@ -417,59 +462,7 @@ Scope {
                         Label { visible: Weather.ready; topPadding: Theme.s(6); text: "Next 7 days"; color: Theme.primary; font.weight: Font.Medium }
                         Repeater {
                             model: Weather.ready && win.panelMode === "weather" ? Weather.daily : []
-                            delegate: Item {
-                                id: day
-                                required property var modelData
-                                required property int index
-                                width: weatherCol.width
-                                height: Theme.s(34)
-                                Label { id: dayName; width: Theme.s(84); anchors.verticalCenter: parent.verticalCenter
-                                    text: day.index === 0 ? "Today" : Qt.formatDate(day.modelData.date, "ddd d"); color: day.index === 0 ? Theme.textHi : Theme.text }
-                                WeatherIcon { id: dayIcon; anchors { left: dayName.right; verticalCenter: parent.verticalCenter }
-                                    name: day.modelData.icon; size: Theme.s(20); color: Theme.tertiary }
-                                Label { id: dayRain; width: Theme.s(44); anchors { left: dayIcon.right; leftMargin: Theme.s(6); verticalCenter: parent.verticalCenter }
-                                    text: day.modelData.rain >= 30 ? day.modelData.rain + "%" : ""; color: Theme.primary; font.pixelSize: Theme.s(11.5) }
-                                Label { id: dayMin; width: Theme.s(34); horizontalAlignment: Text.AlignRight; anchors { left: dayRain.right; verticalCenter: parent.verticalCenter }
-                                    text: day.modelData.min + "°"; color: Theme.textDim }
-                                Label { id: dayMax; width: Theme.s(34); horizontalAlignment: Text.AlignRight; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                                    text: day.modelData.max + "°"; color: Theme.textHi }
-                                // The day's range within the week's range
-                                Rectangle {
-                                    id: track
-                                    anchors { left: dayMin.right; right: dayMax.left; margins: Theme.s(10); verticalCenter: parent.verticalCenter }
-                                    height: Theme.s(4); radius: height / 2
-                                    color: Theme.layer3
-                                    readonly property real span: Math.max(1, weatherCol.weekMax - weatherCol.weekMin)
-                                    function xOf(t) { return Math.max(0, Math.min(width, width * (t - weatherCol.weekMin) / span)); }
-                                    // Colored by real temperature (Weather.tempColor): each segment in the color of its degrees
-                                    Rectangle {
-                                        id: dayFill
-                                        readonly property real lo: day.modelData.min
-                                        readonly property real hi: day.modelData.max
-                                        function at(p) { return Weather.tempColor(lo + (hi - lo) * p); }
-                                        x: track.xOf(lo)
-                                        width: Math.max(track.height, track.xOf(hi) - x)
-                                        height: parent.height; radius: parent.radius
-                                        gradient: Gradient {
-                                            orientation: Gradient.Horizontal
-                                            GradientStop { position: 0; color: dayFill.at(0) }
-                                            GradientStop { position: 0.25; color: dayFill.at(0.25) }
-                                            GradientStop { position: 0.5; color: dayFill.at(0.5) }
-                                            GradientStop { position: 0.75; color: dayFill.at(0.75) }
-                                            GradientStop { position: 1; color: dayFill.at(1) }
-                                        }
-                                    }
-                                    // Now: the current temperature on today's bar
-                                    Rectangle {
-                                        visible: day.index === 0
-                                        width: Theme.s(15); height: width; radius: width / 2   // 10 px white + background ring
-                                        x: Math.round(track.xOf(Weather.temperature) - width / 2)
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        color: "white"
-                                        border.width: Theme.s(2.5); border.color: Theme.layer1
-                                    }
-                                }
-                            }
+                            delegate: DayForecast { width: weatherCol.width }
                         }
 
                         Label {

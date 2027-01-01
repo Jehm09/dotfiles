@@ -108,7 +108,7 @@ Singleton {
             onStreamFinished: {
                 try {
                     const t = JSON.parse(text).track;
-                    Quickshell.execDetached(["notify-send", "-a", "Music recognition", "-i", "music_note", t.title, t.subtitle]);
+                    Quickshell.execDetached(["notify-send", "-a", "Music recognition", "-i", "music_note", "--", t.title, t.subtitle]);
                 } catch (e) {
                     // Without a match the script exits without printing: it used to say nothing and seem still running
                     if (!root.recognizeStopped)

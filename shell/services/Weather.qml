@@ -94,6 +94,20 @@ Singleton {
         return Qt.rgba(c[0] / 255, c[1] / 255, c[2] / 255, 1);
     }
 
+    // Sky colors [top, bottom] for the weather panel: real ones, not the theme's. Dark enough for white text
+    readonly property var sky: {
+        updated;      // the time of day, as of the last refresh
+        const minutes = s => { const [h, m] = (s || "0:0").split(":").map(Number); return h * 60 + m; };
+        const now = new Date(), t = now.getHours() * 60 + now.getMinutes();
+        const low = sunset !== "" && (Math.abs(t - minutes(sunset)) < 40 || Math.abs(t - minutes(sunrise)) < 40);
+        const kind = /^clear/.test(icon) ? "clear" : /^partly/.test(icon) ? "partly" : ["rainy", "thunderstorm"].includes(icon) ? "rain" : "cloud";
+        return ({
+            night: { clear: ["#0b1030", "#2b3575"], partly: ["#111839", "#323c6c"], cloud: ["#1b2a4d", "#46536a"], rain: ["#131b30", "#33415a"] },
+            low: { clear: ["#2b2f6b", "#b8664e"], partly: ["#33335f", "#9a6462"], cloud: ["#3a3a5c", "#7b6070"], rain: ["#2a3048", "#5a5468"] },
+            day: { clear: ["#1f5cab", "#4384c6"], partly: ["#2f619c", "#5583b0"], cloud: ["#465974", "#68778d"], rain: ["#33425a", "#586880"] }
+        })[low ? "low" : isDay ? "day" : "night"][kind];
+    }
+
     function iconFor(code, day) {
         if (code === 0) return [day ? "clear_day" : "clear_night", "Clear"];
         if (code <= 2) return [day ? "partly_cloudy_day" : "partly_cloudy_night", "Partly cloudy"];

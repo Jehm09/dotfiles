@@ -21,7 +21,7 @@ Row {
         spacing: Theme.s(8)
         opensPanel: true
         onClicked: m => m.button === Qt.RightButton ? GlobalState.openCalendar("", "day") : GlobalState.togglePanel("calendar", dateButton)
-        SwapText { text: Qt.formatDate(clock.date, "ddd, MMM d"); color: Theme.textDim; renderType: Text.NativeRendering; anchors.verticalCenter: parent.verticalCenter }
+        SwapText { text: Qt.formatDateTime(clock.date, "ddd, MMM d"); color: Theme.textDim; renderType: Text.NativeRendering; anchors.verticalCenter: parent.verticalCenter }
         RollingTime { text: Qt.formatTime(clock.date, "HH:mm"); color: Theme.textHi; weight: Font.Medium; renderType: Text.NativeRendering; anchors.verticalCenter: parent.verticalCenter }
     }
     VSep { visible: Weather.ready; anchors.verticalCenter: parent.verticalCenter }

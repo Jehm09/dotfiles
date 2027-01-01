@@ -16,7 +16,7 @@ Column {
         const start = CalendarEvents.startOf(ev);
         if (start <= clock.date) return ev.allDay ? "Today" : "Now";
         const days = Math.round((new Date(start.getFullYear(), start.getMonth(), start.getDate()) - new Date(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate())) / 86400000);
-        const day = days === 0 ? "Today" : days === 1 ? "Tomorrow" : Qt.formatDate(start, "ddd, MMM d");
+        const day = days === 0 ? "Today" : days === 1 ? "Tomorrow" : Qt.formatDateTime(start, "ddd, MMM d");
         return ev.allDay ? day : `${day} · ${Qt.formatTime(start, "hh:mm")}`;
     }
 

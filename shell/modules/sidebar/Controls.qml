@@ -71,9 +71,11 @@ Column {
             QuickTiles { look: "row"; width: parent.width; onOpenPage: p => root.open(p) }
         }
         PanelCard {
+            id: musicCard
             anchors.right: parent.right
             width: links.width; height: links.height; progress: root.progress
-            MiniPlayer { width: parent.width; height: links.height - Theme.s(28); active: root.progress > 0; onExpandRequested: root.open("music") }
+            pad: 0
+            MiniPlayer { width: musicCard.width; height: musicCard.height; radius: musicCard.radius; active: root.progress > 0; onExpandRequested: root.open("music") }
         }
     }
     PanelCard {

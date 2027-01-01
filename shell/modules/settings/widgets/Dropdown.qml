@@ -46,7 +46,7 @@ Rectangle {
         property bool shown: false
         property bool above: false
         visible: shown || menu.opacity > 0
-        z: 1000
+        z: 3000             // also over a Modal (2000)
         function open() {
             const p = root.mapToItem(parent, 0, 0);
             const h = Math.min(menu.implicitHeight, Theme.s(380), parent.height - Theme.s(16));

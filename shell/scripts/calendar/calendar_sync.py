@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Events from Evolution calendars (evolution-data-server) for the shell calendar. Read only.
+"""Events from Evolution calendars (evolution-data-server) for the shell calendar.
 
 Accounts (Gmail, Outlook/Hotmail with evolution-ews, CalDAV...) are added in Evolution: it handles the
 login with its own app registration and evolution-data-server syncs in the background. This script reads
@@ -7,6 +7,8 @@ that cache and dumps it in the format used by services/CalendarEvents.qml.
 
   sync [--refresh]                       read every calendar (--refresh: ask the server first)
   set-calendar ACCOUNT CAL [--enabled 0|1] [--color HEX|""]   shell-only preferences
+  create CAL --title T --start S --end E [--location L] [--dry-run]   new event; the account's server gets it through Evolution
+         S and E: YYYY-MM-DD for all day (E exclusive) or YYYY-MM-DDTHH:MM local time
 """
 import argparse
 import fcntl
@@ -15,6 +17,7 @@ import os
 import re
 import sys
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 
@@ -174,6 +177,9 @@ def sync(directory, refresh=False, only_calendar=None):
     previous = read_json(os.path.join(directory, "events.json"), {"events": []})["events"]
     stamp = now * 1000
 
+    known = {c["id"]: c.get("writable", False)
+             for a in read_json(os.path.join(directory, "accounts.json"), {"accounts": []})["accounts"] for c in a["calendars"]}
+
     accounts, to_read = {}, []
     for source in registry.list_enabled(EDataServer.SOURCE_EXTENSION_CALENDAR):
         info = account_info(registry, source)
@@ -189,6 +195,7 @@ def sync(directory, refresh=False, only_calendar=None):
             "color": pref.get("color", ""),
             # By default, whatever is checked in Evolution.
             "enabled": pref.get("enabled", ext.get_selected()),
+            "writable": known.get(source.get_uid(), False),
         }
         account["calendars"].append(cal)
         if cal["enabled"] and (not only_calendar or cal["id"] == only_calendar):
@@ -213,6 +220,7 @@ def sync(directory, refresh=False, only_calendar=None):
         try:
             events += read_events(client, source, account["id"], zone, start, end)
             read_ok.add(cal["id"])
+            cal["writable"] = not client.is_readonly()
         except GLib.Error as e:
             account.update(status="error", error=f"{cal['name']}: {e.message}"[:300])
 
@@ -257,6 +265,49 @@ def cmd_set_calendar(args):
     sync(args.dir, refresh=False, only_calendar=args.calendar)
 
 
+def ical_time(value):
+    """All day stays as a date; the rest goes in UTC, so no time zone has to travel with the event."""
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        time.strptime(value, "%Y-%m-%d")
+        return ICalGLib.Time.new_from_string(value.replace("-", ""))
+    local = time.mktime(time.strptime(value, "%Y-%m-%dT%H:%M"))
+    return ICalGLib.Time.new_from_string(time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(local)))
+
+
+def cmd_create(args):
+    def fail(message):
+        emit(event="error", message=message[:300])
+        sys.exit(1)
+
+    try:
+        start, end = ical_time(args.start), ical_time(args.end)
+    except (ValueError, OverflowError):
+        fail("Invalid date")
+    if start.is_date() != end.is_date() or end.compare(start) <= 0:
+        fail("The end must be after the start")
+    if not args.title.strip():
+        fail("The event needs a title")
+    event = ICalGLib.Component.new_vevent()
+    event.set_uid(str(uuid.uuid4()))
+    event.set_summary(args.title.strip())
+    event.set_dtstart(start)
+    event.set_dtend(end)
+    if args.location.strip():
+        event.set_location(args.location.strip())
+    if args.dry_run:
+        print(event.as_ical_string())
+        return
+    source = EDataServer.SourceRegistry.new_sync(None).ref_source(args.calendar)
+    if source is None:
+        fail("That calendar no longer exists")
+    try:
+        connect(source, False).create_object_sync(event, ECal.OperationFlags.NONE, None)
+    except GLib.Error as e:
+        fail(e.message)
+    emit(event="created")
+    sync(args.dir, refresh=False, only_calendar=args.calendar)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dir", default=DEFAULT_DIR)
@@ -267,8 +318,15 @@ def main():
     p.add_argument("calendar")
     p.add_argument("--enabled", choices=("0", "1"))
     p.add_argument("--color")
+    p = sub.add_parser("create")
+    p.add_argument("calendar")
+    p.add_argument("--title", required=True)
+    p.add_argument("--start", required=True)
+    p.add_argument("--end", required=True)
+    p.add_argument("--location", default="")
+    p.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    {"sync": cmd_sync, "set-calendar": cmd_set_calendar}[args.command](args)
+    {"sync": cmd_sync, "set-calendar": cmd_set_calendar, "create": cmd_create}[args.command](args)
 
 
 if __name__ == "__main__":

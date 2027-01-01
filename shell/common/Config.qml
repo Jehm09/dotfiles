@@ -359,6 +359,7 @@ Singleton {
                 property bool notify: true
                 property int notifyMinutes: 10
                 property int syncMinutes: 10
+                property string view: "month"        // the calendar window's last view: "month" | "week" | "agenda"
                 // Holidays from festivos.com.co (the API key goes in the keyring, not here)
                 property bool holidays: true
                 property string holidaysApiUrl: ""

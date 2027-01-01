@@ -12,7 +12,7 @@ Item {
     implicitHeight: monthCol.implicitHeight
 
     SystemClock { id: clock; precision: SystemClock.Hours }
-    readonly property string todayKey: Qt.formatDate(clock.date, "yyyy-MM-dd")
+    readonly property string todayKey: Qt.formatDateTime(clock.date, "yyyy-MM-dd")
     property int offset: 0                    // months from the current one
     property string selected: ""              // "" = today
     readonly property string selectedKey: selected || todayKey
@@ -35,7 +35,7 @@ Item {
         width: Theme.s(112); height: parent.height
         Column {
             width: parent.width
-            Label { width: parent.width; text: Qt.formatDate(root.selectedDate, "dddd").toUpperCase()
+            Label { width: parent.width; text: Qt.formatDateTime(root.selectedDate, "dddd").toUpperCase()
                 // Red only on holidays, same as in the month
                 color: Holidays.on(root.selectedKey).length ? Theme.error : Theme.textDim; font.pixelSize: Theme.s(12); font.weight: Font.DemiBold }
             Label { text: root.selectedDate.getDate(); color: Theme.textHi; font.pixelSize: Theme.s(60); font.weight: Font.Light; lineHeight: 0.9 }
@@ -88,8 +88,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 x: Theme.s(6)
                 spacing: Theme.s(5)
-                Label { text: Qt.formatDate(root.month, "MMMM"); color: Theme.textHi; font.pixelSize: Theme.s(15); font.weight: Font.DemiBold }
-                Label { text: Qt.formatDate(root.month, "yyyy"); color: Theme.textDim; font.pixelSize: Theme.s(15) }
+                Label { text: Qt.formatDateTime(root.month, "MMMM"); color: Theme.textHi; font.pixelSize: Theme.s(15); font.weight: Font.DemiBold }
+                Label { text: Qt.formatDateTime(root.month, "yyyy"); color: Theme.textDim; font.pixelSize: Theme.s(15) }
             }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -115,7 +115,7 @@ Item {
                 delegate: Item {
                     id: cell
                     required property date modelData
-                    readonly property string key: Qt.formatDate(modelData, "yyyy-MM-dd")
+                    readonly property string key: Qt.formatDateTime(modelData, "yyyy-MM-dd")
                     readonly property bool today: key === root.todayKey
                     readonly property bool other: modelData.getMonth() !== root.month.getMonth()
                     readonly property bool special: CalendarEvents.eventsOn(key).some(ev => !CalendarEvents.isRoutine(ev))

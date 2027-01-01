@@ -484,7 +484,7 @@ Page {
                             : lcd.mode === "cpu" ? page.deg(Resources.cpuTemp) : lcd.mode === "gpu" ? page.deg(Resources.gpuTemp)
                             : `${page.deg(Resources.cpuTemp)} · ${page.deg(Resources.gpuTemp)}` }
                     Label { anchors.horizontalCenter: parent.horizontalCenter; color: "#99aaaa"; font.pixelSize: Theme.s(13); font.letterSpacing: 1
-                        text: ({ liquid: "LIQUID °C", cpu: "CPU °C", gpu: "GPU °C", both: "CPU · GPU °C", clock: Qt.formatDate(new Date(), "ddd d MMM").toUpperCase() })[lcd.mode] ?? "" }
+                        text: ({ liquid: "LIQUID °C", cpu: "CPU °C", gpu: "GPU °C", both: "CPU · GPU °C", clock: Qt.formatDateTime(new Date(), "ddd d MMM").toUpperCase() })[lcd.mode] ?? "" }
                 }
             }
             Column {

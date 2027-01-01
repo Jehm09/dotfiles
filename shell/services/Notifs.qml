@@ -12,6 +12,10 @@ Singleton {
     readonly property bool enabled: Quickshell.env("SHELL_DEV_ALONGSIDE") !== "1"
     readonly property var list: loader.item ? [...loader.item.trackedNotifications.values].reverse() : []
     readonly property int count: list.length
+    // Arrived since the controls were last open: what the bell highlights. The rest stay in the list, already seen
+    readonly property int unread: list.filter(n => n && seen.unread.includes(`,${n.id},`)).length
+    PersistentProperties { id: seen; reloadableId: "notifications-unread"; property string unread: "" }      // ",id,,id,": an object doesn't survive a reload
+    Connections { target: GlobalState; function onPanelChanged() { if (GlobalState.panel === "controls") seen.unread = ""; } }
     property list<var> popups: []           // notifications visible as popups
     property var arrived: ({})               // id → arrival Date
     property var expiry: ({})                // id → epoch ms when the popup leaves by itself (critical ones have none)
@@ -140,6 +144,7 @@ Singleton {
             onNotification: n => {
                 n.tracked = true;
                 root.arrived[n.id] = new Date();
+                if (!n.lastGeneration && GlobalState.panel !== "controls") seen.unread += `,${n.id},`;
                 const key = root.appKey(n);
                 root.record(n, key);
                 // It always stays in the list. Popup: if the app shows them and, with Do not disturb, if it's

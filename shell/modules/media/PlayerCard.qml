@@ -123,7 +123,7 @@ Item {
             width: parent.width
             spacing: Theme.s(2)
             LiveBadge { visible: root.live; small: true }
-            Seek { visible: !root.live; card: root; width: parent.width }
+            SeekBar { visible: !root.live; card: root; width: parent.width }
             Item {
                 visible: root.full && !root.live
                 width: parent.width; height: Theme.s(28)
@@ -171,7 +171,7 @@ Item {
                 TrackText { card: root; width: parent.width; big: root.ambient }
                 Item { width: 1; height: Theme.s(4) }
                 LiveBadge { visible: root.live; small: true }
-                Seek { visible: !root.live; card: root; width: parent.width; thin: root.ambient }
+                SeekBar { visible: !root.live; card: root; width: parent.width; thin: root.ambient }
                 Item {
                     visible: !root.live
                     width: parent.width; height: Theme.s(14)
@@ -189,7 +189,7 @@ Item {
         property Item card
         property bool big: false
         spacing: Theme.s(1)
-        Label { width: parent.width; text: card.player?.trackTitle ?? ""; color: Theme.textHi; font.pixelSize: Theme.s(big ? 16 : 14); font.weight: Font.DemiBold }
+        MarqueeLabel { width: parent.width; active: card.active; text: card.player?.trackTitle ?? ""; color: Theme.textHi; font.pixelSize: Theme.s(big ? 16 : 14); font.weight: Font.DemiBold }
         Label {
             width: parent.width
             text: [card.player?.trackArtist, card.full ? card.player?.trackAlbum : card.player?.identity].filter(Boolean).join(" · ")
@@ -258,41 +258,6 @@ Item {
             }
         }
         Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 1; border.color: Theme.line }
-    }
-
-    // Progress: click or drag to seek (if the player allows it)
-    component Seek: Item {
-        id: seek
-        property Item card
-        property bool thin: false
-        property real dragPos: -1
-        readonly property real frac: card.length > 0 ? Math.min(1, (dragPos >= 0 ? dragPos : card.pos()) / card.length) : 0
-        height: Theme.s(16)
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width; height: Theme.s(seek.thin ? 3 : 4); radius: height / 2
-            color: seek.thin ? Qt.rgba(Theme.textHi.r, Theme.textHi.g, Theme.textHi.b, 0.15) : Theme.layer4
-            Rectangle { width: parent.width * seek.frac; height: parent.height; radius: parent.radius; color: seek.thin ? Theme.textHi : Theme.primary }
-            Rectangle {
-                visible: !seek.thin || seekMouse.containsMouse || seekMouse.pressed
-                x: parent.width * seek.frac - width / 2; anchors.verticalCenter: parent.verticalCenter
-                width: seekMouse.containsMouse || seekMouse.pressed ? Theme.s(12) : Theme.s(10); height: width; radius: width / 2
-                color: seek.thin ? Theme.textHi : Theme.primary
-                Behavior on width { Anim { duration: 120 } }
-            }
-        }
-        MouseArea {
-            id: seekMouse
-            anchors.fill: parent
-            enabled: (seek.card.player?.canSeek ?? false) && seek.card.length > 0
-            hoverEnabled: true
-            preventStealing: true
-            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            function at(x: real): real { return Math.max(0, Math.min(1, x / width)) * seek.card.length; }
-            onPressed: m => seek.dragPos = at(m.x)
-            onPositionChanged: m => { if (pressed) seek.dragPos = at(m.x); }
-            onReleased: { if (seek.card.player) seek.card.player.position = seek.dragPos; seek.dragPos = -1; }
-        }
     }
 
     component Controls: Row {

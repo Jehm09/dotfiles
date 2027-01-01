@@ -26,6 +26,19 @@ Rectangle {
     border.color: critical ? Theme.error : Theme.line
 
     HoverHandler { id: hover }
+    // A song identified by the shell (Toggles.qml): its buttons live here, not in the notification, so using one doesn't close it
+    readonly property bool song: notification?.appName === "Music recognition" && /music_note$/.test(notification.image || notification.appIcon)
+    readonly property var songActions: [
+        { text: "Open in YouTube", invoke: () => {
+            Qt.openUrlExternally("https://www.youtube.com/results?search_query=" + encodeURIComponent(`${notification.summary} ${notification.body}`));
+            GlobalState.panel = "";
+        } },
+        { text: "Copy name", copies: true, invoke: () => {
+            Quickshell.execDetached(["wl-copy", "--", `${notification.summary} - ${notification.body}`]);
+            copied.restart();
+        } }
+    ]
+    Timer { id: copied; interval: 1500 }      // the button says so meanwhile
     readonly property var kind: AppIcons.kindOf(notification)
     // Muted, so a list of several doesn't turn into a rainbow
     function toned(c) { return Qt.tint(Theme.bg, Qt.rgba(c.r, c.g, c.b, 0.42)); }
@@ -110,7 +123,7 @@ Rectangle {
                 id: actionsFlow
                 // "default" isn't a button: it's what clicking the notification does (freedesktop spec).
                 // Electron apps (Discord) send it with an empty label.
-                readonly property var buttons: (root.notification?.actions ?? [])
+                readonly property var buttons: root.song ? root.songActions : (root.notification?.actions ?? [])
                     .filter(a => a.identifier !== "default" && (a.text ?? "").trim() !== "")
                 readonly property int count: buttons.length
                 readonly property real buttonPadding: Theme.s(10)
@@ -141,7 +154,7 @@ Rectangle {
                         // regional indicator (🇦), so the whole label uses it (fontconfig's "emoji" alias)
                         readonly property bool emojiOnly: /^[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D\u20E3\s]+$/u.test(modelData.text)
                         Label {
-                            text: actionButton.modelData.text
+                            text: actionButton.modelData.copies && copied.running ? "Copied" : actionButton.modelData.text
                             font.pixelSize: Theme.s(12)
                             font.family: actionButton.emojiOnly ? "emoji" : Theme.font
                             width: Math.min(implicitWidth, actionButton.width - actionButton.padding * 2)

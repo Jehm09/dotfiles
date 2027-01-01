@@ -27,22 +27,32 @@ Scope {
             readonly property string wanted: firstFrame.done ? GlobalState.panel : ""
             Component.onCompleted: load()
             onWantedChanged: {
-                if (wanted && wanted === current) { closing.stop(); opening.start(); }
-                else if (progress > 0) { opening.stop(); closing.start(); }
+                if (ready()) {
+                    closing.stop();
+                    if (progress === 0) place();
+                    opening.start();
+                    return;
+                }
+                opening.stop();      // also when it hadn't moved yet: it would go on with nothing wanted
+                if (progress > 0) closing.start();
                 else Qt.callLater(swap);      // it changes `wanted` again
             }
+            // Closed before it began to move: `wanted` doesn't change
+            Connections { target: GlobalState; function onPanelChanged() { if (!GlobalState.panel && win.progress === 0) Qt.callLater(win.swap); } }
+            function ready() { return wanted !== "" && wanted === current && fs.screen === Screens.focused; }
             NumberAnimation { id: opening; target: win; property: "progress"; to: 1; duration: Theme.ms(240); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveStandard }
             NumberAnimation { id: closing; target: win; property: "progress"; to: 0; duration: Theme.ms(GlobalState.panel ? 90 : 150); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curveAccel
                 onFinished: win.swap() }
             function swap() {
-                if (!GlobalState.panel) { current = ""; return; }
+                if (!GlobalState.panel) { Qt.callLater(fs.drop); return; }
+                if (ready() || (GlobalState.panel === current && !firstFrame.done)) return;
                 // Asked from the other monitor: `screen` can't change on a live window, so it's built again there
                 if (fs.screen !== Screens.focused) { Qt.callLater(fs.reopen); return; }
                 firstFrame.steady = 0; firstFrame.done = false;
                 load();
             }
-            function load() {
-                current = GlobalState.panel;
+            function load() { current = GlobalState.panel; place(); }
+            function place() {
                 const middle = ["calendar", "weather"].includes(current) ? screen.width / 2 : screen.width;
                 const center = GlobalState.panelX < 0 ? middle : GlobalState.panelX;
                 left = Math.round(Math.max(0, Math.min(screen.width - implicitWidth, center - implicitWidth / 2)));
@@ -57,8 +67,10 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay      // also over a fullscreen game, for the ones opened with a shortcut
             WlrLayershell.namespace: "shell:sidebar"
-            // Exclusive: with OnDemand, moving the mouse over an app after swapping panels took the keyboard away and Esc did nothing
-            WlrLayershell.keyboardFocus: GlobalState.panel ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // Exclusive: with OnDemand, moving the mouse over an app after swapping panels took the keyboard away and Esc did nothing.
+            // Keyboard and click grab last as long as the window: given again to one already on screen (closed and reopened quickly),
+            // Hyprland cleared the grab, which closed the panel, or left it without keyboard
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             color: "transparent"
             // The resting place, not the moving one: the compositor would get a new region on every frame
             mask: Region { x: content.x; y: content.y; width: content.width; height: GlobalState.panel ? content.height : 0 }
@@ -67,14 +79,13 @@ Scope {
 
             HyprlandFocusGrab {
                 windows: [win, ...GlobalState.grabWindows]
-                active: GlobalState.panel !== ""
+                active: true
                 onCleared: GlobalState.panel = ""
             }
 
             Item {
                 anchors.fill: parent
                 opacity: Theme.reduceMotion ? win.progress : 1
-                visible: win.progress > 0 || !firstFrame.done
                 focus: true
                 Keys.onEscapePressed: GlobalState.panel = ""      // always closes; the arrow of a page goes back
                 Loader {
@@ -94,7 +105,7 @@ Scope {
                     PanelCard { width: parent.width; progress: win.progress; ComingUp { width: parent.width; limit: 4 } }
                 }
             }
-            Component { id: weather; PanelCard { progress: win.progress; WeatherNow { width: parent.width } } }
+            Component { id: weather; PanelCard { id: weatherCard; pad: 0; progress: win.progress; WeatherNow { width: weatherCard.width; height: implicitHeight; radius: weatherCard.radius } } }
             Component { id: session; PanelCard { resizes: true; progress: win.progress; SessionPanel { width: parent.width; height: implicitHeight } } }
             Component { id: page; PanelCard { resizes: true; progress: win.progress; PanelPage { width: parent.width; name: win.current; direct: true; maxHeight: win.maxHeight - Theme.s(28) } } }
         }

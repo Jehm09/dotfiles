@@ -24,7 +24,7 @@ Loader {
     Component {
         id: music
         DetailPage {
-            title: "Music"; showSwitch: false; settingsPage: "interface"
+            title: "Music"; showSwitch: false; showBack: !root.direct; settingsPage: "interface"
             bodyHeight: player.implicitHeight
             onBack: root.back()
             // Style in Settings → Interface → Music player

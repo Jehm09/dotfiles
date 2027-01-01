@@ -4,63 +4,89 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Weather panel: now, the next hours and the details of today. The week is in the calendar window.
-Column {
+// Weather panel: the sky as it is now with the next hours, and the days ahead. It fills its card (no padding) up to the border.
+Item {
     id: root
-    spacing: Theme.s(14)
-    readonly property var hours: Weather.hourly.filter((_, i) => i % 3 === 0).slice(0, 8)
+    property real radius: Theme.radiusCard
+    readonly property int pad: Theme.s(16)
+    readonly property var hours: Weather.hourly.filter((_, i) => i % 3 === 0).slice(0, 7)
+    readonly property color soft: Qt.rgba(1, 1, 1, 0.78)       // white on the sky, in light and dark themes
+    implicitHeight: days.y + days.height + Theme.s(12)
 
-    Item {
-        width: parent.width; height: now.implicitHeight
-        WeatherIcon { id: icon; anchors.verticalCenter: parent.verticalCenter; name: Weather.icon; size: Theme.s(52); color: Theme.tertiary }
+    Rectangle {
+        id: sky
+        x: 1; y: 1
+        width: parent.width - 2; height: hoursRow.y + hoursRow.height + Theme.s(14)
+        topLeftRadius: root.radius - 1; topRightRadius: topLeftRadius
+        gradient: Gradient {
+            GradientStop { position: 0; color: Weather.sky[0] }
+            GradientStop { position: 1; color: Weather.sky[1] }
+        }
+
         Column {
             id: now
-            anchors { left: icon.right; leftMargin: Theme.s(14); right: more.left; rightMargin: Theme.s(8) }
-            Label { text: Weather.temperature + "°C"; color: Theme.textHi; font.pixelSize: Theme.s(28); font.weight: Font.Medium }
-            Label { width: parent.width; text: `${Weather.description} · Feels like ${Weather.feelsLike}°` }
-            Label { width: parent.width; text: Weather.place || Weather.city; color: Theme.textDim; font.pixelSize: Theme.s(12) }
+            x: root.pad; y: Theme.s(14)
+            width: parent.width - root.pad * 2 - bigIcon.width - Theme.s(12)
+            Label { width: parent.width; text: Weather.place.split(",")[0] || Weather.city; color: root.soft }
+            Label { text: Weather.temperature + "°"; color: "white"; font.pixelSize: Theme.s(56); font.weight: Font.Light; lineHeight: 0.95 }
+            Label { width: parent.width; text: `${Weather.description} · feels like ${Weather.feelsLike}°`; color: "white" }
         }
+        WeatherIcon { id: bigIcon; anchors { right: parent.right; rightMargin: root.pad + Theme.s(4); verticalCenter: now.verticalCenter; verticalCenterOffset: Theme.s(8) }
+            name: Weather.icon; size: Theme.s(76); color: "white" }
         BarButton {
-            id: more
-            anchors { right: parent.right; top: parent.top }
+            anchors { right: parent.right; top: parent.top; margins: Theme.s(8) }
             implicitWidth: Theme.s(30); implicitHeight: Theme.s(30)
-            tooltip: "Next 7 days"
-            Icon { text: "open_in_new"; size: Theme.s(16); color: Theme.textDim }
+            tooltip: "Open in the calendar"
+            Icon { text: "open_in_new"; size: Theme.s(16); color: root.soft }
             onClicked: { GlobalState.panel = ""; GlobalState.openCalendar("", "weather"); }
         }
-    }
-    Rectangle { width: parent.width; height: 1; color: Theme.line }
-    Row {
-        width: parent.width
-        Repeater {
-            model: root.hours
-            delegate: Column {
-                id: hour
-                required property var modelData
-                required property int index
-                width: root.width / Math.max(1, root.hours.length)
-                spacing: Theme.s(4)
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: hour.index === 0 ? "Now" : Qt.formatTime(hour.modelData.time, "HH:mm"); color: Theme.textDim; font.pixelSize: Theme.s(11) }
-                WeatherIcon { anchors.horizontalCenter: parent.horizontalCenter; name: hour.modelData.icon; size: Theme.s(22); color: Theme.tertiary }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: hour.modelData.temp + "°"; color: Theme.textHi }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: hour.modelData.rain + "%"; color: hour.modelData.rain >= 30 ? Theme.primary : Theme.textDim; font.pixelSize: Theme.s(11) }
+        Row {
+            id: hoursRow
+            anchors { left: parent.left; right: parent.right; leftMargin: Theme.s(6); rightMargin: Theme.s(6) }
+            y: now.y + now.height + Theme.s(16)
+            Repeater {
+                model: root.hours
+                delegate: Column {
+                    id: hour
+                    required property var modelData
+                    required property int index
+                    width: hoursRow.width / Math.max(1, root.hours.length)
+                    spacing: Theme.s(5)
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: hour.index === 0 ? "Now" : Qt.formatTime(hour.modelData.time, "HH:mm"); color: root.soft; font.pixelSize: Theme.s(12) }
+                    WeatherIcon { anchors.horizontalCenter: parent.horizontalCenter; name: hour.modelData.icon; size: Theme.s(21); color: "white" }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: hour.modelData.temp + "°"; color: "white"; font.weight: Font.DemiBold }
+                }
             }
         }
     }
-    Rectangle { width: parent.width; height: 1; color: Theme.line }
-    Row {
-        width: parent.width
+
+    Column {
+        id: days
+        x: root.pad; y: sky.y + sky.height + Theme.s(8)
+        width: parent.width - root.pad * 2
         Repeater {
-            model: [["umbrella", Weather.rainChance + "%", "Rain today"], ["humidity_percentage", Weather.humidity + "%", "Humidity"],
-                ["air", Weather.wind + " km/h", "Wind"], ["wb_twilight", Weather.sunset, "Sunset"]]
-            delegate: Column {
-                id: stat
-                required property var modelData
-                width: root.width / 4
-                spacing: Theme.s(3)
-                Icon { anchors.horizontalCenter: parent.horizontalCenter; text: stat.modelData[0]; size: Theme.s(18); color: Theme.primary }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: stat.modelData[1]; color: Theme.textHi }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: stat.modelData[2]; color: Theme.textDim; font.pixelSize: Theme.s(11) }
+            model: Weather.daily.slice(0, 5)
+            delegate: DayForecast { width: days.width }
+        }
+        Item {
+            width: parent.width; height: Theme.s(30)
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                Repeater {
+                    model: [["humidity_percentage", `${Weather.humidity}%`], ["air", `${Weather.wind} km/h`], ["wb_twilight", Weather.sunset]]
+                    delegate: Item {
+                        id: stat
+                        required property var modelData
+                        width: days.width / 3; height: Theme.s(20)
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: Theme.s(6)
+                            Icon { anchors.verticalCenter: parent.verticalCenter; text: stat.modelData[0]; size: Theme.s(16); color: Theme.textDim }
+                            Label { anchors.verticalCenter: parent.verticalCenter; text: stat.modelData[1]; color: Theme.text; font.pixelSize: Theme.s(12) }
+                        }
+                    }
+                }
             }
         }
     }

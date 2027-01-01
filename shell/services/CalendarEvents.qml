@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.common
 
-// Events from Evolution's calendars (read-only). Accounts are added in Evolution;
+// Events from Evolution's calendars. Accounts are added in Evolution;
 // scripts/calendar/calendar_sync.py dumps their events to accounts.json and events.json. This service
 // reads them, resyncs every `calendar.syncMinutes` and notifies `calendar.notifyMinutes` before each event.
 Singleton {
@@ -49,7 +49,7 @@ Singleton {
         return result;
     }
 
-    function isoDate(d) { return Qt.formatDate(d, "yyyy-MM-dd"); }
+    function isoDate(d) { return Qt.formatDateTime(d, "yyyy-MM-dd"); }
     // All-day ones come as "YYYY-MM-DD" (local time); the rest in UTC with Z
     function parse(value, allDay) {
         if (!allDay) return new Date(value);
@@ -90,6 +90,31 @@ Singleton {
         if (syncProc.running) return;
         syncProc.command = ["python3", Paths.scripts + "/calendar/calendar_sync.py", "--dir", Paths.calendarDir, "sync", ...(refresh ? ["--refresh"] : [])];
         syncProc.running = true;
+    }
+    // New event; the script reads the calendar again after saving it, so `created` arrives before the process ends
+    signal created
+    signal createFailed(string message)
+    readonly property bool saving: createProc.running && !createProc.answered
+    function create(calendar, title, start, end, location) {
+        if (createProc.running) { createFailed("Still saving the previous one, try again in a moment"); return; }
+        createProc.answered = false;
+        // --x=value: a title that starts with a dash isn't an option
+        createProc.command = ["python3", Paths.scripts + "/calendar/calendar_sync.py", "--dir", Paths.calendarDir, "create", calendar,
+            `--title=${title}`, `--start=${start}`, `--end=${end}`, `--location=${location}`];
+        createProc.running = true;
+    }
+    Process {
+        id: createProc
+        property bool answered: false
+        stdout: SplitParser {
+            onRead: line => {
+                let msg = {};
+                try { msg = JSON.parse(line); } catch (e) { return; }
+                if (msg.event === "created") { createProc.answered = true; root.created(); }
+                else if (msg.event === "error") { createProc.answered = true; root.createFailed(msg.message); }
+            }
+        }
+        onExited: { if (!answered) { answered = true; root.createFailed("Evolution didn't save it"); } root.reload(); }
     }
     function reload() { accountsFile.reload(); eventsFile.reload(); }
     // Other script commands (set-calendar …); accounts.json changes and the FileViews reload by themselves

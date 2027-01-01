@@ -5,7 +5,7 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-// Event in the side panel: title, time and calendar; a click expands the details
+// Event in the side panel: time, title and calendar in a row; a click expands the details
 // (location, description, join the meeting, open in Evolution).
 Rectangle {
     id: root
@@ -15,36 +15,47 @@ Rectangle {
     readonly property var calendar: CalendarEvents.calendarOf(ev)
     readonly property bool isPast: CalendarEvents.endOf(ev) < new Date()
 
+    property string day: ""            // in a list of several days: shown over the time
+
     width: parent?.width ?? 0
-    implicitHeight: col.implicitHeight + Theme.s(20)
+    implicitHeight: col.implicitHeight + Theme.s(16)
     radius: Theme.radiusControl
-    color: area.containsMouse && !expanded ? Theme.layer3 : Theme.layer2
-    border.width: expanded ? 1 : 0
-    border.color: Theme.line
-    opacity: isPast ? 0.6 : 1
+    color: expanded || area.containsMouse ? Theme.layer2 : "transparent"
+    opacity: isPast && !expanded ? 0.6 : 1
 
     MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.toggled() }
-    Rectangle { x: Theme.s(8); y: Theme.s(10); width: Theme.s(4); height: parent.height - Theme.s(20); radius: width / 2; color: CalendarEvents.colorOf(root.ev) }
+    readonly property string hour: {
+        if (!ev.allDay) return Qt.formatTime(CalendarEvents.startOf(ev), "hh:mm");
+        return "All day";
+    }
+    Column {
+        id: when
+        x: Theme.s(8); y: Theme.s(8)
+        width: Theme.s(root.day ? 76 : 50)
+        Label { visible: root.day !== ""; width: parent.width; text: root.day; color: Theme.text; font.pixelSize: Theme.s(12) }
+        Label { width: parent.width; text: root.hour; color: Theme.textDim; font.pixelSize: Theme.s(12) }
+    }
+    Rectangle { anchors { left: when.right; leftMargin: Theme.s(4) } y: Theme.s(9); width: Theme.s(3); height: parent.height - y * 2; radius: width / 2; color: CalendarEvents.colorOf(root.ev) }
 
     Column {
         id: col
-        x: Theme.s(22); y: Theme.s(10)
-        width: parent.width - Theme.s(34)
-        spacing: Theme.s(3)
-        Label { width: parent.width; wrapMode: Text.WordWrap; elide: Text.ElideNone; text: CalendarEvents.titleOf(root.ev); color: Theme.textHi; font.weight: Font.Medium }
+        anchors { left: when.right; leftMargin: Theme.s(17); right: parent.right; rightMargin: Theme.s(8) }
+        y: Theme.s(8)
+        spacing: Theme.s(2)
+        Label { width: parent.width; wrapMode: root.expanded ? Text.WordWrap : Text.NoWrap; elide: root.expanded ? Text.ElideNone : Text.ElideRight; text: CalendarEvents.titleOf(root.ev); color: Theme.textHi; font.weight: Font.Medium }
         Label {
             width: parent.width; color: Theme.textDim; font.pixelSize: Theme.s(12)
             text: {
-                if (!root.ev.allDay) return CalendarEvents.timeLabel(root.ev);
+                const name = root.calendar.name.split("@")[0];      // the main one is called like the account
+                if (!root.ev.allDay) return `until ${Qt.formatTime(CalendarEvents.endOf(root.ev), "hh:mm")} · ${name}`;
                 // Several days: "20 Dec – 22 Dec"
                 const start = CalendarEvents.startOf(root.ev), last = new Date(CalendarEvents.endOf(root.ev).getTime() - 86400000);
-                return last <= start ? "All day" : `${Qt.formatDate(start, "d MMM")} – ${Qt.formatDate(last, "d MMM")}`;
+                return last <= start ? name : `${Qt.formatDateTime(start, "d MMM")} – ${Qt.formatDateTime(last, "d MMM")} · ${name}`;
             }
         }
-        Label { width: parent.width; color: Theme.textDim; font.pixelSize: Theme.s(11)
-            text: root.calendar.name === root.calendar.account ? root.calendar.name : `${root.calendar.name} · ${root.calendar.account}` }
+        Label { visible: root.expanded && root.calendar.name !== root.calendar.account; width: parent.width; color: Theme.textDim; font.pixelSize: Theme.s(11); text: root.calendar.account }
 
-        // Detalle
+        // Details
         Column {
             visible: root.expanded
             width: parent.width
