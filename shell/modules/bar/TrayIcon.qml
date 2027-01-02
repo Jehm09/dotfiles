@@ -18,15 +18,22 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    // Its visible pixels, [r, g, b, a] from 0 to 1, read once per image
-    property var pixels: []
+    // Its visible colors, read once per image: [r, g, b, a, how many pixels], from 0 to 1. Similar ones go together, so a few
+    // dozen are kept instead of every pixel
+    property var colors: []
+    function share(list, test) {
+        let yes = 0, all = 0;
+        for (const c of list) { all += c[4]; if (test(c)) yes += c[4]; }
+        return all ? yes / all : 0;
+    }
     // With several colors it's enough that a part stands out: a white logo on a dark circle reads fine on a dark bar
-    readonly property bool lost: pixels.length > 0 && pixels.filter(p => contrast(p, Theme.bg) < 2.1).length > pixels.length * (singleInk ? 0.7 : 0.95)
+    readonly property bool lost: share(colors, c => contrast(c, Theme.bg) < 2.1) > (singleInk ? 0.7 : 0.95)
     readonly property bool singleInk: {
-        const solid = pixels.filter(p => p[3] > 0.8);
+        const solid = colors.filter(c => c[3] > 0.8);
         if (!solid.length) return true;
-        const mean = [0, 1, 2].map(c => solid.reduce((sum, p) => sum + p[c], 0) / solid.length);
-        return solid.filter(p => mean.every((m, c) => Math.abs(p[c] - m) < 0.12)).length > solid.length * 0.97;
+        const count = solid.reduce((sum, c) => sum + c[4], 0);
+        const mean = [0, 1, 2].map(k => solid.reduce((sum, c) => sum + c[k] * c[4], 0) / count);
+        return share(solid, c => mean.every((m, k) => Math.abs(c[k] - m) < 0.12)) > 0.97;
     }
     function luminance(r, g, b) {
         const lin = c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -39,7 +46,7 @@ Item {
     }
 
     function doneReading() { reader.active = false; }
-    onSourceChanged: { pixels = []; reader.active = false; reader.active = source !== ""; }
+    onSourceChanged: { colors = []; reader.active = false; reader.active = source !== ""; }
     Loader {
         id: reader
         active: root.source !== ""
@@ -54,16 +61,19 @@ Item {
                 const ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
                 ctx.drawImage(root.source, 0, 0, width, height);
-                const data = ctx.getImageData(0, 0, width, height).data, found = [];
+                const data = ctx.getImageData(0, 0, width, height).data, groups = {};
                 let left = width, right = -1, top = height, bottom = -1;
                 for (let i = 0; i < data.length; i += 4) {
                     if (data[i + 3] <= 40) continue;
-                    found.push([data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, data[i + 3] / 255]);
+                    const key = (data[i] >> 4) << 12 | (data[i + 1] >> 4) << 8 | (data[i + 2] >> 4) << 4 | data[i + 3] >> 4;
+                    const group = groups[key] ?? (groups[key] = [0, 0, 0, 0, 0]);
+                    for (let k = 0; k < 4; k++) group[k] += data[i + k] / 255;
+                    group[4]++;
                     const x = (i / 4) % width, y = Math.floor(i / 4 / width);
                     left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
                 }
-                root.pixels = found;
-                root.filled = found.length ? Math.sqrt((right - left + 1) * (bottom - top + 1)) / width : root.usual;
+                root.colors = Object.values(groups).map(g => [g[0] / g[4], g[1] / g[4], g[2] / g[4], g[3] / g[4], g[4]]);
+                root.filled = right >= 0 ? Math.sqrt((right - left + 1) * (bottom - top + 1)) / width : root.usual;
                 Qt.callLater(root.doneReading);
             }
         }
@@ -82,18 +92,20 @@ Item {
         id: frame
         anchors.centerIn: parent
         width: root.drawn + 2; height: width
-        visible: !tinted.visible
+        visible: !tinted.active
         layer.enabled: root.edgeToEdge
         layer.smooth: true; layer.mipmap: true
         layer.textureSize: Qt.size(width * 4, height * 4)
         AppIcon { id: icon; anchors.centerIn: parent; size: root.drawn; source: root.source; fallback: root.fallback; readyMadeSize: root.edgeToEdge ? 64 : 24 }
     }
-    MultiEffect {
+    Loader {
         id: tinted
         anchors.fill: frame
-        source: frame
-        visible: root.lost && root.singleInk
-        brightness: 1
-        colorization: 1; colorizationColor: Theme.text
+        active: root.lost && root.singleInk
+        sourceComponent: MultiEffect {
+            source: frame
+            brightness: 1
+            colorization: 1; colorizationColor: Theme.text
+        }
     }
 }

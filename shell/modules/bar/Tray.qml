@@ -59,22 +59,20 @@ Row {
         Hyprland.dispatch(`hl.dsp.focus({ window = "address:${last.address.startsWith("0x") ? last.address : "0x" + last.address}" })`);
     }
 
-    // Once per app: Discord registers the same icon twice (with its fixed name and its unique D-Bus one)
-    Repeater {
-        model: SystemTray.items.values.filter((it, i, all) => all.findIndex(o => o.id === it.id && o.title === it.title) === i)
-        delegate: BarButton {
+    TrayStrip {
+        // Once per app: Discord registers the same icon twice (with its fixed name and its unique D-Bus one)
+        model: ScriptModel {
+            values: SystemTray.items.values.filter((it, i, all) => all.findIndex(o => o.id === it.id && o.title === it.title) === i)
+        }
+        delegate: TrayButton {
             id: item
             required property var modelData
-            implicitWidth: Theme.s(25)
-            implicitHeight: Theme.s(25)
-            anchors.verticalCenter: parent.verticalCenter
-            radius: Theme.radiusSmall
+            enabled: !!modelData
             // App name on hover: its .desktop one; without it, the one the icon gives
-            tooltip: root.entryOf(item.modelData)?.name
-                || item.modelData.tooltipTitle || item.modelData.title || item.modelData.id
+            tooltip: !modelData ? "" : root.entryOf(modelData)?.name || modelData.tooltipTitle || modelData.title || modelData.id
             // An icon sent by name (Steam) is the theme's if it has it; otherwise, the app's own
-            readonly property string iconName: /^image:\/\/icon\/([^?]+)/.exec(modelData.icon)?.[1] ?? ""
-            TrayIcon { source: AppIcons.files[item.iconName] ? AppIcons.path(item.iconName) : item.modelData.icon }
+            readonly property string iconName: /^image:\/\/icon\/([^?]+)/.exec(modelData?.icon ?? "")?.[1] ?? ""
+            iconSource: AppIcons.files[iconName] ? AppIcons.path(iconName) : modelData?.icon ?? ""
             onClicked: m => {
                 if (m.button === Qt.RightButton) menu.open();
                 else if (m.button === Qt.MiddleButton) item.modelData.secondaryActivate();
@@ -82,24 +80,22 @@ Row {
             }
             QsMenuAnchor {
                 id: menu
-                menu: item.modelData.menu
+                menu: item.modelData?.menu ?? null
                 anchor.item: item
                 anchor.rect.y: item.height + Theme.s(6)
             }
         }
     }
 
-    Repeater {
-        model: Minimized.windows
-        delegate: BarButton {
+    TrayStrip {
+        model: ScriptModel { values: Minimized.windows }
+        delegate: TrayButton {
             required property var modelData
-            implicitWidth: Theme.s(25)
-            implicitHeight: Theme.s(25)
-            anchors.verticalCenter: parent.verticalCenter
-            radius: Theme.radiusSmall
+            enabled: !!modelData
             baseColor: Theme.layer2
-            tooltip: AppIcons.nameFor(AppIcons.appIdOf(modelData)) || modelData.title
-            TrayIcon { source: AppIcons.forApp(AppIcons.appIdOf(modelData)); fallback: "select_window" }
+            tooltip: modelData ? AppIcons.nameFor(AppIcons.appIdOf(modelData)) || modelData.title : ""
+            iconSource: modelData ? AppIcons.forApp(AppIcons.appIdOf(modelData)) : ""
+            fallback: "select_window"
             onClicked: Minimized.restore(modelData)
         }
     }
