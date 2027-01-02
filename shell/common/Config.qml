@@ -364,6 +364,7 @@ Singleton {
                 property bool holidays: true
                 property string holidaysApiUrl: ""
                 property int holidaysRefreshDays: 1
+                property bool newYearFireworks: true      // over every screen at 00:00 on January 1st
             }
 
             property JsonObject updates: JsonObject {

@@ -112,10 +112,10 @@ hl.layer_rule({ match = { namespace = "shell:.*" }, blur = true })
 hl.layer_rule({ match = { namespace = "shell:.*" }, blur_popups = true })
 hl.layer_rule({ match = { namespace = "shell:.*" }, ignore_alpha = 0.79 })
 hl.layer_rule({ match = { namespace = "shell:bar" }, animation = "slide" })
-hl.layer_rule({ match = { namespace = "shell:(sidebar|notifications|launcher|osd|media|lockpreview|region|wallpaperSelector)" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "shell:(sidebar|notifications|launcher|osd|media|lockpreview|region|wallpaperSelector|fireworks)" }, no_anim = true })
 -- Session menu without blur: blurred windows turned into a smudge, it uses a dark veil.
 -- Launcher without blur: its cards are opaque and, while fading, the blur cut off abruptly mid-animation
-hl.layer_rule({ match = { namespace = "shell:(clock|background|region|launcher|sidebar|notifications|osd|wallpaperSelector)" }, blur = false })
+hl.layer_rule({ match = { namespace = "shell:(clock|background|region|launcher|sidebar|notifications|osd|wallpaperSelector|fireworks)" }, blur = false })
 hl.layer_rule({ match = { namespace = "shell:(clock|background)" }, no_anim = true })
 
 -- Launchers need to be FAST

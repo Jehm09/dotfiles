@@ -205,5 +205,7 @@ Page {
                     }
                     Timer { id: confirmReset; interval: 4000; onTriggered: page.confirmRemove = false } }
             } }
+        SettingRow { label: "New Year fireworks"; description: "Over every screen at midnight on January 1st"
+            Switch { checked: page.cal.newYearFireworks; onToggled: page.cal.newYearFireworks = !page.cal.newYearFireworks } }
     }
 }

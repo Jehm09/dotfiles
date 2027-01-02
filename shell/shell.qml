@@ -12,6 +12,7 @@ import qs.modules.bar
 import qs.modules.launcher
 import qs.modules.lock
 import qs.modules.media
+import qs.modules.newYear
 import qs.modules.notifications
 import qs.modules.osd
 import qs.modules.overlay
@@ -47,5 +48,6 @@ ShellRoot {
     PolkitDialog {}
     SharePicker {}
     ThemeTransition {}
+    Fireworks {}
     WallpaperSelector {}
 }

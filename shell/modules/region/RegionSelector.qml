@@ -30,9 +30,10 @@ Scope {
 
                 readonly property var mon: Hyprland.monitorFor(modelData)?.lastIpcObject ?? ({})
                 readonly property int wsId: Hyprland.monitorFor(modelData)?.activeWorkspace?.id ?? -1
-                // Visible windows on this monitor, in monitor coordinates
+                // Visible windows on this monitor, in monitor coordinates. Hyprland says `visible: false` for those
+                // covered by a maximized or fullscreen one
                 readonly property var boxes: Hyprland.toplevels.values
-                    .filter(t => t.lastIpcObject?.at && (t.workspace?.id === wsId || t.lastIpcObject.pinned) && !t.lastIpcObject.hidden)
+                    .filter(t => t.lastIpcObject?.at && (t.workspace?.id === wsId || t.lastIpcObject.pinned) && !t.lastIpcObject.hidden && t.lastIpcObject.visible !== false)
                     .map(t => ({
                         x: t.lastIpcObject.at[0] - (mon.x ?? 0), y: t.lastIpcObject.at[1] - (mon.y ?? 0),
                         w: t.lastIpcObject.size[0], h: t.lastIpcObject.size[1],
