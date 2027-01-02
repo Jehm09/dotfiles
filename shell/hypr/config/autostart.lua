@@ -49,6 +49,8 @@ hl.on("hyprland.start", function ()
     -- Cursor (and the GTK apps' one, which read gsettings: on a new machine it would stay Adwaita)
     hl.exec_cmd("hyprctl setcursor " .. CURSOR_THEME .. " " .. CURSOR_SIZE)
     hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-theme '" .. CURSOR_THEME .. "'; gsettings set org.gnome.desktop.interface cursor-size " .. CURSOR_SIZE)
+    -- Icons: Papirus on a new machine; a theme already chosen (Settings → Appearance → Icons) stays
+    hl.exec_cmd(SHELL_DIR .. "/scripts/apps/icon_themes.py default")
 
     -- Plugins
     hl.exec_cmd("hyprpm reload -n")

@@ -65,8 +65,8 @@ Row {
         delegate: BarButton {
             id: item
             required property var modelData
-            implicitWidth: Theme.s(24)
-            implicitHeight: Theme.s(24)
+            implicitWidth: Theme.s(25)
+            implicitHeight: Theme.s(25)
             anchors.verticalCenter: parent.verticalCenter
             radius: Theme.radiusSmall
             // App name on hover: its .desktop one; without it, the one the icon gives
@@ -74,7 +74,7 @@ Row {
                 || item.modelData.tooltipTitle || item.modelData.title || item.modelData.id
             // An icon sent by name (Steam) is the theme's if it has it; otherwise, the app's own
             readonly property string iconName: /^image:\/\/icon\/([^?]+)/.exec(modelData.icon)?.[1] ?? ""
-            AppIcon { size: Theme.s(17); source: AppIcons.files[item.iconName] ? AppIcons.path(item.iconName) : item.modelData.icon; fallback: "apps" }
+            TrayIcon { source: AppIcons.files[item.iconName] ? AppIcons.path(item.iconName) : item.modelData.icon }
             onClicked: m => {
                 if (m.button === Qt.RightButton) menu.open();
                 else if (m.button === Qt.MiddleButton) item.modelData.secondaryActivate();
@@ -93,13 +93,13 @@ Row {
         model: Minimized.windows
         delegate: BarButton {
             required property var modelData
-            implicitWidth: Theme.s(24)
-            implicitHeight: Theme.s(24)
+            implicitWidth: Theme.s(25)
+            implicitHeight: Theme.s(25)
             anchors.verticalCenter: parent.verticalCenter
             radius: Theme.radiusSmall
             baseColor: Theme.layer2
             tooltip: AppIcons.nameFor(AppIcons.appIdOf(modelData)) || modelData.title
-            AppIcon { size: Theme.s(15); source: AppIcons.forApp(AppIcons.appIdOf(modelData)); fallback: "select_window" }
+            TrayIcon { source: AppIcons.forApp(AppIcons.appIdOf(modelData)); fallback: "select_window" }
             onClicked: Minimized.restore(modelData)
         }
     }

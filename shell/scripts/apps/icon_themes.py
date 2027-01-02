@@ -6,6 +6,7 @@
   icon_themes.py map           writes ~/.cache/shell/app-icons.json, {icon name: file} of every installed app with the current
                                theme: the shell draws those (common/AppIcons.qml)
   icon_themes.py apply THEME   for GTK, Qt/KDE and the shell
+  icon_themes.py default       Papirus, only if no theme was ever chosen: a new machine (hypr/config/autostart.lua)
   icon_themes.py mode dark|light   switches to that version of the current theme, if it has one (switchwall.sh)
 
 The theme comes first, also for games and the tray; what it doesn't draw keeps its own icon.
@@ -27,6 +28,7 @@ if FLATPAK not in DATA:
     DATA.append(FLATPAK)
 BASES = [HOME / ".icons"] + [d / "icons" for d in DATA]
 MAP = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "shell/app-icons.json"
+DEFAULT = "Papirus"
 SIZE = 48
 MIN_COVERED = 10    # drawing fewer of your apps than this, it isn't an app theme (folders, cursors, symbolic)
 PREVIEWS = 10
@@ -83,6 +85,8 @@ class Theme:
         return [Theme.get(n) for n in out]
 
     def own(self, icon):
+        if "/" in icon:
+            icon = Path(icon).stem
         for d in self.dirs:
             for ext in (".svg", ".png"):
                 if (d / (icon + ext)).is_file():
@@ -105,6 +109,8 @@ class Theme:
 
 def app_own(icon):
     """The icon the app installs."""
+    if "/" in icon:
+        return icon if Path(icon).is_file() else ""
     found = Theme.get("hicolor").own(icon)
     for d in DATA:
         for ext in (".svg", ".png"):
@@ -117,7 +123,7 @@ def is_game(icon):
 
 
 def app_icons():
-    """Icon names of the installed apps (the ones launchers show)."""
+    """Icon of each installed app and whether launchers show it. Some give a file instead of a name (/usr/…/tidal-hifi.png)."""
     seen, icons = set(), {}
     for folder in (d / "applications" for d in DATA):
         for f in sorted(folder.rglob("*.desktop")) if folder.is_dir() else ():
@@ -130,7 +136,7 @@ def app_icons():
             except OSError:
                 continue
             icon = re.search(r"^Icon=(.+)$", text, re.M)
-            if icon and "/" not in icon[1]:
+            if icon:
                 hidden = re.search(r"^(NoDisplay|Hidden)=true", text, re.M | re.I)
                 name = icon[1].strip()
                 icons[name] = icons.get(name, False) or not hidden
@@ -144,6 +150,10 @@ def setting(key):
 
 def current():
     return setting("icon-theme")
+
+
+def color_mode():
+    return "light" if setting("color-scheme") == "prefer-light" else "dark"
 
 
 def split(name):
@@ -165,8 +175,7 @@ def variant(name, mode):
 
 def cmd_list():
     apps = [i for i, shown in app_icons().items() if shown and not is_game(i)]
-    now, families = current(), {}
-    mode = "light" if setting("color-scheme") == "prefer-light" else "dark"
+    now, families, mode = current(), {}, color_mode()
     for name in installed():
         families.setdefault(split(name)[0].lower(), []).append(name)
     out, order = [], [i for i in KNOWN if i in apps] + sorted(i for i in apps if i not in KNOWN)
@@ -228,6 +237,13 @@ def cmd_apply(name):
     cmd_map()
 
 
+def cmd_default():
+    # dconf says nothing if it was never set; gsettings would answer with GNOME's default
+    run = subprocess.run(["dconf", "read", "/org/gnome/desktop/interface/icon-theme"], capture_output=True, text=True, timeout=5)
+    if run.returncode == 0 and not run.stdout.strip() and DEFAULT in installed():
+        cmd_apply(variant(DEFAULT, color_mode()))
+
+
 def main():
     match sys.argv[1:]:
         case ["list"]:
@@ -236,6 +252,8 @@ def main():
             cmd_map()
         case ["apply", name]:
             cmd_apply(name)
+        case ["default"]:
+            cmd_default()
         case ["mode", ("dark" | "light") as mode]:
             cmd_apply(variant(current(), mode))
         case _:

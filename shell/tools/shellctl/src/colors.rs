@@ -173,7 +173,9 @@ fn switch(ctx: &Ctx, cfg: &mut Value, image: &str, mut mode: String, typ: &str, 
         }
     }
     let _ = gtk.join();
-    drop(freeze);   // revela
+    // The icon theme's version for this mode (Papirus-Dark / Papirus-Light). After the Qt colors: both write kdeglobals
+    sys::spawn_detached(&ctx.colors.with_file_name("apps").join("icon_themes.py").to_string_lossy(), &["mode", &mode]);
+    drop(freeze);   // reveals
     if !source_theme { sys::spawn_detached(&ctx.colors.join("code/material-code-set-color.sh").to_string_lossy(), &[]); }
     ctx.trace.mark("end");
     Ok(())

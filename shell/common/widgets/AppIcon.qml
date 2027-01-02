@@ -21,11 +21,15 @@ Item {
         anchors.fill: parent
         source: root.source
         asynchronous: true
-        mipmap: true
+        mipmap: !root.readyMade
         visible: root.hasImage && !root.monochrome
     }
     // Asks for the icon at double size and mipmaps it down: at odd sizes (18 px) themes give the 16 one and it looks blurry
-    Binding { target: image.backer; property: "sourceSize"; value: Qt.size(root.size * 2, root.size * 2) }
+    // Not for pictures an app sends ready-made (Discord in the tray): they're 24 px, and enlarging them first or using
+    // mipmaps blurs their edge
+    readonly property bool readyMade: source.startsWith("image://qspixmap/")
+    property int readyMadeSize: 24
+    Binding { target: image.backer; property: "sourceSize"; value: root.readyMade ? Qt.size(root.readyMadeSize, root.readyMadeSize) : Qt.size(root.size * 2, root.size * 2) }
     MultiEffect {
         anchors.fill: image
         source: image
