@@ -12,7 +12,7 @@ Rectangle {
     readonly property string source: {
         const icon = app?.icon ?? "";
         return AppIcons.forApp(app?.desktop) || (icon.startsWith("/") ? "file://" + icon
-            : icon && AppIcons.isAppIcon(icon) ? Quickshell.iconPath(icon, true) : AppIcons.forApp(app?.name));
+            : icon && AppIcons.isAppIcon(icon) ? AppIcons.path(icon) : AppIcons.forApp(app?.name));
     }
     width: size; height: size; radius: Theme.s(8)
     anchors.verticalCenter: parent?.verticalCenter

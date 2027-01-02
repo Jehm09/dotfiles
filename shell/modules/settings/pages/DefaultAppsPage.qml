@@ -44,7 +44,7 @@ Page {
     function appImage(id) {
         const icon = page.apps[id]?.icon ?? "";
         if (icon.startsWith("/")) return "file://" + icon;
-        return (icon && Quickshell.iconPath(icon, true)) || AppIcons.forApp(id.replace(/\.desktop$/, ""));
+        return AppIcons.path(icon) || AppIcons.forApp(id.replace(/\.desktop$/, ""));
     }
     function appOption(id) { return { value: id, label: page.appName(id), image: page.appImage(id) || "", icon: "apps" }; }
     function options(ids) { return [...ids.map(page.appOption), { value: "__other__", label: "Other app…", icon: "add", hint: "any installed" }]; }

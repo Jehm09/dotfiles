@@ -57,6 +57,8 @@ pre_process() {
             gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
             gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3'
         fi
+        # The icon theme's version for that mode (Papirus-Dark / Papirus-Light)
+        "$SCRIPT_DIR/../apps/icon_themes.py" mode "$mode_flag"
     ) &
 
     if [ ! -d "$CACHE_DIR"/user/generated ]; then

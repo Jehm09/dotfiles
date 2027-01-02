@@ -25,7 +25,23 @@ Singleton {
         [/.*polkit.*/, "system-lock-screen"],
     ]
 
-    function exists(name) { return !!name && Quickshell.iconPath(name, true) !== ""; }
+    // File of each installed app's icon with the theme from Settings → Appearance → Icons (or the app's own). Written by
+    // icon_themes.py, which runs again when apps change; names that aren't there are looked up in the theme
+    property var files: ({})
+    function path(name) {
+        const file = files[name];
+        return file ? "file://" + file : name ? Quickshell.iconPath(name, true) : "";
+    }
+    function exists(name) { return path(name) !== ""; }
+    FileView {
+        path: Paths.cache + "/shell/app-icons.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.files = JSON.parse(text()); } catch (e) { console.warn("app-icons.json:", e); } }
+    }
+    onEntryCountChanged: mapDelay.restart()
+    Timer { id: mapDelay; interval: 1000; running: true; onTriggered: Quickshell.execDetached([Paths.scripts + "/apps/icon_themes.py", "map"]) }
 
     // Icon name (not the path) for a window class or app id; "" if there's no real one.
     function iconName(appId) {
@@ -50,12 +66,50 @@ Singleton {
     readonly property var shellWindows: ({ "Shell Settings": "shell-settings", "Shell Calendar": "shell-calendar", "Shell Image": "shell-image" })
     function appIdOf(toplevel) {
         const id = toplevel?.wayland?.appId || toplevel?.lastIpcObject?.class || "";
-        return id === "org.quickshell" ? (shellWindows[toplevel?.title] ?? id) : id;
+        if (id === "org.quickshell") return shellWindows[toplevel?.title] ?? id;
+        const pid = id && !(id in origins) && !iconName(id) ? toplevel?.lastIpcObject?.pid : 0;
+        if (pid > 0) Qt.callLater(root.findOrigin, id, pid, toplevel.lastIpcObject.initialTitle ?? "");
+        return id;
+    }
+
+    // Windows whose class says nothing (a game opened by a launcher is just "game.exe"): their process and the window itself
+    // tell where they come from. Looked up once per class: { class: { steam, flatpak, icon, title } }
+    property var origins: ({})
+    property var originQueue: []
+    function findOrigin(appId, pid, title) {
+        if (appId in origins || originQueue.some(o => o.appId === appId)) return;
+        originQueue = [...originQueue, { appId, pid, title }];
+        if (!originScan.running) nextOrigin();
+    }
+    function nextOrigin() {
+        const next = originQueue[0];
+        if (!next) return;
+        originScan.command = ["python3", Paths.scripts + "/apps/window_origin.py", next.appId, String(next.pid)];
+        originScan.running = true;
+    }
+    Process {
+        id: originScan
+        stdout: StdioCollector { id: originOut }
+        onExited: {
+            const [done, ...rest] = root.originQueue;
+            let found = {};
+            try { found = JSON.parse(originOut.text); } catch (e) { console.warn("window_origin.py:", done.appId, e); }
+            root.originQueue = rest;
+            root.origins = Object.assign({}, root.origins, { [done.appId]: Object.assign({ title: done.title }, found) });
+            Qt.callLater(root.nextOrigin);
+        }
     }
 
     function forApp(appId) {
         const name = iconName(appId);
-        return name ? Quickshell.iconPath(name, true) : "";
+        if (name) return path(name);
+        // The Steam game's icon, the one the window carries or, at worst, the launcher's
+        const from = origins[appId];
+        if (!from) return "";
+        if (from.steam && exists("steam_icon_" + from.steam)) return path("steam_icon_" + from.steam);
+        if (from.icon) return "file://" + from.icon;
+        const launcher = from.flatpak ? iconName(from.flatpak) : "";
+        return path(launcher);
     }
 
     // Installed Steam games: { appid: name }, from each library's appmanifest_*.acf. If a game shows up
@@ -92,7 +146,9 @@ Singleton {
         if (appId === "shell-calendar") return "Calendar";
         if (appId === "shell-image") return "Image";
         const entry = DesktopEntries.byId(appId) ?? DesktopEntries.heuristicLookup(appId);
-        return entry?.name || appId;
+        if (entry) return entry.name || appId;
+        const from = origins[appId];
+        return (from && (steamGames[from.steam] || from.title)) || appId;
     }
 
     // App icon from some .desktop entry (the colored ones). The theme's generic ones (camera-video, dialog-*,
@@ -118,7 +174,7 @@ Singleton {
         const icon = notificationIconName(n);
         if (icon.startsWith("/")) return "file://" + icon;
         if (icon.startsWith("file://") || icon.startsWith("image://")) return icon;
-        if (isAppIcon(icon) && exists(icon)) return Quickshell.iconPath(icon, true);
+        if (isAppIcon(icon) && exists(icon)) return path(icon);
         return forApp(n.desktopEntry) || (icon ? "" : forApp(n.appName));
     }
 

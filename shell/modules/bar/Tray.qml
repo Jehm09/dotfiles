@@ -72,7 +72,9 @@ Row {
             // App name on hover: its .desktop one; without it, the one the icon gives
             tooltip: root.entryOf(item.modelData)?.name
                 || item.modelData.tooltipTitle || item.modelData.title || item.modelData.id
-            AppIcon { size: Theme.s(17); source: item.modelData.icon; fallback: "apps" }
+            // An icon sent by name (Steam) is the theme's if it has it; otherwise, the app's own
+            readonly property string iconName: /^image:\/\/icon\/([^?]+)/.exec(modelData.icon)?.[1] ?? ""
+            AppIcon { size: Theme.s(17); source: AppIcons.files[item.iconName] ? AppIcons.path(item.iconName) : item.modelData.icon; fallback: "apps" }
             onClicked: m => {
                 if (m.button === Qt.RightButton) menu.open();
                 else if (m.button === Qt.MiddleButton) item.modelData.secondaryActivate();

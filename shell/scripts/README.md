@@ -5,7 +5,7 @@ Only what something uses is here; a script nothing calls anymore gets deleted.
 
 | Folder | What it does | Called by |
 |---|---|---|
-| `apps/` | `launch_first_available.sh` (first installed app from a list), `launch_browser.sh`, `open-in-editor.sh` | `hypr/config/variables.lua`, Settings → Themes |
+| `apps/` | `launch_first_available.sh` (first installed app from a list), `launch_browser.sh`, `open-in-editor.sh`, `icon_themes.py` (icon theme: list, apply, files for the shell), `window_origin.py` (icon and name of windows whose class says nothing) | `hypr/config/variables.lua`, Settings → Themes |
 | `audio/` | `equalizer.py`, `noise_suppression.py`: PipeWire filter-chains (equalizer, mic RNNoise) | Settings → Sound |
 | `bluetooth/` | `bt_agent.py`: BlueZ pairing agent (PIN / confirm) | Settings → Bluetooth |
 | `calendar/` | `calendar_sync.py` (Evolution events → JSON), `notify.sh` (reminder with "open"/"join") | `services/CalendarEvents` |

@@ -50,6 +50,19 @@ Page {
         stdout: StdioCollector { onStreamFinished: { try { page.cursorFamilies = JSON.parse(text); } catch (e) {} } }
     }
 
+    // Icons: one card per installed theme, drawn with your own apps (scripts/apps/icon_themes.py)
+    property var iconThemes: []
+    property string pickedIcons: ""
+    function pickIcons(theme) { pickedIcons = theme; Quickshell.execDetached([Paths.scripts + "/apps/icon_themes.py", "apply", theme]); }
+    Process {
+        running: true
+        command: [Paths.scripts + "/apps/icon_themes.py", "list"]
+        stdout: StdioCollector { onStreamFinished: {
+            try { page.iconThemes = JSON.parse(text); } catch (e) { return; }
+            page.pickedIcons = page.iconThemes.find(t => t.current)?.theme ?? "";
+        } }
+    }
+
     readonly property var families: Qt.fontFamilies()
     readonly property var uiFonts: families.filter(f => !/Nerd|Symbols|Emoji|Mono|Code|Icons|Material|Math|Braille/i.test(f)).map(f => ({ value: f, label: f, font: f }))
     readonly property var monoFonts: families.filter(f => /Mono|Code/i.test(f) && !/Propo/i.test(f)).map(f => ({ value: f, label: f, font: f }))
@@ -199,6 +212,58 @@ Page {
                 }
                 ValueSlider { anchors.verticalCenter: parent.verticalCenter; live: false; value: page.ap.scale; from: 0.75; to: 2; stepSize: 0.05; suffix: "%"; displayFactor: 100; onMoved: v => page.ap.scale = v }
             }
+        }
+    }
+
+    Section {
+        icon: "apps"; title: "Icons"
+        Grid {
+            id: iconGrid
+            width: parent.width; columns: 3; spacing: Theme.s(8)
+            topPadding: Theme.s(4); bottomPadding: Theme.s(12)
+            Repeater {
+                model: page.iconThemes
+                Rectangle {
+                    id: iconCard
+                    required property var modelData
+                    readonly property bool selected: modelData.theme === page.pickedIcons
+                    width: (iconGrid.width - iconGrid.spacing * 2) / 3
+                    height: iconCol.implicitHeight + Theme.s(20)
+                    radius: Theme.radiusCard
+                    color: selected ? Theme.primaryContainer : iconHover.hovered ? Theme.layer3 : Theme.layer2
+                    border.width: selected ? Theme.s(2) : 1
+                    border.color: selected ? Theme.primary : Theme.line
+                    Column {
+                        id: iconCol
+                        x: Theme.s(10); y: Theme.s(10); width: parent.width - Theme.s(20)
+                        spacing: Theme.s(10)
+                        Grid {
+                            id: sample
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            columns: 5; spacing: Theme.s(10)
+                            Repeater {
+                                model: iconCard.modelData.previews
+                                AppIcon { required property string modelData; size: Theme.s(28); source: "file://" + modelData }
+                            }
+                        }
+                        Item {
+                            width: parent.width; height: iconName.implicitHeight
+                            Label { id: iconName; width: parent.width - covered.width - Theme.s(8); text: iconCard.modelData.label; elide: Text.ElideRight
+                                color: iconCard.selected ? Theme.textOnPrimaryContainer : Theme.textHi }
+                            Label { id: covered; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                                text: `${iconCard.modelData.covered} of ${iconCard.modelData.total} apps`; font.pixelSize: Theme.s(11)
+                                color: iconCard.selected ? Theme.textOnPrimaryContainer : Theme.textDim }
+                        }
+                    }
+                    HoverHandler { id: iconHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: page.pickIcons(iconCard.modelData.theme) }
+                }
+            }
+        }
+        Label {
+            width: parent.width; bottomPadding: Theme.s(12); wrapMode: Text.Wrap
+            text: "What the theme doesn't draw keeps its own icon. Any icon theme you install shows up here."
+            color: Theme.textDim; font.pixelSize: Theme.s(12)
         }
     }
 

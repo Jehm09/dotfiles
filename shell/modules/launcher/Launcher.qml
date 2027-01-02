@@ -314,7 +314,7 @@ Scope {
                         visible: item.modelData.kind === "app"
                         anchors.centerIn: parent
                         size: Theme.s(32)
-                        source: item.modelData.entry ? Quickshell.iconPath(item.modelData.entry.icon, true) : ""
+                        source: item.modelData.entry ? AppIcons.path(item.modelData.entry.icon) : ""
                     }
                     Text {
                         visible: item.modelData.kind === "emoji"

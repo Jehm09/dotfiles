@@ -55,6 +55,7 @@ Item {
         ["appearance", "Dark mode", "light theme"],
         ["appearance", "Cursor", "mouse pointer cursor theme arrow bibata breeze adwaita", "Cursor"],
         ["appearance", "Left-handed", "mouse cursor zurdo mirrored"],
+        ["appearance", "Icons", "icon theme papirus breeze tela apps pack"],
         ["appearance", "Variant", "cursor color style accent flavor"],
         ["appearance", "Scheme", "palette tonal vibrant color scheme"],
         ["appearance", "Background blur", "blur glass transparency"],
